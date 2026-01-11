@@ -172,42 +172,50 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                                             )}
                                         </div>
 
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div className="order-2 md:order-1">
-                                                <label className={labelClass}>رقم الواتساب</label>
-                                                <div className="flex gap-2">
-                                                    <input
-                                                        type="tel"
-                                                        value={recipient.phone}
-                                                        onChange={e => updateRecipient(recipient.id, 'phone', toEnglishDigits(e.target.value).replace(/\D/g, ''))}
-                                                        className={`${inputClass} ltr-input`}
-                                                        placeholder="5xxxxxxx"
-                                                        dir="ltr"
-                                                    />
-                                                    <select
-                                                        value={recipient.countryCode}
-                                                        onChange={e => updateRecipient(recipient.id, 'countryCode', e.target.value)}
-                                                        className="w-32 p-3 bg-white border border-slate-600 rounded-md text-black"
-                                                        style={{ color: 'black', backgroundColor: 'white' }}
-                                                    >
-                                                        <option value="" disabled className="text-gray-500 bg-white" style={{ color: '#6b7280', backgroundColor: 'white' }}>الدولة</option>
-                                                        {countries.map(c => (
-                                                            <option key={c.id} value={c.code} className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>
-                                                                {c.name} (+{c.code})
-                                                            </option>
-                                                        ))}
-                                                        <option value="OTHER" className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>أخرى</option>
-                                                    </select>
-                                                </div>
+                                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                                            {/* 1. Country Selection - 3 cols */}
+                                            <div className="md:col-span-3">
+                                                <label className={labelClass}>الدولة</label>
+                                                <select
+                                                    value={recipient.countryCode}
+                                                    onChange={e => updateRecipient(recipient.id, 'countryCode', e.target.value)}
+                                                    className={`${inputClass} !bg-white !text-black border-slate-600 cursor-pointer`}
+                                                    style={{ color: 'black', backgroundColor: 'white' }}
+                                                >
+                                                    <option value="" disabled className="text-gray-500 bg-white" style={{ color: '#6b7280', backgroundColor: 'white' }}>اختر الدولة</option>
+                                                    {countries.map(c => (
+                                                        <option key={c.id} value={c.code} className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>
+                                                            {c.name} (+{c.code})
+                                                        </option>
+                                                    ))}
+                                                    <option value="OTHER" className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>أخرى</option>
+                                                </select>
                                             </div>
-                                            <div className="order-1 md:order-2">
-                                                <label className={labelClass}>الاسم</label>
+
+                                            {/* 2. Phone Number - 4 cols */}
+                                            <div className="md:col-span-4">
+                                                <label className={`${labelClass} ${!recipient.countryCode ? 'opacity-50' : ''}`}>رقم الواتساب</label>
+                                                <input
+                                                    type="tel"
+                                                    value={recipient.phone}
+                                                    onChange={e => updateRecipient(recipient.id, 'phone', toEnglishDigits(e.target.value).replace(/\D/g, ''))}
+                                                    className={`${inputClass} ltr-input ${!recipient.countryCode ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                                    placeholder="5xxxxxxx"
+                                                    dir="ltr"
+                                                    disabled={!recipient.countryCode}
+                                                />
+                                            </div>
+
+                                            {/* 3. Name - 5 cols */}
+                                            <div className="md:col-span-5">
+                                                <label className={`${labelClass} ${(!recipient.countryCode || !recipient.phone.trim()) ? 'opacity-50' : ''}`}>الاسم</label>
                                                 <input
                                                     type="text"
                                                     value={recipient.name}
                                                     onChange={e => updateRecipient(recipient.id, 'name', e.target.value)}
-                                                    className={inputClass}
+                                                    className={`${inputClass} ${(!recipient.countryCode || !recipient.phone.trim()) ? 'opacity-50 cursor-not-allowed' : ''}`}
                                                     placeholder="الاسم الثنائي..."
+                                                    disabled={!recipient.countryCode || !recipient.phone.trim()}
                                                 />
                                             </div>
                                         </div>
