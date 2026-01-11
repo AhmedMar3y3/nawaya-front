@@ -23,7 +23,7 @@ interface HeaderProps {
 }
 
 const LogoButton: React.FC<{ logoUrl?: string; onClick: () => void; isMobile?: boolean }> = ({ logoUrl, onClick, isMobile }) => {
-  const sizeClasses = isMobile ? 'w-16 h-16' : 'w-16 h-16 md:w-20 md:h-20';
+  const sizeClasses = isMobile ? 'w-16 h-16' : 'w-16 h-16 md:w-24 md:h-24';
   const btnClasses = `group ${sizeClasses} flex items-center justify-center rounded-full transition-all duration-500 transform hover:scale-105 focus:outline-none shadow-[0_0_20px_rgba(236,72,153,0.3)] hover:shadow-[0_0_30px_rgba(236,72,153,0.6)] bg-white border-2 border-pink-400/30 hover:border-pink-400/50 overflow-hidden isolate`;
 
   return (
@@ -38,7 +38,7 @@ const LogoButton: React.FC<{ logoUrl?: string; onClick: () => void; isMobile?: b
           <img
             src={logoUrl}
             alt="Nawaya Logo"
-            className="w-full h-full object-contain transition-all duration-500 group-hover:scale-110 drop-shadow-md"
+            className="w-full h-full object-contain transition-all duration-500 group-hover:scale-110 drop-shadow-md p-1"
           />
         </div>
       ) : (
