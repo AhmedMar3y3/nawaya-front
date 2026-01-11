@@ -82,7 +82,7 @@ const NavigationHubModal: React.FC<NavigationHubModalProps> = ({ isOpen, userFul
           <NavigationButton 
             onClick={() => handleNavigation('live')}
             icon={VideoIcon}
-            title={hasActiveLiveStream ? "دخول البث الآن" : "ورش البث المباشر"}
+            title={hasActiveLiveStream ? "دخول البث الآن" : "zoom  -  البث المبائر " }
             subtitle={hasActiveLiveStream ? "اضغط للانضمام فوراً" : "( خاص بالمشتركات )"}
             isLive={hasActiveLiveStream}
           />
