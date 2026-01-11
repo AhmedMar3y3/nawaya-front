@@ -10,49 +10,47 @@ interface NavigationHubModalProps {
 }
 
 interface NavigationButtonProps {
-    onClick: () => void;
-    icon: React.FC<{className?: string}>;
-    title: string;
-    subtitle?: string;
-    isLive?: boolean;
+  onClick: () => void;
+  icon: React.FC<{ className?: string }>;
+  title: string;
+  subtitle?: string;
+  isLive?: boolean;
 }
 
 const NavigationButton: React.FC<NavigationButtonProps> = ({ onClick, icon: Icon, title, subtitle, isLive }) => (
-    <button 
-        onClick={onClick}
-        className={`relative group backdrop-blur-lg border rounded-2xl p-6 text-center transition-all duration-300 overflow-hidden ${
-            isLive 
-            ? 'bg-gradient-to-b from-purple-900/80 to-fuchsia-900/80 border-fuchsia-500 shadow-[0_0_30px_rgba(219,39,119,0.3)] hover:scale-105' 
-            : 'bg-theme-gradient-card border-slate-700 hover:border-fuchsia-400/80 hover:-translate-y-2 hover:shadow-2xl hover:shadow-fuchsia-500/30'
-        }`}
-    >
-        {/* Live Indicator Badge */}
-        {isLive && (
-            <div className="absolute top-4 right-4 flex items-center gap-1.5 bg-red-600 text-white text-[9px] font-black px-2 py-1 rounded-full shadow-[0_0_15px_rgba(220,38,38,0.6)] animate-pulse border border-red-400/50 tracking-wider z-10">
-                <span className="w-1.5 h-1.5 rounded-full bg-white"></span>
-                <span>LIVE NOW</span>
-            </div>
-        )}
+  <button
+    onClick={onClick}
+    className={`relative group backdrop-blur-lg border rounded-2xl p-6 text-center transition-all duration-300 overflow-hidden ${isLive
+        ? 'bg-gradient-to-b from-purple-900/80 to-fuchsia-900/80 border-fuchsia-500 shadow-[0_0_30px_rgba(219,39,119,0.3)] hover:scale-105'
+        : 'bg-theme-gradient-card border-slate-700 hover:border-fuchsia-400/80 hover:-translate-y-2 hover:shadow-2xl hover:shadow-fuchsia-500/30'
+      }`}
+  >
+    {/* Live Indicator Badge */}
+    {isLive && (
+      <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-red-600 text-white text-[10px] font-black px-3 py-1 rounded-full shadow-[0_0_20px_rgba(220,38,38,0.5)] animate-pulse border-2 border-white z-10 flex items-center gap-1.5 min-w-max">
+        <span className="w-1.5 h-1.5 rounded-full bg-white"></span>
+        <span className="tracking-tighter">LIVE NOW</span>
+      </div>
+    )}
 
-        {/* Glowing orb effect */}
-        <div className={`absolute -top-8 -right-8 w-32 h-32 rounded-full blur-3xl transition-opacity duration-500 ${isLive ? 'bg-red-500/20 opacity-50' : 'bg-fuchsia-500/20 opacity-0 group-hover:opacity-100'}`}></div>
-        
-        <div className="relative">
-            <div className={`relative mx-auto w-16 h-16 mb-4 flex items-center justify-center rounded-full border-2 transition-colors ${
-                isLive 
-                ? 'bg-red-500/20 border-red-500 text-red-200' 
-                : 'bg-slate-800/50 border-slate-600 group-hover:border-fuchsia-400/50'
-            }`}>
-                <Icon className={`w-8 h-8 transition-transform duration-300 group-hover:scale-110 ${isLive ? 'text-white' : 'text-fuchsia-300'}`} />
-            </div>
-            <h3 className={`text-base font-bold mb-1 transition-colors ${isLive ? 'text-white' : 'text-white group-hover:text-fuchsia-300'}`}>{title}</h3>
-            {subtitle && (
-                <p className={`mt-1 text-[13px] ${isLive ? 'text-fuchsia-200' : 'text-slate-400'}`}>
-                    {subtitle}
-                </p>
-            )}
-        </div>
-    </button>
+    {/* Glowing orb effect */}
+    <div className={`absolute -top-8 -right-8 w-32 h-32 rounded-full blur-3xl transition-opacity duration-500 ${isLive ? 'bg-red-500/20 opacity-50' : 'bg-fuchsia-500/20 opacity-0 group-hover:opacity-100'}`}></div>
+
+    <div className="relative">
+      <div className={`relative mx-auto w-16 h-16 mb-4 flex items-center justify-center rounded-full border-2 transition-colors ${isLive
+          ? 'bg-red-500/20 border-red-500 text-red-200'
+          : 'bg-slate-800/50 border-slate-600 group-hover:border-fuchsia-400/50'
+        }`}>
+        <Icon className={`w-8 h-8 transition-transform duration-300 group-hover:scale-110 ${isLive ? 'text-white' : 'text-fuchsia-300'}`} />
+      </div>
+      <h3 className={`text-base font-bold mb-1 transition-colors ${isLive ? 'text-white' : 'text-white group-hover:text-fuchsia-300'}`}>{title}</h3>
+      {subtitle && (
+        <p className={`mt-1 text-[13px] ${isLive ? 'text-fuchsia-200' : 'text-slate-400'}`}>
+          {subtitle}
+        </p>
+      )}
+    </div>
+  </button>
 );
 
 
@@ -67,8 +65,8 @@ const NavigationHubModal: React.FC<NavigationHubModalProps> = ({ isOpen, userFul
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50 p-4 transition-opacity duration-300">
-      <div 
-        style={{ animation: 'fade-in-up 0.5s ease-out forwards' }} 
+      <div
+        style={{ animation: 'fade-in-up 0.5s ease-out forwards' }}
         className="bg-theme-gradient backdrop-blur-2xl text-slate-200 rounded-2xl shadow-2xl p-6 sm:p-8 w-full max-w-2xl relative border border-violet-500/50 opacity-0"
       >
         <div className="text-center">
@@ -79,20 +77,20 @@ const NavigationHubModal: React.FC<NavigationHubModalProps> = ({ isOpen, userFul
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-          <NavigationButton 
+          <NavigationButton
             onClick={() => handleNavigation('live')}
             icon={VideoIcon}
-            title={hasActiveLiveStream ? "دخول البث الآن" : "zoom  -  البث المبائر " }
+            title={hasActiveLiveStream ? "دخول البث الآن" : "zoom  -  البث المباشر "}
             subtitle={hasActiveLiveStream ? "اضغط للانضمام فوراً" : "( خاص بالمشتركات )"}
             isLive={hasActiveLiveStream}
           />
-          <NavigationButton 
+          <NavigationButton
             onClick={() => handleNavigation('profile')}
             icon={UserCircleIcon}
             title="ملفي الشخصي"
             subtitle="( خاص بالمشتركات )"
           />
-          <NavigationButton 
+          <NavigationButton
             onClick={() => handleNavigation('new')}
             icon={AcademicCapIcon}
             title="استكشف الورش"
