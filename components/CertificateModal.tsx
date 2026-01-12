@@ -40,15 +40,29 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({ isOpen, onCl
                 const template = getProcessedCertificateTemplate(targetWorkshop);
 
                 // Ensure location is formatted nicely for the renderer
+                // Determine display location based on rules
+                let displayLocation = targetWorkshop.location;
+                // Use type_label from API if available, otherwise fall back to location
+                const typeCheck = targetWorkshop.type_label || targetWorkshop.location || '';
+
+                if (typeCheck.includes('أونلاين') || typeCheck.includes('مسجلة')) {
+                    displayLocation = 'أونلاين';
+                } else if (typeCheck.includes('حضوري')) {
+                    if (targetWorkshop.city) {
+                        displayLocation = targetWorkshop.city;
+                    } else if (targetWorkshop.address) {
+                        // Extract city from address (e.g., "Abu Dhabi, UAE" -> "Abu Dhabi")
+                        displayLocation = targetWorkshop.address.split(',')[0].trim();
+                    }
+                }
+
                 const enhancedWorkshop = {
                     ...targetWorkshop,
-                    location: targetWorkshop.location === 'حضوري' && targetWorkshop.city
-                        ? `${targetWorkshop.city}, ${targetWorkshop.country}`
-                        : targetWorkshop.location
+                    location: displayLocation as any
                 };
 
                 setProcessedTemplate(template);
-                setPreviewWorkshop(enhancedWorkshop);
+                setPreviewWorkshop(enhancedWorkshop as unknown as Workshop);
                 setIsLoading(false);
             } catch (err) {
                 console.error('Certificate preview preparation error:', err);

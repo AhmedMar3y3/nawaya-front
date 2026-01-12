@@ -257,11 +257,24 @@ export const generateCertificate = async (template: CertificateTemplate, worksho
  */
 export const generateUserWorkshopCertificate = async (user: User, workshop: Workshop, subscription?: Subscription) => {
   // Create a modified workshop object
+  // Determine display location based on rules (Consistent with CertificateModal)
+  let displayLocation = workshop.location;
+  const typeCheck = workshop.type_label || workshop.location || '';
+
+  if (typeCheck.includes('أونلاين') || typeCheck.includes('مسجلة')) {
+    displayLocation = 'أونلاين';
+  } else if (typeCheck.includes('حضوري')) {
+    if (workshop.city) {
+      displayLocation = workshop.city;
+    } else if (workshop.address) {
+      // Extract city from address (e.g., "Abu Dhabi, UAE" -> "Abu Dhabi")
+      displayLocation = workshop.address.split(',')[0].trim();
+    }
+  }
+
   const enhancedWorkshop = {
     ...workshop,
-    location: workshop.location === 'حضوري' && workshop.city
-      ? `${workshop.city}, ${workshop.country}`
-      : workshop.location
+    location: displayLocation as any
   };
 
   const template = getProcessedCertificateTemplate(workshop);
