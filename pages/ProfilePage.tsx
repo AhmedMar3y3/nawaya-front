@@ -805,17 +805,12 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                         <button
                                                                             key={index}
                                                                             onClick={() => {
-                                                                                const isPdf = /\.pdf$/i.test(note.name) || note.name.toLowerCase().includes('pdf');
-                                                                                if (isPdf) {
-                                                                                    const link = document.createElement('a');
-                                                                                    link.href = note.value;
-                                                                                    link.download = note.name;
-                                                                                    document.body.appendChild(link);
-                                                                                    link.click();
-                                                                                    document.body.removeChild(link);
-                                                                                } else {
-                                                                                    onViewAttachment(note);
-                                                                                }
+                                                                                const link = document.createElement('a');
+                                                                                link.href = note.value;
+                                                                                link.download = note.name;
+                                                                                document.body.appendChild(link);
+                                                                                link.click();
+                                                                                document.body.removeChild(link);
                                                                             }}
                                                                             className="w-full flex items-center gap-x-4 p-4 text-right rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-transparent hover:border-green-500/50 transition-all duration-300 transform hover:scale-[1.02] group"
                                                                         >
