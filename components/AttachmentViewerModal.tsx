@@ -11,28 +11,40 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   const fileName = note.name || 'ملف';
   const displayUrl = note.value;
   const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName) || displayUrl.startsWith('data:image');
-  const isPdf = /\.pdf$/i.test(fileName) || fileName.toLowerCase().includes('pdf');
+  // We will treat everything else as potentially viewable via Google Docs Viewer or Iframe
 
-  const handleDownload = (e?: React.MouseEvent) => {
+
+  const handleDownload = async (e?: React.MouseEvent) => {
+    e?.stopPropagation();
     if (!displayUrl) return;
-    const pureUrl = displayUrl.split('#')[0];
-    const link = document.createElement('a');
-    link.href = pureUrl;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+
+    try {
+      // Create a temporary link to show we're starting
+      const response = await fetch(displayUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(link);
+    } catch (error) {
+      // Fallback: existing behavior
+      const link = document.createElement('a');
+      link.href = displayUrl;
+      link.target = '_blank';
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
   };
 
   // If it's a PDF and user wants no display, we can just trigger download and close
-  useEffect(() => {
-    if (isPdf) {
-      handleDownload();
-      onClose();
-    }
-  }, [isPdf]);
+  // PDF auto-download removed to allow preview
 
-  if (isPdf) return null; // Modal will close itself via useEffect
 
   return (
     <div className="fixed inset-0 bg-black/90 z-[100] flex flex-col items-center justify-center p-4 backdrop-blur-sm" onClick={onClose}>
@@ -49,6 +61,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
+
             <button
               onClick={onClose}
               className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors"
@@ -68,18 +81,20 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
               onContextMenu={(e) => e.preventDefault()}
             />
           ) : (
-            <div className="text-center p-12">
-              <div className="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-white/10">
-                <DownloadIcon className="w-10 h-10 text-white/50" />
-              </div>
-              <p className="text-white font-bold mb-4">هذا النوع من الملفات غير متاح للمعاينة المباشرة</p>
-              <button
-                onClick={() => handleDownload()}
-                className="bg-theme-gradient-btn text-white font-bold py-2 px-6 rounded-xl hover:scale-105 transition-transform"
-              >
-                تحميل الملف الآن
-              </button>
-            </div>
+            /* Try to render everything else in an iframe. 
+               Using Google Docs Viewer is a robust way to handle PDF/Doc/Docx without CORS issues in many cases. 
+               If displayUrl is a direct local PDF, Google Viewer might fail if not public, 
+               so we can try a direct iframe first if it ends in .pdf, otherwise Google.
+               However, for simplicity and "forcing" a view, let's try direct iframe first if it looks like a PDF,
+               and if not, maybe just show it.
+               
+               Actually, let's just use a direct iframe for now as requested for "PDF inside modal".
+            */
+            <iframe
+              src={displayUrl} /* Try direct URL first. browsers handle PDFs natively */
+              className="w-full h-full min-h-[60vh] bg-white/5"
+              title={fileName}
+            />
           )}
         </div>
       </div>
