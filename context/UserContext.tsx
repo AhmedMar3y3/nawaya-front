@@ -273,7 +273,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                                 (w.type_label === 'حضوري' ? 'حضوري' :
                                     (isRecorded ? 'مسجلة' : 'أونلاين'))),
                         type_label: w.type_label,
-                        country: isRecorded ? (w.country || '') : 'المملكة العربية السعودية', // Live workshops use Saudi default, recorded use API only
+                        country: w.country || '', // Rely on API for all workshop types
                         city: w.address || '',
                         address: w.address,
                         isRecorded: isRecorded,

@@ -265,10 +265,8 @@ export const generateUserWorkshopCertificate = async (user: User, workshop: Work
   if (typeCheck.includes('أونلاين') || typeCheck.includes('مسجلة')) {
     displayLocation = 'أونلاين';
   } else if (typeCheck.includes('حضوري')) {
-    if (workshop.city) {
-      displayLocation = workshop.city;
-    } else if (workshop.address) {
-      // Extract city from address (e.g., "Abu Dhabi, UAE" -> "Abu Dhabi")
+    displayLocation = [workshop.country, workshop.city].filter(Boolean).join(' - ');
+    if (!displayLocation && workshop.address) {
       displayLocation = workshop.address.split(',')[0].trim();
     }
   }

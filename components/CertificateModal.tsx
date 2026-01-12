@@ -48,10 +48,8 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({ isOpen, onCl
                 if (typeCheck.includes('أونلاين') || typeCheck.includes('مسجلة')) {
                     displayLocation = 'أونلاين';
                 } else if (typeCheck.includes('حضوري')) {
-                    if (targetWorkshop.city) {
-                        displayLocation = targetWorkshop.city;
-                    } else if (targetWorkshop.address) {
-                        // Extract city from address (e.g., "Abu Dhabi, UAE" -> "Abu Dhabi")
+                    displayLocation = [targetWorkshop.country, targetWorkshop.city].filter(Boolean).join(' - ');
+                    if (!displayLocation && targetWorkshop.address) {
                         displayLocation = targetWorkshop.address.split(',')[0].trim();
                     }
                 }
