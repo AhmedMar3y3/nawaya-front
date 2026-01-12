@@ -179,11 +179,11 @@ const PublicApp: React.FC = () => {
     }, []);
 
     // Determine if there is an active live stream right now
-    const activeLiveWorkshop = useMemo(() => {
-        return workshops
-            .filter(w => w.isVisible && !w.isRecorded && !isWorkshopExpired(w))
-            .sort((a, b) => new Date(`${a.startDate}T${a.startTime}:00Z`).getTime() - new Date(`${b.startDate}T${b.startTime}:00Z`).getTime())[0];
-    }, [workshops]);
+    const isLiveStreamActive = useMemo(() => {
+        const inList = workshops.some(w => w.isVisible && !!w.zoomLink && !w.isRecorded);
+        const inEarliest = !!earliestWorkshop && !!earliestWorkshop.online_link;
+        return inList || inEarliest;
+    }, [workshops, earliestWorkshop]);
 
     // --- Handlers ---
 
@@ -672,7 +672,7 @@ const PublicApp: React.FC = () => {
                         setTimeout(() => handleScrollToSection('workshops_section'), 100);
                     }
                 }}
-                hasActiveLiveStream={!!activeLiveWorkshop && !!activeLiveWorkshop.zoomLink}
+                hasActiveLiveStream={isLiveStreamActive}
             />}
             {legalModalContent && <LegalModal isOpen={!!legalModalContent} onClose={() => setLegalModalContent(null)} title={legalModalContent.title} content={legalModalContent.content} />}
             <Chatbot />
