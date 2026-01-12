@@ -6,9 +6,10 @@ interface PledgeModalProps {
     onClose: () => void;
     onAccept: () => void;
     workshopTitle: string;
+    contentType?: 'recording' | 'attachment';
 }
 
-export const PledgeModal: React.FC<PledgeModalProps> = ({ isOpen, onClose, onAccept, workshopTitle }) => {
+export const PledgeModal: React.FC<PledgeModalProps> = ({ isOpen, onClose, onAccept, workshopTitle, contentType = 'recording' }) => {
     if (!isOpen) return null;
 
     return (
@@ -42,15 +43,21 @@ export const PledgeModal: React.FC<PledgeModalProps> = ({ isOpen, onClose, onAcc
 
                     <div className="space-y-4">
                         <h3 className="text-xl font-bold text-white leading-tight">
-                            تنبيه هام قبل مشاهدة تسجيل ورشة "{workshopTitle}"
+                            {contentType === 'recording'
+                                ? `تنبيه هام قبل مشاهدة تسجيل ورشة "${workshopTitle}"`
+                                : `تنبيه هام قبل تحميل ملف من ورشة "${workshopTitle}"`}
                         </h3>
 
                         <p className="text-slate-200 text-base leading-relaxed font-medium">
-                            أنت الآن على وشك مشاهدة محتوى خاص، نثق بك للحفاظ على أمانة هذا المحتوى وعدم مشاركته، أو تسجيله، أو التقاط صور للشاشة.
+                            {contentType === 'recording'
+                                ? 'أنت الآن على وشك مشاهدة محتوى خاص، نثق بك للحفاظ على أمانة هذا المحتوى وعدم مشاركته، أو تسجيله، أو التقاط صور للشاشة.'
+                                : 'أنت الآن على وشك تحميل محتوى خاص، نثق بك للحفاظ على أمانة هذا المحتوى وعدم مشاركته أو نشره.'}
                         </p>
 
                         <p className="text-yellow-400 font-bold text-sm">
-                            مشاهدتك تعني موافقتك على هذا الميثاق.
+                            {contentType === 'recording'
+                                ? 'مشاهدتك تعني موافقتك على هذا الميثاق.'
+                                : 'تحميلك للملف يعني موافقتك على هذا الميثاق.'}
                         </p>
                     </div>
 
@@ -60,7 +67,7 @@ export const PledgeModal: React.FC<PledgeModalProps> = ({ isOpen, onClose, onAcc
                             onClick={onAccept}
                             className="w-full bg-theme-gradient-btn text-white font-bold py-3.5 rounded-xl shadow-lg shadow-fuchsia-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
                         >
-                            أوافق وأتابع المشاهدة
+                            {contentType === 'recording' ? 'أوافق وأتابع المشاهدة' : 'أوافق وأبدأ التحميل'}
                         </button>
 
                         <button

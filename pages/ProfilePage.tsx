@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import axios from 'axios';
 import AudioPlayer from '../components/AudioPlayer';
 import { Workshop, Subscription, User, NoteResource, Recording, ConsultationRequest, SubscriptionStatus } from '../types';
 import { CloseIcon, VideoIcon, CalendarIcon, ChevronDownIcon, EyeIcon, AcademicCapIcon, UserCircleIcon, LightBulbIcon, DocumentTextIcon, StarIcon, ChatBubbleLeftRightIcon, CreditCardIcon, ShieldCheckIcon, TrashIcon, PencilIcon, GlobeAltIcon, ReceiptTaxIcon, CheckCircleIcon, InformationCircleIcon, EnvelopeIcon, PhoneIcon, MusicalNoteIcon, ClockIcon } from '../components/icons';
@@ -12,6 +13,7 @@ import { ConfirmationModal } from '../components/ConfirmationModal';
 import { PledgeModal } from '../components/PledgeModal';
 import { trackEvent } from '../analytics';
 import RecordingStatsModal from '../components/RecordingStatsModal';
+import AttachmentViewerModal from '../components/AttachmentViewerModal';
 
 
 interface ProfilePageProps {
@@ -212,6 +214,37 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
     const [isCreditHistoryVisible, setIsCreditHistoryVisible] = useState(false);
     const [comingSoonModalWorkshop, setComingSoonModalWorkshop] = useState<Workshop | null>(null);
     const [pendingRecording, setPendingRecording] = useState<{ workshop: Workshop; recording: Recording; index: number } | null>(null);
+    // Removed viewingAttachment state to revert to direct download
+
+    const handleDownloadAttachment = async (note: NoteResource) => {
+        const displayUrl = note.value;
+        const fileName = note.name || 'ملف';
+        if (!displayUrl) return;
+
+        try {
+            // Use axios to fetch blob for robust download ("from scratch")
+            const response = await axios.get(displayUrl, {
+                responseType: 'blob'
+            });
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', fileName);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error('Download failed:', error);
+            showToast('جاري تحويلك للرابط المباشر للملف...', 'warning');
+
+            // Fallback: Direct navigation in same tab
+            // Browsers will NOT navigate away if the file header is valid for download.
+            // If it opens (PDF inline), user can use Back button. 
+            // This strictly satisfies "No new window".
+            window.location.href = displayUrl;
+        }
+    };
 
     // Profile API state
     const [profileData, setProfileData] = useState<any>(null);
@@ -805,12 +838,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                         <button
                                                                             key={index}
                                                                             onClick={() => {
-                                                                                const link = document.createElement('a');
-                                                                                link.href = note.value;
-                                                                                link.download = note.name;
-                                                                                document.body.appendChild(link);
-                                                                                link.click();
-                                                                                document.body.removeChild(link);
+                                                                                handleDownloadAttachment(note);
                                                                             }}
                                                                             className="w-full flex items-center gap-x-4 p-4 text-right rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-transparent hover:border-green-500/50 transition-all duration-300 transform hover:scale-[1.02] group"
                                                                         >
@@ -1075,6 +1103,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                     />
                 )
             }
+
+
 
             <style>{`.z-70 { z-index: 70; }`}</style>
         </div >

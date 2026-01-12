@@ -2,43 +2,49 @@ import React, { useState, useEffect } from 'react';
 import { CloseIcon, DownloadIcon } from './icons';
 import { NoteResource } from '../types';
 
+import axios from 'axios';
+
 interface AttachmentViewerModalProps {
   note: NoteResource;
   onClose: () => void;
+  onDownloadError?: (message: string) => void;
 }
 
-const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onClose }) => {
+const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onClose, onDownloadError }) => {
   const fileName = note.name || 'ملف';
   const displayUrl = note.value;
   const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName) || displayUrl.startsWith('data:image');
   // We will treat everything else as potentially viewable via Google Docs Viewer or Iframe
 
 
-  const handleDownload = async (e?: React.MouseEvent) => {
-    e?.stopPropagation();
+  const handleDownload = async () => {
     if (!displayUrl) return;
 
     try {
-      // Create a temporary link to show we're starting
-      const response = await fetch(displayUrl);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
+      const response = await axios.get(displayUrl, {
+        responseType: 'blob'
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
-      link.download = fileName;
+      link.setAttribute('download', fileName);
       document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      document.body.removeChild(link);
     } catch (error) {
-      // Fallback: existing behavior
-      const link = document.createElement('a');
-      link.href = displayUrl;
-      link.target = '_blank';
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      console.error('Download failed:', error);
+      if (onDownloadError) onDownloadError('تعذر تحميل الملف مباشرة. جاري المحاولة بطريقة بديلة...');
+
+      // Fallback: Try to use a hidden iframe to force download without opening a window
+      // This is the "old school" trick that might work if CORS blocks fetch but the file is downloadable
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.src = displayUrl;
+      document.body.appendChild(iframe);
+      setTimeout(() => {
+        document.body.removeChild(iframe);
+      }, 2000);
     }
   };
 
@@ -53,15 +59,31 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex justify-between items-center p-4 bg-slate-900/80 rounded-t-2xl border-b border-white/10 backdrop-blur-md">
-          <div className="flex flex-col">
-            <h3 className="text-white font-bold text-lg truncate max-w-[200px] sm:max-w-md" title={fileName}>
+        <div className="relative flex justify-between items-center p-4 bg-slate-900/80 rounded-t-2xl border-b border-white/10 backdrop-blur-md">
+          {/* Right: Title */}
+          <div className="flex flex-col z-10 max-w-[30%]">
+            <h3 className="text-white font-bold text-lg truncate" title={fileName}>
               {fileName}
             </h3>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-4">
+          {/* Center: Download Button */}
+          <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 z-10">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDownload();
+              }}
+              className="flex items-center gap-2 bg-theme-gradient-btn text-white px-8 py-2.5 rounded-xl hover:scale-105 transition-transform shadow-lg shadow-fuchsia-500/20 border border-white/20 group"
+              title="تحميل الملف"
+            >
+              <DownloadIcon className="w-5 h-5 group-hover:animate-bounce" />
+              <span className="font-bold text-base">تحميل</span>
+            </button>
+          </div>
 
+          {/* Left: Close Button */}
+          <div className="flex items-center gap-2 z-10">
             <button
               onClick={onClose}
               className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors"
