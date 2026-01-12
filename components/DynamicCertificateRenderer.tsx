@@ -19,7 +19,8 @@ export const NEW_CERTIFICATE_TEMPLATE: CertificateTemplate = {
     { id: 'workshop_participation', text: 'حضورها ورشة {{WORKSHOP_TITLE}}', x: 1000, y: 760, fontSize: 45, fontWeight: 700, color: '#FFFFFF', textAlign: 'center', fontFamily: "'Noto Sans Arabic'", maxWidth: 1600 },
     { id: 'instructor_info', text: 'تقديم {{INSTRUCTOR_NAME}}', x: 1000, y: 840, fontSize: 40, fontWeight: 700, color: '#FFFFFF', textAlign: 'center', fontFamily: "'Noto Sans Arabic'", maxWidth: 1600 },
     { id: 'instructor_title', text: 'مستشار فن إدارة الذات والحياة', x: 1000, y: 910, fontSize: 34, fontWeight: 700, color: '#FFFFFF', textAlign: 'center', fontFamily: "'Noto Sans Arabic'", maxWidth: 1600 },
-    { id: 'date_location', text: '{{WORKSHOP_DATE}}\n{{WORKSHOP_LOCATION}}', x: 1000, y: 1050, fontSize: 34, fontWeight: 700, color: '#FFFFFF', textAlign: 'center', fontFamily: "'Noto Sans Arabic'", maxWidth: 1000 },
+    { id: 'date', text: '{{WORKSHOP_DATE}}', x: 1000, y: 1050, fontSize: 34, fontWeight: 700, color: '#FFFFFF', textAlign: 'center', fontFamily: "'Noto Sans Arabic'", maxWidth: 1000 },
+    { id: 'location', text: '{{WORKSHOP_LOCATION}}', x: 1000, y: 1110, fontSize: 34, fontWeight: 700, color: '#FFFFFF', textAlign: 'center', fontFamily: "'Noto Sans Arabic'", maxWidth: 1000 },
   ],
 };
 
