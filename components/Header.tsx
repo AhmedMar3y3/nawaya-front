@@ -372,7 +372,7 @@ const Header: React.FC<HeaderProps> = ({
             className="absolute top-full left-0 right-0 bg-theme-header-gradient border-b border-white/10 shadow-2xl overflow-hidden md:hidden z-40 animate-slide-down"
           >
             <div className="p-4 space-y-2 max-h-[80vh] overflow-y-auto custom-scrollbar">
-              <h3 className="text-xs font-bold text-fuchsia-300 uppercase tracking-widest px-2 mb-2">عالم دكتور هوب</h3>
+              <h3 className="text-xs font-bold text-fuchsia-300 uppercase tracking-widest px-2 mb-2">دكتور هوب</h3>
               <div className="grid grid-cols-2 gap-2">
                 <button onClick={() => handleMobileLinkClick(onShowVideo)} className="bg-white/5 hover:bg-white/10 p-3 rounded-lg text-right flex flex-col gap-2 group transition-colors">
                   <VideoIcon className="w-6 h-6 text-fuchsia-500 group-hover:scale-110 transition-transform" />
