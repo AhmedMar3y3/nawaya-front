@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import axios from 'axios';
 import AudioPlayer from '../components/AudioPlayer';
@@ -13,7 +13,7 @@ import { ConfirmationModal } from '../components/ConfirmationModal';
 import { PledgeModal } from '../components/PledgeModal';
 import { trackEvent } from '../analytics';
 import RecordingStatsModal from '../components/RecordingStatsModal';
-import AttachmentViewerModal from '../components/AttachmentViewerModal';
+
 
 
 interface ProfilePageProps {
@@ -218,7 +218,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
 
     const handleDownloadAttachment = async (note: NoteResource) => {
         const displayUrl = note.value;
-        const fileName = note.name || 'ملف';
+        const noteName = note.name || 'ملف';
         if (!displayUrl) return;
 
         try {
@@ -226,7 +226,26 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
             const response = await axios.get(displayUrl, {
                 responseType: 'blob'
             });
-            const url = window.URL.createObjectURL(new Blob([response.data]));
+
+            // Extract content type and determine extension if possible
+            const contentType = response.headers['content-type'];
+            const blob = new Blob([response.data], { type: contentType });
+
+            // Determine extension from URL or Content-Type if name doesn't have it
+            let fileName = noteName;
+            const hasExtension = /\.[a-z0-9]+$/i.test(fileName);
+
+            if (!hasExtension) {
+                // Try to get extension from URL
+                const urlExt = displayUrl.split('.').pop()?.split(/[#?]/)[0];
+                if (urlExt && urlExt.length < 5) {
+                    fileName = `${fileName}.${urlExt}`;
+                } else if (contentType === 'application/pdf') {
+                    fileName = `${fileName}.pdf`;
+                }
+            }
+
+            const url = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
             link.setAttribute('download', fileName);
@@ -239,9 +258,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
             showToast('جاري تحويلك للرابط المباشر للملف...', 'warning');
 
             // Fallback: Direct navigation in same tab
-            // Browsers will NOT navigate away if the file header is valid for download.
-            // If it opens (PDF inline), user can use Back button. 
-            // This strictly satisfies "No new window".
             window.location.href = displayUrl;
         }
     };
