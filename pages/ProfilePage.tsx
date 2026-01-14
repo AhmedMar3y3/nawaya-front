@@ -920,13 +920,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                             <button
                                                                                 onClick={(e) => {
                                                                                     e.stopPropagation();
-                                                                                    handleDownloadAttachment(note, sub.id);
+                                                                                    onViewAttachment(note);
                                                                                 }}
-                                                                                title="تحميل المذكرة"
-                                                                                className="p-4 bg-green-500/10 hover:bg-green-500 text-green-400 hover:text-white transition-all duration-300 border-l border-white/5 flex flex-col items-center justify-center gap-1"
+                                                                                className="hover:scale-110 transition-transform active:scale-95 flex flex-col items-center gap-1 group"
+                                                                                title="تحميل"
                                                                             >
-                                                                                <DownloadIcon className="w-6 h-6" />
-                                                                                <span className="text-[9px] font-bold uppercase tracking-wider">تحميل</span>
+                                                                                <DownloadIcon className="w-6 h-6 text-fuchsia-400 group-hover:text-fuchsia-300" />
+                                                                                <span className="text-[10px] font-bold text-slate-400 group-hover:text-white">تحميل</span>
                                                                             </button>
                                                                         </div>
                                                                     ))}
