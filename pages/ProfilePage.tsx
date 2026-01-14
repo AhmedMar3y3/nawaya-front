@@ -216,101 +216,66 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
     const [pendingRecording, setPendingRecording] = useState<{ workshop: Workshop; recording: Recording; index: number } | null>(null);
     // Removed viewingAttachment state to revert to direct download
 
-    const handleDownloadAttachment = async (note: NoteResource, subId?: string | number) => {
-        let displayUrl = note.value;
-        const noteName = note.name || 'ملف';
-
-        // Use the dedicated download endpoint if we have an ID and subId
-        if (note.id && subId) {
-            const rawSubId = String(subId).replace('sub-', '');
-            displayUrl = `${API_BASE_URL}${API_ENDPOINTS.PROFILE.DOWNLOAD_FILE(rawSubId, note.id)}`;
-        }
-
-        if (!displayUrl) return;
-
-        const token = localStorage.getItem('auth_token');
-        let fallbackUrl = displayUrl;
-
-        // Prepare a fallback URL that encourages download via query params
-        try {
-            const urlObj = new URL(displayUrl.startsWith('http') ? displayUrl : `${window.location.origin}${displayUrl}`);
-            if (token && displayUrl.includes(API_BASE_URL)) urlObj.searchParams.set('token', token);
-            urlObj.searchParams.set('download', '1');
-            fallbackUrl = urlObj.toString();
-        } catch (e) { }
-
-        showToast('جاري التحميل...', 'success');
-
-        try {
-            // Attempt to download via Blob to force naming and octet-stream
-            const response = await fetch(displayUrl, {
-                method: 'GET',
-                headers: token && displayUrl.includes(API_BASE_URL) ? { 'Authorization': `Bearer ${token}` } : {}
-            });
-
-            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-            const blob = await response.blob();
-            const downloadBlob = new Blob([blob], { type: 'application/octet-stream' });
-
-            const contentType = response.headers.get('content-type') || 'application/octet-stream';
-            let fileName = noteName;
-
-            const contentDisposition = response.headers.get('content-disposition');
-            if (contentDisposition && contentDisposition.includes('filename=')) {
-                const match = contentDisposition.match(/filename="?([^";]+)"?/);
-                if (match) fileName = match[1];
-            }
-
-            const hasExtension = /\.[a-z0-9]+$/i.test(fileName);
-            if (!hasExtension) {
-                const urlExt = displayUrl.split('.').pop()?.split(/[#?]/)[0];
-                if (urlExt && urlExt.length < 5) {
-                    fileName = `${fileName}.${urlExt}`;
-                } else if (contentType === 'application/pdf' || note.name?.toLowerCase().endsWith('.pdf')) {
-                    fileName = `${fileName}.pdf`;
-                }
-            }
-
-            const url = window.URL.createObjectURL(downloadBlob);
-            const link = document.createElement('a');
-            link.style.display = 'none';
-            link.href = url;
-            link.setAttribute('download', fileName);
-            document.body.appendChild(link);
-            link.click();
-
-            setTimeout(() => {
-                document.body.removeChild(link);
-                window.URL.revokeObjectURL(url);
-            }, 3000);
-        } catch (error) {
-            console.error('Direct download failed:', error);
-
-            // If Blob download fails (likely CORS), use direct navigation or iframe
-            // Since use of hidden iframe for PDF might still not trigger download in some browsers,
-            // sometimes a window.location change is safer for "forcing" the browser's download flow
-            // IF the server sends Content-Disposition.
-            showToast('جاري التحميل بالطريقة المباشرة...', 'warning');
-
-            // Try iframe first to avoid navigating away
-            const iframe = document.createElement('iframe');
-            iframe.style.display = 'none';
-            iframe.src = fallbackUrl;
-            document.body.appendChild(iframe);
-
-            setTimeout(() => {
-                if (document.body.contains(iframe)) {
-                    document.body.removeChild(iframe);
-                }
-            }, 10000);
-        }
-    };
 
     // Profile API state
     const [profileData, setProfileData] = useState<any>(null);
     const [isLoadingProfile, setIsLoadingProfile] = useState(false);
     const [isPaying, setIsPaying] = useState<number | null>(null);
+
+    // Fetch suggested workshops from API
+    const fetchSuggestions = async () => {
+        const token = localStorage.getItem('auth_token');
+        if (!token) return;
+
+        setIsLoadingRecs(true);
+        try {
+            const suggestedResponse = await fetch(`${API_BASE_URL}${API_ENDPOINTS.PROFILE.SUGGEST_WORKSHOPS}`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (suggestedResponse.ok) {
+                const suggestedData = await suggestedResponse.json();
+                if (suggestedData.key === 'success' && Array.isArray(suggestedData.data)) {
+                    const suggestedWorkshops = suggestedData.data.map((ws: any) => ({
+                        workshop: {
+                            id: ws.id,
+                            title: ws.title,
+                            instructor: ws.teacher || ws.instructor || 'مدرب نوايا',
+                            startDate: ws.start_date || new Date().toISOString(),
+                            endDate: ws.end_date || undefined,
+                            startTime: ws.start_time || '09:00',
+                            endTime: ws.end_time || '17:00',
+                            location: ws.type_label === 'أونلاين' ? 'أونلاين' :
+                                ws.type_label === 'حضوري' ? 'حضوري' :
+                                    ws.type_label === 'مسجلة' ? 'مسجلة' : (ws.type || 'أونلاين'),
+                            isRecorded: ws.type_label === 'مسجلة' || ws.type === 'recorded',
+                            city: ws.address || ws.city || undefined,
+                            isVisible: true,
+                            isDeleted: false,
+                            topics: ws.topics || [],
+                            reviews: [],
+                            notes: [],
+                            recordings: [],
+                            mediaFiles: [],
+                            certificatesIssued: false,
+                            packages: ws.packages || []
+                        },
+                        reason: ws.recommendation_reason || 'ورشة مقترحة بناءً على اهتماماتك'
+                    }));
+                    setRecommendations(suggestedWorkshops);
+                }
+            }
+        } catch (error) {
+            console.error('Error fetching suggestions:', error);
+            showToast('حدث خطأ أثناء تحميل الاقتراحات', 'error');
+        } finally {
+            setIsLoadingRecs(false);
+        }
+    };
 
     // Fetch profile data from API
     useEffect(() => {
@@ -321,49 +286,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
             if (!token) return;
 
             setIsLoadingProfile(true);
-            setIsLoadingRecs(true);
             try {
-                // 1. Fetch suggested workshops (this is specific to this view)
-                const suggestedResponse = await fetch(`${API_BASE_URL}${API_ENDPOINTS.PROFILE.SUGGEST_WORKSHOPS}`, {
-                    method: 'GET',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    }
-                });
-
-                if (suggestedResponse.ok) {
-                    const suggestedData = await suggestedResponse.json();
-                    if (suggestedData.key === 'success' && Array.isArray(suggestedData.data)) {
-                        const suggestedWorkshops = suggestedData.data.map((ws: any) => ({
-                            workshop: {
-                                id: ws.id,
-                                title: ws.title,
-                                instructor: ws.teacher || ws.instructor || 'مدرب نوايا',
-                                startDate: ws.start_date || new Date().toISOString(),
-                                endDate: ws.end_date || undefined,
-                                startTime: ws.start_time || '09:00',
-                                endTime: ws.end_time || '17:00',
-                                location: ws.type_label === 'أونلاين' ? 'أونلاين' :
-                                    ws.type_label === 'حضوري' ? 'حضوري' :
-                                        ws.type_label === 'مسجلة' ? 'مسجلة' : (ws.type || 'أونلاين'),
-                                isRecorded: ws.type_label === 'مسجلة' || ws.type === 'recorded',
-                                city: ws.address || ws.city || undefined,
-                                isVisible: true,
-                                isDeleted: false,
-                                topics: ws.topics || [],
-                                reviews: [],
-                                notes: [],
-                                recordings: [],
-                                mediaFiles: [],
-                                certificatesIssued: false,
-                                packages: ws.packages || []
-                            },
-                            reason: ws.recommendation_reason || 'ورشة مقترحة بناءً على اهتماماتك'
-                        }));
-                        setRecommendations(suggestedWorkshops);
-                    }
-                }
+                // 1. Fetch suggested workshops
+                await fetchSuggestions();
 
                 // 2. Fetch the full profile details via the global context method
                 const updatedProfile = await fetchProfile();
@@ -375,7 +300,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                 console.error('Error fetching profile data:', error);
             } finally {
                 setIsLoadingProfile(false);
-                setIsLoadingRecs(false);
             }
         };
 
@@ -429,7 +353,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                     zoomLink: sub.online_link || undefined,
                     city: sub.workshop.city || sub.workshop.address || undefined,
                     country: sub.workshop.country || undefined,
-                    notes: sub.files?.map((f: any) => ({ id: f.id, type: 'file' as const, name: f.title, value: f.file })) || [],
+                    notes: sub.files?.map((f: any) => ({ id: f.id, subId: sub.id, type: 'file' as const, name: f.title, value: f.file })) || [],
                     recordings: sub.recordings?.filter((r: any) => r.is_available).map((r: any) => ({
                         name: r.title,
                         url: r.link,
@@ -916,18 +840,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                                 </div>
                                                                             </button>
 
-                                                                            {/* Dedicated Download Action */}
-                                                                            <button
-                                                                                onClick={(e) => {
-                                                                                    e.stopPropagation();
-                                                                                    onViewAttachment(note);
-                                                                                }}
-                                                                                className="hover:scale-110 transition-transform active:scale-95 flex flex-col items-center gap-1 group"
-                                                                                title="تحميل"
-                                                                            >
-                                                                                <DownloadIcon className="w-6 h-6 text-fuchsia-400 group-hover:text-fuchsia-300" />
-                                                                                <span className="text-[10px] font-bold text-slate-400 group-hover:text-white">تحميل</span>
-                                                                            </button>
                                                                         </div>
                                                                     ))}
                                                                     {workshop.mediaFiles && workshop.mediaFiles.length > 0 && workshop.mediaFiles.map((media, index) => (
@@ -1064,7 +976,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                     <div className="flex justify-between items-center mb-2">
                                         <h3 className="text-lg font-bold text-white">اقترحات ذكية مخصصة</h3>
                                         <button
-                                            onClick={handleGenerateRecs}
+                                            onClick={fetchSuggestions}
                                             disabled={isLoadingRecs}
                                             className="text-xs bg-white/5 hover:bg-white/10 px-3 py-1 rounded-full border border-white/10 transition-colors text-slate-300"
                                         >

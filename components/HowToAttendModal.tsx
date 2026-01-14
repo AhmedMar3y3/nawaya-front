@@ -35,43 +35,50 @@ const HowToAttendModal: React.FC<HowToAttendModalProps> = ({ isOpen, onClose }) 
   ];
 
   return (
-    <div className="fixed inset-0 bg-black/80 flex justify-center items-center z-[100] p-4 backdrop-blur-sm" onClick={onClose}>
-      <div 
-        className="bg-slate-900 border border-fuchsia-500/30 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden relative animate-fade-in-up"
+    <div className="fixed inset-0 bg-black/80 flex justify-center items-start z-[100] p-3 sm:p-4 backdrop-blur-sm overflow-y-auto" onClick={onClose}>
+      <div
+        className="bg-theme-gradient text-slate-200 border border-violet-500/50 rounded-2xl shadow-2xl w-full max-w-lg my-24 sm:my-32 flex flex-col relative animate-fade-in-up card-animated-border"
+        style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >
-        <button onClick={onClose} className="absolute top-4 left-4 p-2 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
+        <header className="p-4 border-b border-violet-500/20 flex justify-between items-center flex-shrink-0">
+          <h2 className="text-lg sm:text-xl font-bold text-white pr-2">كيف أحضر البث المباشر؟</h2>
+          <button onClick={onClose} className="p-2 rounded-full bg-slate-800/50 hover:bg-fuchsia-500 text-slate-400 hover:text-white transition-all transform hover:scale-110 shadow-lg border border-slate-700">
             <CloseIcon className="w-6 h-6" />
-        </button>
+          </button>
+        </header>
 
-        <div className="p-8 text-center">
-            <h2 className="text-2xl font-bold text-white mb-2">كيف أحضر البث المباشر؟</h2>
-            <p className="text-slate-400 text-sm mb-8">3 خطوات بسيطة تفصلك عن رحلة التعلم والإلهام</p>
+        <div className="flex-grow overflow-y-auto p-5 sm:p-8 custom-scrollbar">
+          <p className="text-slate-400 text-xs sm:text-sm mb-6 text-center">3 خطوات بسيطة تفصلك عن رحلة التعلم والإلهام</p>
 
-            <div className="space-y-6 relative">
-                {/* Connecting Line */}
-                <div className="absolute top-4 bottom-4 right-6 w-0.5 bg-slate-700/50 -z-10 hidden sm:block"></div>
+          <div className="space-y-6 relative">
+            {/* Connecting Line (Only for larger mobile and up) */}
+            <div className="absolute top-4 bottom-4 right-6 w-0.5 bg-violet-500/20 -z-10 hidden sm:block"></div>
 
-                {steps.map((step, idx) => (
-                    <div key={idx} className="flex items-start gap-4 text-right relative bg-black/20 p-3 rounded-lg sm:bg-transparent sm:p-0">
-                        <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${step.bg} border border-white/5 z-10`}>
-                            <step.icon className={`w-6 h-6 ${step.color}`} />
-                        </div>
-                        <div>
-                            <h3 className={`font-bold text-lg ${step.color}`}>{step.title}</h3>
-                            <p className="text-slate-300 text-sm leading-relaxed mt-1">{step.desc}</p>
-                        </div>
-                    </div>
-                ))}
-            </div>
+            {steps.map((step, idx) => (
+              <div key={idx} className="flex items-start gap-3 sm:gap-4 text-right relative bg-black/20 p-4 rounded-xl border border-white/5 sm:bg-transparent sm:border-none sm:p-0 group">
+                <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center flex-shrink-0 ${step.bg} border border-white/5 z-10 transition-transform group-hover:scale-110`}>
+                  <step.icon className={`w-5 h-5 sm:w-6 sm:h-6 ${step.color}`} />
+                </div>
+                <div className="flex-1">
+                  <h3 className={`font-bold text-base sm:text-lg ${step.color}`}>{step.title}</h3>
+                  <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mt-1">{step.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
 
-            <button 
-                onClick={onClose}
-                className="mt-8 w-full py-3 rounded-xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white font-bold transition-all shadow-lg shadow-fuchsia-900/20"
-            >
-                فهمت، لنبدأ!
-            </button>
+          <button
+            onClick={onClose}
+            className="mt-8 w-full py-3 sm:py-4 rounded-xl bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold text-base sm:text-lg transition-all shadow-lg shadow-purple-900/30 border border-white/10 active:scale-95 transform"
+          >
+            فهمت، لنبدأ!
+          </button>
         </div>
+
+        <footer className="p-3 bg-black/20 border-t border-white/5 text-center flex-shrink-0">
+          <p className="text-[10px] text-slate-500 uppercase tracking-widest font-black">Nawaya Live Attendance Guide</p>
+        </footer>
       </div>
     </div>
   );

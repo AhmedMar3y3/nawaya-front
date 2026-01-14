@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { CloseIcon, DownloadIcon, PrintIcon } from './icons';
+import React, { useState, useEffect, useMemo } from 'react';
+import { CloseIcon, DownloadIcon, EyeIcon } from './icons';
 import { NoteResource } from '../types';
+import { API_BASE_URL, API_ENDPOINTS } from '../constants';
 
 import axios from 'axios';
 
@@ -12,7 +13,14 @@ interface AttachmentViewerModalProps {
 
 const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onClose, onDownloadError }) => {
   const fileName = note.name || 'ملف';
-  const displayUrl = note.value;
+
+  // Construct the download URL - prioritize the proxy API if we have IDs
+  let displayUrl = note.value;
+  if (note.id && note.subId) {
+    const rawSubId = String(note.subId).replace('sub-', '');
+    displayUrl = `${API_BASE_URL}${API_ENDPOINTS.PROFILE.DOWNLOAD_FILE(rawSubId, note.id)}`;
+  }
+
   const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName) || displayUrl.startsWith('data:image');
   const isPdf = /\.pdf$/i.test(fileName);
   const isViewable = isImage || isPdf;
@@ -21,11 +29,12 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
     if (!displayUrl) return;
 
     const token = localStorage.getItem('auth_token');
+    const isApiUrl = displayUrl.includes('hostingersite.com/api');
 
     try {
       const response = await axios.get(displayUrl, {
         responseType: 'blob',
-        headers: token && displayUrl.includes('api') ? { 'Authorization': `Bearer ${token}` } : {}
+        headers: token && isApiUrl ? { 'Authorization': `Bearer ${token}` } : {}
       });
       // Force download by setting octet-stream
       const downloadBlob = new Blob([response.data], { type: 'application/octet-stream' });
@@ -67,9 +76,50 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
     }
   };
 
+  const [isForcedPreview, setIsForcedPreview] = useState(false);
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  // When forced preview or viewable state changes, fetch the blob if needed
+  useEffect(() => {
+    if ((isViewable || isForcedPreview) && displayUrl && displayUrl.startsWith('http')) {
+      const fetchBlob = async () => {
+        setLoading(true);
+        try {
+          const token = localStorage.getItem('auth_token');
+          const isApiUrl = displayUrl.includes('hostingersite.com/api');
+
+          const response = await axios.get(displayUrl, {
+            responseType: 'blob',
+            headers: token && isApiUrl ? { 'Authorization': `Bearer ${token}` } : {}
+          });
+
+          const url = window.URL.createObjectURL(response.data);
+          setBlobUrl(url);
+        } catch (error) {
+          console.error('Failed to load preview blob:', error);
+          if (onDownloadError) onDownloadError('تعذر تحميل الملف بكامل صلاحيات الدخول.');
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      fetchBlob();
+    }
+
+    return () => {
+      if (blobUrl) {
+        window.URL.revokeObjectURL(blobUrl);
+        setBlobUrl(null);
+      }
+    };
+  }, [displayUrl, isForcedPreview, isViewable]);
+
+  const finalDisplayUrl = blobUrl || displayUrl;
+
   const handlePrint = () => {
-    if (isImage || isPdf) {
-      const printWindow = window.open(displayUrl, '_blank');
+    if (isViewable || isForcedPreview) {
+      const printWindow = window.open(finalDisplayUrl, '_blank');
       if (printWindow) {
         printWindow.onload = () => {
           printWindow.print();
@@ -83,89 +133,107 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   return (
     <div className="fixed inset-0 bg-black/95 z-[100] flex flex-col items-center justify-center p-4 md:p-10 backdrop-blur-md" onClick={onClose}>
       <div
-        className="relative max-w-4xl w-full bg-slate-900 border border-white/10 rounded-3xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-scale-up"
+        className="relative max-w-6xl w-full bg-theme-gradient text-slate-200 rounded-3xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-scale-up card-animated-border border border-violet-500/50"
+        style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex justify-between items-center p-5 bg-slate-800/50 border-b border-white/5">
+        <div className="flex justify-between items-center px-5 py-3 bg-black/20 border-b border-violet-500/30">
           {/* Left: Action Buttons */}
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-700/50 hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition-all border border-white/5"
+              className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800/70 hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition-all border border-slate-600 hover:border-red-400"
               title="إغلاق"
             >
               <CloseIcon className="w-6 h-6" />
             </button>
-            <button
-              onClick={handleDownload}
-              className="w-10 h-10 flex items-center justify-center rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white transition-all shadow-lg shadow-fuchsia-500/20 border border-white/10"
-              title="تحميل"
-            >
-              <DownloadIcon className="w-5 h-5 focus:animate-bounce" />
-            </button>
-            <button
-              onClick={handlePrint}
-              className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-700/50 hover:bg-slate-600 text-slate-400 hover:text-white transition-all border border-white/5"
-              title="طباعة"
-            >
-              <PrintIcon className="w-5 h-5" />
-            </button>
+            {isForcedPreview && (
+              <button
+                onClick={() => setIsForcedPreview(false)}
+                className="px-4 py-2 flex items-center gap-2 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-300 text-sm transition-all border border-slate-600"
+              >
+                <span dir="rtl">الرجوع للتحميل</span>
+              </button>
+            )}
           </div>
 
           {/* Right: Title */}
           <div className="flex items-center gap-3 overflow-hidden">
             <h3 className="text-white font-bold text-lg truncate text-right" dir="rtl">
-              تحميل {fileName}
+              {isForcedPreview ? `معاينة ${fileName}` : `تحميل ${fileName}`}
             </h3>
           </div>
         </div>
 
         {/* Content Section */}
-        <div className="flex-grow min-h-[400px] flex flex-col items-center justify-center p-10 relative overflow-auto custom-scrollbar">
-          {isViewable ? (
-            <div className="w-full h-full flex items-center justify-center">
+        <div className="flex-grow min-h-[400px] flex flex-col items-center justify-center relative overflow-auto custom-scrollbar">
+          {loading ? (
+            <div className="flex flex-col items-center gap-4 animate-pulse">
+              <div className="w-12 h-12 border-4 border-fuchsia-500/30 border-t-fuchsia-500 rounded-full animate-spin"></div>
+              <p className="text-slate-400 font-bold">جاري تجهيز المعاينة بأمان...</p>
+            </div>
+          ) : (isViewable || isForcedPreview) ? (
+            <div className="w-full h-full flex flex-col items-center justify-center">
               {isImage ? (
                 <img
-                  src={displayUrl}
+                  src={finalDisplayUrl}
                   alt={fileName}
-                  className="max-w-full max-h-[60vh] object-contain rounded-lg shadow-2xl"
+                  className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
                   onContextMenu={(e) => e.preventDefault()}
                 />
               ) : (
-                <iframe
-                  src={displayUrl}
-                  className="w-full h-[60vh] bg-white/5 rounded-lg border border-white/10"
-                  title={fileName}
-                />
+                <>
+                  <iframe
+                    src={finalDisplayUrl}
+                    className="w-full h-[85vh] bg-white/5 rounded-lg border border-white/10"
+                    title={fileName}
+                  />
+                  {!isPdf && !isImage && (
+                    <p className="mt-4 text-xs text-yellow-400/70" dir="rtl">
+                      * ملاحظة: إذا لم يظهر الملف، قد يكون نوعه غير مدعوم للمعاينة المباشرة في المتصفح.
+                    </p>
+                  )}
+                </>
               )}
             </div>
           ) : (
             /* Non-viewable / Dedicated Download View (Matching Screenshot) */
-            <div className="flex flex-col items-center text-center space-y-8 animate-fade-in">
-              <div className="w-24 h-24 rounded-full bg-slate-800 flex items-center justify-center shadow-inner border border-white/5 relative group">
-                <div className="absolute inset-0 bg-fuchsia-500/20 rounded-full blur-2xl group-hover:bg-fuchsia-500/40 transition-all"></div>
+            <div className="flex flex-col items-center text-center space-y-8 animate-fade-in p-10">
+              <div className="w-24 h-24 rounded-full bg-black/20 flex items-center justify-center shadow-inner border border-violet-500/20 relative group">
+                <div className="absolute inset-0 bg-fuchsia-500/10 rounded-full blur-2xl group-hover:bg-fuchsia-500/30 transition-all"></div>
                 <DownloadIcon className="w-12 h-12 text-slate-400 group-hover:text-white transition-colors relative z-10" />
               </div>
 
-              <div className="space-y-2">
-                <p className="text-white font-bold text-xl md:text-2xl">هذا النوع من الملفات غير متاح للمعاينة المباشرة</p>
-                <p className="text-slate-400 text-sm md:text-base">يمكنك تحميل الملف لمشاهدته على جهازك</p>
+              <div className="space-y-4">
+                <p className="text-white font-bold text-2xl md:text-3xl">جاهز للمعاينة والتحميل</p>
+                <p className="text-slate-400 text-sm md:text-lg">يمكنك معاينة محتوى الملف الآن أو تحميله مباشرة على جهازك</p>
               </div>
 
-              <button
-                onClick={handleDownload}
-                className="px-10 py-4 bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white font-black text-xl rounded-2xl shadow-xl shadow-fuchsia-600/30 hover:scale-105 active:scale-95 transition-all flex items-center gap-3"
-              >
-                <span>تحميل الملف الآن</span>
-              </button>
+              <div className="flex flex-col sm:flex-row items-stretch justify-center gap-5 animate-fade-in w-full max-w-2xl px-4">
+                <button
+                  onClick={() => setIsForcedPreview(true)}
+                  className="flex-1 flex items-center justify-center gap-4 px-8 h-20 bg-fuchsia-900/30 hover:bg-fuchsia-500/30 border border-fuchsia-500/50 text-fuchsia-300 font-bold text-lg md:text-xl rounded-[24px] transition-all hover:scale-[1.02] active:scale-95 shadow-lg group"
+                >
+                  <span className="whitespace-nowrap">معاينة الملف</span>
+                  <EyeIcon className="w-7 h-7 text-fuchsia-400 group-hover:scale-110 transition-transform" />
+                </button>
+
+                <button
+                  onClick={handleDownload}
+                  className="flex-1 flex items-center justify-center gap-4 px-8 h-20 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold text-lg md:text-xl rounded-[24px] shadow-xl shadow-purple-900/40 transition-all hover:scale-[1.02] active:scale-95 group border border-fuchsia-500/20"
+                >
+                  <span className="leading-tight">تحميل الملف الآن</span>
+                  <DownloadIcon className="w-7 h-7 group-hover:scale-110 transition-transform" />
+                </button>
+              </div>
             </div>
           )}
         </div>
 
         {/* Footer info (Optional hack to match design balance) */}
-        <div className="p-3 bg-black/20 text-center">
-          <p className="text-[10px] text-slate-600 uppercase tracking-widest font-black">Nawaya Secure File Viewer</p>
+        <div className="p-3 bg-black/30 text-center border-t border-white/5">
+          <p className="text-[10px] text-slate-500 uppercase tracking-widest font-black">Nawaya Secure File Viewer</p>
         </div>
       </div>
 
