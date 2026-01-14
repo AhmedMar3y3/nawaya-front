@@ -44,16 +44,47 @@ const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose }) => {
           </button>
         </header>
         <div className="p-4">
-          <div className="aspect-video bg-black rounded-lg">
+          <div className="aspect-video bg-black rounded-lg overflow-hidden flex items-center justify-center">
             {selectedVideoUrl ? (
-              <iframe
-                className="w-full h-full rounded-lg"
-                src={selectedVideoUrl}
-                title="YouTube video player"
-                frameBorder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                allowFullScreen
-              ></iframe>
+              (() => {
+                const url = selectedVideoUrl.toLowerCase();
+                const isVideo = url.endsWith('.mp4') || url.endsWith('.webm') || url.endsWith('.ogg');
+                const isImage = url.endsWith('.jpg') || url.endsWith('.jpeg') || url.endsWith('.png') || url.endsWith('.gif') || url.endsWith('.webp');
+
+                if (isVideo) {
+                  return (
+                    <video
+                      controls
+                      autoPlay
+                      className="w-full h-full"
+                      src={selectedVideoUrl}
+                    >
+                      Your browser does not support the video tag.
+                    </video>
+                  );
+                }
+
+                if (isImage) {
+                  return (
+                    <img
+                      src={selectedVideoUrl}
+                      alt="Content"
+                      className="max-w-full max-h-full object-contain"
+                    />
+                  );
+                }
+
+                return (
+                  <iframe
+                    className="w-full h-full rounded-lg"
+                    src={selectedVideoUrl}
+                    title="Video player"
+                    frameBorder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                    allowFullScreen
+                  ></iframe>
+                );
+              })()
             ) : (
               <div className="w-full h-full flex items-center justify-center text-slate-400">
                 لم يتم إضافة فيديوهات بعد.

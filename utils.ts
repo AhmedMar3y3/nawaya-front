@@ -387,7 +387,7 @@ export const parseWorkshopDateTime = (dateStr: string, timeStr?: string): Date =
 };
 
 /**
- * Converts common video platform links (YouTube, Vimeo) into their embeddable iframe counterparts.
+ * Converts common video platform links (YouTube, Vimeo, Google Drive) into their embeddable iframe counterparts.
  */
 export const getEmbedUrl = (url: string | undefined): string => {
   if (!url) return '';
@@ -405,6 +405,33 @@ export const getEmbedUrl = (url: string | undefined): string => {
   if (url.includes('vimeo.com/') && !url.includes('player.vimeo.com')) {
     const vimeoId = url.split('/').pop();
     embedUrl = `https://player.vimeo.com/video/${vimeoId}`;
+  }
+
+  // Google Drive
+  if (url.includes('drive.google.com')) {
+    if (url.includes('/view')) {
+      embedUrl = url.replace('/view', '/preview');
+    } else if (url.includes('/file/d/')) {
+      const parts = url.split('/');
+      const idIndex = parts.indexOf('d') + 1;
+      if (idIndex > 0 && idIndex < parts.length) {
+        const fileId = parts[idIndex];
+        embedUrl = `https://drive.google.com/file/d/${fileId}/preview`;
+      }
+    }
+  }
+
+  // Dailymotion
+  if (url.includes('dailymotion.com/video/') || url.includes('dai.ly/')) {
+    const videoId = url.split('/').pop()?.split('?')[0];
+    if (videoId) {
+      embedUrl = `https://www.dailymotion.com/embed/video/${videoId}`;
+    }
+  }
+
+  // Facebook (simplistic check for video links)
+  if (url.includes('facebook.com/') && url.includes('/videos/')) {
+    embedUrl = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=0&width=560`;
   }
 
   // Handle YouTube Shorts
