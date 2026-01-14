@@ -1446,7 +1446,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                             isRecorded: sub.workshop.type_label === 'مسجلة',
                             zoomLink: sub.online_link || undefined,
                             city: sub.workshop.address || undefined,
-                            notes: sub.files?.map((f: any) => ({ type: 'file' as const, name: f.title, value: f.file })) || [],
+                            notes: sub.files?.map((f: any) => ({ id: f.id, type: 'file' as const, name: f.title, value: f.file })) || [],
                             recordings: sub.recordings?.filter((r: any) => r.is_available).map((r: any) => ({
                                 name: r.title,
                                 url: r.link,
@@ -1483,6 +1483,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         status: SubscriptionStatus.ACTIVE,
                         isApproved: true,
                         paymentMethod: 'LINK' as const,
+                        isPayItForwardDonation: false,
                     }));
 
 

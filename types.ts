@@ -103,6 +103,7 @@ export interface Package {
 }
 
 export interface NoteResource {
+    id?: number; // Added for dedicated download endpoint
     type: 'link' | 'file';
     name: string;
     value: string;

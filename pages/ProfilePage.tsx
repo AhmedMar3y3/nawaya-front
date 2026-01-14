@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import axios from 'axios';
 import AudioPlayer from '../components/AudioPlayer';
 import { Workshop, Subscription, User, NoteResource, Recording, ConsultationRequest, SubscriptionStatus } from '../types';
-import { CloseIcon, VideoIcon, CalendarIcon, ChevronDownIcon, EyeIcon, AcademicCapIcon, UserCircleIcon, LightBulbIcon, DocumentTextIcon, StarIcon, ChatBubbleLeftRightIcon, CreditCardIcon, ShieldCheckIcon, TrashIcon, PencilIcon, GlobeAltIcon, ReceiptTaxIcon, CheckCircleIcon, InformationCircleIcon, EnvelopeIcon, PhoneIcon, MusicalNoteIcon, ClockIcon } from '../components/icons';
+import { CloseIcon, VideoIcon, CalendarIcon, ChevronDownIcon, EyeIcon, AcademicCapIcon, UserCircleIcon, LightBulbIcon, DocumentTextIcon, StarIcon, ChatBubbleLeftRightIcon, CreditCardIcon, ShieldCheckIcon, TrashIcon, PencilIcon, GlobeAltIcon, ReceiptTaxIcon, CheckCircleIcon, InformationCircleIcon, EnvelopeIcon, PhoneIcon, MusicalNoteIcon, ClockIcon, DownloadIcon } from '../components/icons';
 import { useUser } from '../context/UserContext';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
 import { formatArabicDate, formatArabicTime, isWorkshopExpired, toEnglishDigits, parseArabicDateRange, parseWorkshopDateTime } from '../utils';
@@ -204,7 +204,7 @@ const AddReviewForm: React.FC<{ workshopId: number; subscriptionId: string; onRe
 
 const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoomRedirect, onPlayRecording, onViewAttachment, onViewRecommendedWorkshop, showToast, onPayForConsultation, onViewInvoice, onViewCertificate, onOpenPayment }) => {
     // REMOVED updateSubscription from destructuring as it's no longer available in UserContextType
-    const { workshops, currentUser: loggedInUser, addReview, consultationRequests, globalCertificateTemplate, fetchProfile, payForConsultation } = useUser();
+    const { workshops, currentUser: loggedInUser, addReview, consultationRequests, fetchProfile, payForConsultation } = useUser();
 
     const [activeView, setActiveView] = useState<ProfileView>('my_workshops');
     const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
@@ -216,49 +216,94 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
     const [pendingRecording, setPendingRecording] = useState<{ workshop: Workshop; recording: Recording; index: number } | null>(null);
     // Removed viewingAttachment state to revert to direct download
 
-    const handleDownloadAttachment = async (note: NoteResource) => {
-        const displayUrl = note.value;
+    const handleDownloadAttachment = async (note: NoteResource, subId?: string | number) => {
+        let displayUrl = note.value;
         const noteName = note.name || 'ملف';
+
+        // Use the dedicated download endpoint if we have an ID and subId
+        if (note.id && subId) {
+            const rawSubId = String(subId).replace('sub-', '');
+            displayUrl = `${API_BASE_URL}${API_ENDPOINTS.PROFILE.DOWNLOAD_FILE(rawSubId, note.id)}`;
+        }
+
         if (!displayUrl) return;
 
+        const token = localStorage.getItem('auth_token');
+        let fallbackUrl = displayUrl;
+
+        // Prepare a fallback URL that encourages download via query params
         try {
-            // Use axios to fetch blob for robust download ("from scratch")
-            const response = await axios.get(displayUrl, {
-                responseType: 'blob'
+            const urlObj = new URL(displayUrl.startsWith('http') ? displayUrl : `${window.location.origin}${displayUrl}`);
+            if (token && displayUrl.includes(API_BASE_URL)) urlObj.searchParams.set('token', token);
+            urlObj.searchParams.set('download', '1');
+            fallbackUrl = urlObj.toString();
+        } catch (e) { }
+
+        showToast('جاري التحميل...', 'success');
+
+        try {
+            // Attempt to download via Blob to force naming and octet-stream
+            const response = await fetch(displayUrl, {
+                method: 'GET',
+                headers: token && displayUrl.includes(API_BASE_URL) ? { 'Authorization': `Bearer ${token}` } : {}
             });
 
-            // Extract content type and determine extension if possible
-            const contentType = response.headers['content-type'];
-            const blob = new Blob([response.data], { type: contentType });
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
-            // Determine extension from URL or Content-Type if name doesn't have it
+            const blob = await response.blob();
+            const downloadBlob = new Blob([blob], { type: 'application/octet-stream' });
+
+            const contentType = response.headers.get('content-type') || 'application/octet-stream';
             let fileName = noteName;
-            const hasExtension = /\.[a-z0-9]+$/i.test(fileName);
 
+            const contentDisposition = response.headers.get('content-disposition');
+            if (contentDisposition && contentDisposition.includes('filename=')) {
+                const match = contentDisposition.match(/filename="?([^";]+)"?/);
+                if (match) fileName = match[1];
+            }
+
+            const hasExtension = /\.[a-z0-9]+$/i.test(fileName);
             if (!hasExtension) {
-                // Try to get extension from URL
                 const urlExt = displayUrl.split('.').pop()?.split(/[#?]/)[0];
                 if (urlExt && urlExt.length < 5) {
                     fileName = `${fileName}.${urlExt}`;
-                } else if (contentType === 'application/pdf') {
+                } else if (contentType === 'application/pdf' || note.name?.toLowerCase().endsWith('.pdf')) {
                     fileName = `${fileName}.pdf`;
                 }
             }
 
-            const url = window.URL.createObjectURL(blob);
+            const url = window.URL.createObjectURL(downloadBlob);
             const link = document.createElement('a');
+            link.style.display = 'none';
             link.href = url;
             link.setAttribute('download', fileName);
             document.body.appendChild(link);
             link.click();
-            document.body.removeChild(link);
-            window.URL.revokeObjectURL(url);
-        } catch (error) {
-            console.error('Download failed:', error);
-            showToast('جاري تحويلك للرابط المباشر للملف...', 'warning');
 
-            // Fallback: Direct navigation in same tab
-            window.location.href = displayUrl;
+            setTimeout(() => {
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+            }, 3000);
+        } catch (error) {
+            console.error('Direct download failed:', error);
+
+            // If Blob download fails (likely CORS), use direct navigation or iframe
+            // Since use of hidden iframe for PDF might still not trigger download in some browsers,
+            // sometimes a window.location change is safer for "forcing" the browser's download flow
+            // IF the server sends Content-Disposition.
+            showToast('جاري التحميل بالطريقة المباشرة...', 'warning');
+
+            // Try iframe first to avoid navigating away
+            const iframe = document.createElement('iframe');
+            iframe.style.display = 'none';
+            iframe.src = fallbackUrl;
+            document.body.appendChild(iframe);
+
+            setTimeout(() => {
+                if (document.body.contains(iframe)) {
+                    document.body.removeChild(iframe);
+                }
+            }, 10000);
         }
     };
 
@@ -384,7 +429,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                     zoomLink: sub.online_link || undefined,
                     city: sub.workshop.city || sub.workshop.address || undefined,
                     country: sub.workshop.country || undefined,
-                    notes: sub.files?.map((f: any) => ({ type: 'file' as const, name: f.title, value: f.file })) || [],
+                    notes: sub.files?.map((f: any) => ({ id: f.id, type: 'file' as const, name: f.title, value: f.file })) || [],
                     recordings: sub.recordings?.filter((r: any) => r.is_available).map((r: any) => ({
                         name: r.title,
                         url: r.link,
@@ -851,16 +896,39 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                         );
                                                                     })}
                                                                     {workshop.notes?.map((note, index) => (
-                                                                        <button
+                                                                        <div
                                                                             key={index}
-                                                                            onClick={() => {
-                                                                                handleDownloadAttachment(note);
-                                                                            }}
-                                                                            className="w-full flex items-center gap-x-4 p-4 text-right rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-transparent hover:border-green-500/50 transition-all duration-300 transform hover:scale-[1.02] group"
+                                                                            className="w-full flex items-center gap-x-2 rounded-lg bg-slate-800/70 border border-transparent hover:border-green-500/30 transition-all duration-300 group shadow-lg overflow-hidden"
                                                                         >
-                                                                            <div className="w-12 h-12 flex items-center justify-center rounded-full bg-green-500/10 text-green-400 flex-shrink-0 group-hover:bg-green-500/20 transition-colors"><DocumentTextIcon className="w-6 h-6" /></div>
-                                                                            <div className="flex-grow"><span className="font-bold text-white text-base group-hover:text-green-300 transition-colors">{note.name}</span></div>
-                                                                        </button>
+                                                                            {/* Main Preview Action */}
+                                                                            <button
+                                                                                onClick={() => onViewAttachment(note)}
+                                                                                className="flex-grow flex items-center gap-x-4 p-4 text-right hover:bg-slate-800 transition-colors"
+                                                                            >
+                                                                                <div className="w-10 h-10 flex items-center justify-center rounded-full bg-green-500/10 text-green-400 flex-shrink-0 group-hover:bg-green-500/20 transition-colors">
+                                                                                    <DocumentTextIcon className="w-5 h-5" />
+                                                                                </div>
+                                                                                <div className="flex-grow flex flex-col items-start">
+                                                                                    <span className="font-bold text-white text-base group-hover:text-green-300 transition-colors">
+                                                                                        {note.name}
+                                                                                    </span>
+                                                                                    <span className="text-[10px] text-slate-400 mt-0.5">اضغط للمعاينة</span>
+                                                                                </div>
+                                                                            </button>
+
+                                                                            {/* Dedicated Download Action */}
+                                                                            <button
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    handleDownloadAttachment(note, sub.id);
+                                                                                }}
+                                                                                title="تحميل المذكرة"
+                                                                                className="p-4 bg-green-500/10 hover:bg-green-500 text-green-400 hover:text-white transition-all duration-300 border-l border-white/5 flex flex-col items-center justify-center gap-1"
+                                                                            >
+                                                                                <DownloadIcon className="w-6 h-6" />
+                                                                                <span className="text-[9px] font-bold uppercase tracking-wider">تحميل</span>
+                                                                            </button>
+                                                                        </div>
                                                                     ))}
                                                                     {workshop.mediaFiles && workshop.mediaFiles.length > 0 && workshop.mediaFiles.map((media, index) => (
                                                                         <div key={index} className="p-4 rounded-lg bg-slate-800/70 border border-transparent hover:border-teal-500/50 transition-colors duration-300">

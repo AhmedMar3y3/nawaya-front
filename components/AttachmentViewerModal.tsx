@@ -20,31 +20,50 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   const handleDownload = async () => {
     if (!displayUrl) return;
 
+    const token = localStorage.getItem('auth_token');
+
     try {
       const response = await axios.get(displayUrl, {
-        responseType: 'blob'
+        responseType: 'blob',
+        headers: token && displayUrl.includes('api') ? { 'Authorization': `Bearer ${token}` } : {}
       });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      // Force download by setting octet-stream
+      const downloadBlob = new Blob([response.data], { type: 'application/octet-stream' });
+      const url = window.URL.createObjectURL(downloadBlob);
       const link = document.createElement('a');
+      link.style.display = 'none';
       link.href = url;
       link.setAttribute('download', fileName);
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+
+      setTimeout(() => {
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+      }, 3000);
     } catch (error) {
       console.error('Download failed:', error);
-      if (onDownloadError) onDownloadError('تعذر تحميل الملف مباشرة. جاري المحاولة بطريقة بديلة...');
+      if (onDownloadError) onDownloadError('تعذر التحميل المباشر. جاري المحاولة بطريقة بديلة...');
 
-      // Fallback: Try to use a hidden iframe to force download without opening a window
-      // This is the "old school" trick that might work if CORS blocks fetch but the file is downloadable
+      // Fallback: Try to use a hidden iframe to force download
       const iframe = document.createElement('iframe');
       iframe.style.display = 'none';
-      iframe.src = displayUrl;
+
+      let finalFallbackUrl = displayUrl;
+      try {
+        const urlObj = new URL(displayUrl.startsWith('http') ? displayUrl : `${window.location.origin}${displayUrl}`);
+        if (token && displayUrl.includes('api')) urlObj.searchParams.set('token', token);
+        urlObj.searchParams.set('download', '1');
+        finalFallbackUrl = urlObj.toString();
+      } catch (e) { }
+
+      iframe.src = finalFallbackUrl;
       document.body.appendChild(iframe);
       setTimeout(() => {
-        document.body.removeChild(iframe);
-      }, 2000);
+        if (document.body.contains(iframe)) {
+          document.body.removeChild(iframe);
+        }
+      }, 8000);
     }
   };
 
