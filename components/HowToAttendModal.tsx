@@ -37,7 +37,7 @@ const HowToAttendModal: React.FC<HowToAttendModalProps> = ({ isOpen, onClose }) 
   return (
     <div className="fixed inset-0 bg-black/80 flex justify-center items-start z-[100] p-3 sm:p-4 backdrop-blur-sm overflow-y-auto" onClick={onClose}>
       <div
-        className="bg-theme-gradient text-slate-200 border border-violet-500/50 rounded-2xl shadow-2xl w-full max-w-lg my-24 sm:my-32 flex flex-col relative animate-fade-in-up card-animated-border"
+        className="bg-theme-gradient text-slate-200 rounded-2xl shadow-2xl w-full max-w-lg mt-44 sm:mt-32 mb-10 flex flex-col relative animate-fade-in-up card-animated-border"
         style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >
@@ -80,6 +80,38 @@ const HowToAttendModal: React.FC<HowToAttendModalProps> = ({ isOpen, onClose }) 
           <p className="text-[10px] text-slate-500 uppercase tracking-widest font-black">Nawaya Live Attendance Guide</p>
         </footer>
       </div>
+
+      <style jsx>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Local Animated Border - Extremely Thin for Premium Look */
+        .card-animated-border {
+          position: relative;
+          overflow: hidden;
+        }
+
+        .card-animated-border::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          padding: 0.5px; 
+          background: conic-gradient(from var(--border-angle, 0deg), #d946ef, #a855f7, #d946ef);
+          -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          -webkit-mask-composite: xor;
+          mask-composite: exclude;
+          animation: rotate-border 4s linear infinite;
+          pointer-events: none;
+        }
+
+        @keyframes rotate-border {
+          to { --border-angle: 360deg; }
+        }
+      `}</style>
     </div>
   );
 };

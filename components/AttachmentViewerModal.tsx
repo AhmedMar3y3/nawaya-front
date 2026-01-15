@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { CloseIcon, DownloadIcon, EyeIcon } from './icons';
+import { CloseIcon, DownloadIcon, EyeIcon, ExternalLinkIcon } from './icons';
 import { NoteResource } from '../types';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
 
@@ -143,15 +143,24 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800/70 hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition-all border border-slate-600 hover:border-red-400"
+              className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800/70 hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition-all border border-slate-600 hover:border-red-400 shadow-lg"
               title="إغلاق"
             >
               <CloseIcon className="w-6 h-6" />
             </button>
+            {(isViewable || isForcedPreview) && blobUrl && (
+              <button
+                onClick={() => window.open(blobUrl, '_blank')}
+                className="w-10 h-10 flex items-center justify-center rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white transition-all transform hover:scale-105 shadow-lg border border-fuchsia-400/50"
+                title="فتح في نافذة جديدة للمعاينة الكاملة"
+              >
+                <ExternalLinkIcon className="w-5 h-5" />
+              </button>
+            )}
             {isForcedPreview && (
               <button
                 onClick={() => setIsForcedPreview(false)}
-                className="px-4 py-2 flex items-center gap-2 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-300 text-sm transition-all border border-slate-600"
+                className="px-4 py-2 flex items-center gap-2 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-300 text-sm transition-all border border-slate-600 shadow-md"
               >
                 <span dir="rtl">الرجوع للتحميل</span>
               </button>
@@ -183,18 +192,26 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
                   onContextMenu={(e) => e.preventDefault()}
                 />
               ) : (
-                <>
-                  <iframe
-                    src={finalDisplayUrl}
-                    className="w-full h-[85vh] bg-white/5 rounded-lg border border-white/10"
-                    title={fileName}
-                  />
+                <div className="w-full h-full flex flex-col items-center justify-center bg-white/5 rounded-lg overflow-hidden border border-white/10">
+                  {/* Using object for PDFs provides better multi-page support in native browsers */}
+                  <object
+                    data={`${finalDisplayUrl}#toolbar=1&scrollbar=1&view=FitH`}
+                    type="application/pdf"
+                    className="w-full h-[85vh] pdf-viewer-container"
+                  >
+                    {/* Fallback iframe for older browsers */}
+                    <iframe
+                      src={`${finalDisplayUrl}#toolbar=1&scrollbar=1&view=FitH`}
+                      className="w-full h-[85vh] border-none"
+                      title={fileName}
+                    />
+                  </object>
                   {!isPdf && !isImage && (
-                    <p className="mt-4 text-xs text-yellow-400/70" dir="rtl">
-                      * ملاحظة: إذا لم يظهر الملف، قد يكون نوعه غير مدعوم للمعاينة المباشرة في المتصفح.
+                    <p className="mt-4 text-xs text-yellow-400/70 p-4" dir="rtl">
+                      * ملاحظة: إذا لم يظهر الملف، قد يكون نوعه غير مدعوم للمعاينة المباشرة. يمكنك استخدام زر "الفتح في نافذة جديدة" بالأعلى.
                     </p>
                   )}
-                </>
+                </div>
               )}
             </div>
           ) : (
@@ -243,6 +260,12 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
         
+        /* Force multi-page PDF scrolling specifically for mobile browsers */
+        .pdf-viewer-container {
+            -webkit-overflow-scrolling: touch;
+            overflow-y: scroll;
+        }
+
         @keyframes scale-up {
           from { transform: scale(0.95); opacity: 0; }
           to { transform: scale(1); opacity: 1; }
@@ -255,6 +278,31 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
         
         .animate-scale-up { animation: scale-up 0.3s ease-out forwards; }
         .animate-fade-in { animation: fade-in 0.5s ease-out forwards; }
+
+        /* Local Animated Border Fix */
+        .card-animated-border {
+          position: relative;
+          overflow: hidden;
+        }
+
+        .card-animated-border::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          padding: 1px; /* Thin border as requested */
+          background: conic-gradient(from var(--border-angle, 0deg), #d946ef, #a855f7, #d946ef);
+          -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          -webkit-mask-composite: xor;
+          mask-composite: exclude;
+          animation: rotate-border 4s linear infinite;
+          pointer-events: none;
+        }
+
+        @keyframes rotate-border {
+          to { --border-angle: 360deg; }
+        }
       `}</style>
     </div>
   );
