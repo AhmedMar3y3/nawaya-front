@@ -11,19 +11,6 @@ interface InvoiceModalProps {
     workshop?: Workshop;
 }
 
-// Function to sanitize HTML - remove scripts and dangerous elements
-const sanitizeHtml = (html: string): string => {
-    // Remove script tags and their content
-    let sanitized = html.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-    // Remove onclick and other event handlers
-    sanitized = sanitized.replace(/\s*on\w+\s*=\s*["'][^"']*["']/gi, '');
-    // Remove javascript: URLs
-    sanitized = sanitized.replace(/href\s*=\s*["']javascript:[^"']*["']/gi, 'href="#"');
-    // Remove target="_blank" to prevent opening new tabs
-    sanitized = sanitized.replace(/target\s*=\s*["']_blank["']/gi, '');
-    return sanitized;
-};
-
 export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, user, subscription, workshop }) => {
     const [invoiceUrl, setInvoiceUrl] = useState<string>('');
     const [isLoading, setIsLoading] = useState(true);
@@ -53,15 +40,21 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, use
                     method: 'GET',
                     headers: {
                         'Authorization': `Bearer ${token}`,
-                        // Accept PDF or HTML
-                        'Accept': 'application/pdf, text/html'
+                        'Accept': 'application/pdf, application/json'
                     }
                 });
 
+                const contentType = response.headers.get('content-type');
+
                 if (response.ok) {
-                    const contentType = response.headers.get('content-type');
-                    // Treat as PDF if it's application/pdf or if we see the raw PDF header in the body
-                    if (contentType?.includes('application/pdf')) {
+                    if (contentType?.includes('application/json')) {
+                        const data = await response.json();
+                        if (data.key === 'failure') {
+                            setError(data.msg || 'الفاتورة غير متاحة حالياً.');
+                        } else {
+                            setError('تنسيق الفاتورة غير صحيح.');
+                        }
+                    } else if (contentType?.includes('application/pdf')) {
                         const blob = await response.blob();
                         const url = URL.createObjectURL(blob);
                         setInvoiceUrl(url);
@@ -69,32 +62,36 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, use
                         // Trigger immediate download and close as requested
                         const link = document.createElement('a');
                         link.href = url;
-                        link.download = `invoice-${subscription.id}.pdf`;
+                        link.download = `invoice-${subscriptionId}.pdf`;
                         document.body.appendChild(link);
                         link.click();
                         document.body.removeChild(link);
                         onClose();
                     } else {
-                        // Fallback for text/html (legacy) or if header is missing but it's actually binary
+                        // Attempt to treat unknown binary as PDF
                         const blob = await response.blob();
                         const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
                         setInvoiceUrl(url);
 
-                        // Trigger immediate download and close as requested
                         const link = document.createElement('a');
                         link.href = url;
-                        link.download = `invoice-${subscription.id}.pdf`;
+                        link.download = `invoice-${subscriptionId}.pdf`;
                         document.body.appendChild(link);
                         link.click();
                         document.body.removeChild(link);
                         onClose();
                     }
                 } else {
-                    // For any error (400, 404, 500 etc), show a friendly message
-                    setError('الفاتورة غير متوفرة حالياً، يرجى مراجعتها لاحقاً.');
+                    // Try to parse error message if it's JSON
+                    if (contentType?.includes('application/json')) {
+                        const data = await response.json();
+                        setError(data.msg || 'الفاتورة غير متاحة حالياً.');
+                    } else {
+                        setError('الفاتورة غير متاحة حالياً.');
+                    }
                 }
             } catch (err) {
-                setError('الفاتورة غير متوفرة حالياً، يرجى مراجعتها لاحقاً.');
+                setError('الفاتورة غير متاحة حالياً.');
             } finally {
                 setIsLoading(false);
             }
@@ -139,7 +136,6 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, use
                                     </svg>
                                 </div>
                                 <h3 className="text-xl font-bold text-slate-800 mb-2">{error}</h3>
-                                <p className="text-slate-500 text-sm">سيتم توفير تفاصيل الفاتورة فور اكتمال معالجة البيانات. يمكنك المحاولة مرة أخرى لاحقاً.</p>
                             </div>
                         </div>
                     ) : (

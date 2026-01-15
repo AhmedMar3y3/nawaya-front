@@ -72,7 +72,7 @@ const HowToAttendModal: React.FC<HowToAttendModalProps> = ({ isOpen, onClose }) 
             onClick={onClose}
             className="mt-8 w-full py-3 sm:py-4 rounded-xl bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold text-base sm:text-lg transition-all shadow-lg shadow-purple-900/30 border border-white/10 active:scale-95 transform"
           >
-            فهمت، لنبدأ!
+             لنبدأ!
           </button>
         </div>
 

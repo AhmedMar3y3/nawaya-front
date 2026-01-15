@@ -149,9 +149,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     {workshopTitle}
                 </h4>
 
-                <p className="text-slate-200 mb-6 max-w-sm text-xs sm:text-sm font-bold leading-relaxed">
-                    انضم الآن لتجربة تفاعلية مباشرة. البث بدأ بالفعل!
-                </p>
+                <p className="text-slate-200 mb-6 max-w-sm text-xs sm:text-sm font-bold leading-relaxed"> نضم الآن لتجربة تفاعلية مباشر . تأكد انك في مكان هادئ ! </p>
 
                 {zoomLink ? (
                     <button

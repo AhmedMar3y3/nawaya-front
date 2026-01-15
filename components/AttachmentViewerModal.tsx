@@ -12,7 +12,14 @@ interface AttachmentViewerModalProps {
 }
 
 const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onClose, onDownloadError }) => {
-  const fileName = note.name || 'ملف';
+  const [displayName, setDisplayName] = useState(note.name || 'ملف');
+  const fileName = displayName;
+
+  // Track if we are currently in a viewable state (default for images/PDFs or forced)
+  const [isForcedPreview, setIsForcedPreview] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [isExplicitPdf, setIsExplicitPdf] = useState(false);
 
   // Construct the download URL - prioritize the proxy API if we have IDs
   let displayUrl = note.value;
@@ -21,28 +28,46 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
     displayUrl = `${API_BASE_URL}${API_ENDPOINTS.PROFILE.DOWNLOAD_FILE(rawSubId, note.id)}`;
   }
 
-  const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName) || displayUrl.startsWith('data:image');
-  const isPdf = /\.pdf$/i.test(fileName);
+  const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName) || (note.value || '').startsWith('data:image');
+  const isPdf = /\.pdf$/i.test(fileName) || isExplicitPdf;
   const isViewable = isImage || isPdf;
+  const isPreviewing = isViewable || isForcedPreview;
 
   const handleDownload = async () => {
     if (!displayUrl) return;
 
     const token = localStorage.getItem('auth_token');
-    const isApiUrl = displayUrl.includes('hostingersite.com/api');
+    const isApiUrl = displayUrl.toLowerCase().includes('/api/') || displayUrl.toLowerCase().includes('api.');
 
     try {
       const response = await axios.get(displayUrl, {
         responseType: 'blob',
-        headers: token && isApiUrl ? { 'Authorization': `Bearer ${token}` } : {}
+        headers: {
+          ...(token && isApiUrl ? { 'Authorization': `Bearer ${token}` } : {}),
+          'Pragma': 'no-cache',
+          'Cache-Control': 'no-cache',
+          'Expires': '0'
+        }
       });
+
+      // Try to extract filename from content-disposition
+      let downloadFileName = fileName;
+      const contentDisposition = response.headers['content-disposition'];
+      if (contentDisposition) {
+        const fileNameMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
+        if (fileNameMatch && fileNameMatch[1]) {
+          downloadFileName = fileNameMatch[1];
+          setDisplayName(downloadFileName); // Update UI to match server name
+        }
+      }
+
       // Force download by setting octet-stream
       const downloadBlob = new Blob([response.data], { type: 'application/octet-stream' });
       const url = window.URL.createObjectURL(downloadBlob);
       const link = document.createElement('a');
       link.style.display = 'none';
       link.href = url;
-      link.setAttribute('download', fileName);
+      link.setAttribute('download', downloadFileName);
       document.body.appendChild(link);
       link.click();
 
@@ -76,23 +101,38 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
     }
   };
 
-  const [isForcedPreview, setIsForcedPreview] = useState(false);
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
   // When forced preview or viewable state changes, fetch the blob if needed
   useEffect(() => {
-    if ((isViewable || isForcedPreview) && displayUrl && displayUrl.startsWith('http')) {
+    if (isPreviewing && displayUrl && displayUrl.startsWith('http')) {
       const fetchBlob = async () => {
         setLoading(true);
         try {
           const token = localStorage.getItem('auth_token');
-          const isApiUrl = displayUrl.includes('hostingersite.com/api');
+          const isApiUrl = displayUrl.toLowerCase().includes('/api/') || displayUrl.toLowerCase().includes('api.');
 
           const response = await axios.get(displayUrl, {
             responseType: 'blob',
-            headers: token && isApiUrl ? { 'Authorization': `Bearer ${token}` } : {}
+            headers: {
+              ...(token && isApiUrl ? { 'Authorization': `Bearer ${token}` } : {}),
+              'Pragma': 'no-cache',
+              'Cache-Control': 'no-cache',
+              'Expires': '0'
+            }
           });
+
+          // Check for PDF type explicitly
+          if (response.data.type === 'application/pdf') {
+            setIsExplicitPdf(true);
+          }
+
+          // Check for filename in response
+          const contentDisposition = response.headers['content-disposition'];
+          if (contentDisposition) {
+            const fileNameMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
+            if (fileNameMatch && fileNameMatch[1]) {
+              setDisplayName(fileNameMatch[1]);
+            }
+          }
 
           const url = window.URL.createObjectURL(response.data);
           setBlobUrl(url);
@@ -113,7 +153,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
         setBlobUrl(null);
       }
     };
-  }, [displayUrl, isForcedPreview, isViewable]);
+  }, [displayUrl, isPreviewing]);
 
   const finalDisplayUrl = blobUrl || displayUrl;
 
@@ -133,7 +173,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   return (
     <div className="fixed inset-0 bg-black/95 z-[100] flex flex-col items-center justify-center p-4 md:p-10 backdrop-blur-md" onClick={onClose}>
       <div
-        className="relative max-w-6xl w-full bg-theme-gradient text-slate-200 rounded-3xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-scale-up card-animated-border border border-violet-500/50"
+        className={`relative ${(isViewable || isForcedPreview) ? 'max-w-6xl' : 'max-w-3xl'} w-full bg-theme-gradient text-slate-200 rounded-3xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-scale-up card-animated-border border border-violet-500/50 transition-all duration-300`}
         style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >
@@ -170,7 +210,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
           {/* Right: Title */}
           <div className="flex items-center gap-3 overflow-hidden">
             <h3 className="text-white font-bold text-lg truncate text-right" dir="rtl">
-              {isForcedPreview ? `معاينة ${fileName}` : `تحميل ${fileName}`}
+              {isPreviewing ? `معاينة ${fileName}` : `تحميل ${fileName}`}
             </h3>
           </div>
         </div>
@@ -193,19 +233,12 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center bg-white/5 rounded-lg overflow-hidden border border-white/10">
-                  {/* Using object for PDFs provides better multi-page support in native browsers */}
-                  <object
-                    data={`${finalDisplayUrl}#toolbar=1&scrollbar=1&view=FitH`}
-                    type="application/pdf"
-                    className="w-full h-[85vh] pdf-viewer-container"
-                  >
-                    {/* Fallback iframe for older browsers */}
-                    <iframe
-                      src={`${finalDisplayUrl}#toolbar=1&scrollbar=1&view=FitH`}
-                      className="w-full h-[85vh] border-none"
-                      title={fileName}
-                    />
-                  </object>
+                  {/* Simplifed Iframe Viewer for better cross-browser (especially Safari) blob support */}
+                  <iframe
+                    src={finalDisplayUrl}
+                    className="w-full h-[85vh] border-none pdf-viewer-container"
+                    title={fileName}
+                  />
                   {!isPdf && !isImage && (
                     <p className="mt-4 text-xs text-yellow-400/70 p-4" dir="rtl">
                       * ملاحظة: إذا لم يظهر الملف، قد يكون نوعه غير مدعوم للمعاينة المباشرة. يمكنك استخدام زر "الفتح في نافذة جديدة" بالأعلى.

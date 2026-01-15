@@ -38,27 +38,15 @@ const Footer: React.FC<FooterProps> = ({ onShippingClick, onTermsClick, onAboutC
 
           {/* Column 1: Brand Info (Full width on mobile, 5 cols on desktop) */}
           <div className="col-span-2 md:col-span-5 space-y-2 flex flex-col items-center md:items-start text-center md:text-right">
-            <div className="flex flex-col items-center md:items-start">
-              {drhopeData.logoUrl ? (
-                <div className="w-16 h-16 md:w-20 md:h-20 flex items-center justify-center rounded-full bg-white border-2 border-fuchsia-500/20 shadow-lg mb-3 overflow-hidden group">
-                  <img
-                    src={drhopeData.logoUrl}
-                    alt="Nawaya Logo"
-                    className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-110"
-                  />
-                </div>
-              ) : (
-                <div className="flex items-center justify-center font-bold font-sans mb-3 scale-75 origin-right" dir="ltr">
-                  <span className="w-8 h-8 flex items-center justify-center bg-gradient-to-br from-purple-800 to-pink-600 text-white rounded-lg shadow-lg text-xl mr-1">
-                    N
-                  </span>
-                  <span className="text-xl bg-clip-text text-transparent bg-gradient-to-r from-purple-800 to-pink-600 tracking-wider">
-                    AWAYA
-                  </span>
-                </div>
-              )}
-              <p className="text-[10px] leading-relaxed text-slate-300 font-medium max-w-sm opacity-90">
-                منصة رائدة لإدارة الندوات والفعاليات وورش العمل التطويرية.
+            <div className="flex flex-col items-center md:items-start w-full">
+              <div
+                className="font-black text-white text-[20px] leading-[28px] mb-2 tracking-wider"
+                style={{ fontFamily: 'system-ui, sans-serif' }}
+              >
+                NAWAYA
+              </div>
+              <p className="text-[11px] leading-relaxed text-slate-300/90 font-medium max-w-sm">
+                منصة رائدة لإدارة الندوات والفعاليات وورش العمل التطويرية، نسعى لتقديم محتوى يلهمك لتكون أفضل نسخة من نفسك.
               </p>
             </div>
             <div className="flex gap-2 pt-1 justify-center md:justify-start">
