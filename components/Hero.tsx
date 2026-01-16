@@ -25,66 +25,36 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
     const { workshops, earliestWorkshop } = useUser();
 
     const displayWorkshop = useMemo(() => {
-        // Higher priority: Use the workshop passed from parent (synced with LiveStreamCard)
-        if (passedWorkshop) {
+        // If API provides an earliest workshop, it should be the absolute priority
+        if (earliestWorkshop) {
+            // Find if we have more details for this workshop in our main list
+            const inList = workshops.find(w => Number(w.id) === Number(earliestWorkshop.id));
+
             return {
-                ...passedWorkshop,
-                // Ensure internal date/time keys match what the countdown expects
-                start_date: passedWorkshop.startDate || passedWorkshop.start_date,
-                start_time: passedWorkshop.startTime || passedWorkshop.start_time
+                ...(inList || {}),
+                ...earliestWorkshop,
+                id: Number(earliestWorkshop.id),
+                startDate: earliestWorkshop.start_date,
+                startTime: earliestWorkshop.start_time,
+                zoomLink: earliestWorkshop.online_link || (inList as any)?.zoomLink,
+                // Ensure visibility and basic fields
+                isVisible: true,
+                isRecorded: false,
+                location: (inList as any)?.location || 'أونلاين',
+                country: (inList as any)?.country || '',
+                city: (inList as any)?.city || '',
             };
         }
 
-        const getWorkshopDate = (w: any) => {
-            const dateStr = w.startDate || w.start_date;
-            const timeStr = w.startTime || w.start_time;
-            if (!dateStr) return new Date(8640000000000000); // Far future
-            return parseWorkshopDateTime(dateStr, timeStr);
-        };
-
-        const now = new Date();
-        const upcoming = workshops
-            .filter(w => w.isVisible && !w.isRecorded && (w.location === 'أونلاين' || w.location === 'أونلاين وحضوري' || w.location === 'حضوري'))
-            .map(w => ({ ...w, targetDate: getWorkshopDate(w) }))
-            .filter(w => w.targetDate.getTime() + (4 * 60 * 60 * 1000) > now.getTime()) // Still live if started < 4h ago
-            .sort((a, b) => a.targetDate.getTime() - b.targetDate.getTime());
-
-        const candidate = upcoming[0] || null;
-
-        if (candidate && earliestWorkshop && Number(earliestWorkshop.id) === Number(candidate.id)) {
-            return {
-                ...candidate,
-                zoomLink: earliestWorkshop.online_link || candidate.zoomLink,
-                startDate: earliestWorkshop.start_date || candidate.startDate,
-                startTime: earliestWorkshop.start_time || candidate.startTime,
-                is_subscribed: earliestWorkshop.is_subscribed,
-                requires_authentication: earliestWorkshop.requires_authentication,
-                instructor: earliestWorkshop.instructor || candidate.instructor
-            };
-        }
-
-        if (candidate) return candidate;
-
+        // NO FALLBACK to the full list. If earliestWorkshop is null (API failed or empty), 
+        // the Hero should show the default branding/intro instead of picking a random workshop.
         return null;
     }, [workshops, earliestWorkshop, passedWorkshop]);
 
-    const calculateDiff = (targetDate: Date) => {
-        const difference = +targetDate - +new Date();
-        if (difference > 0) {
-            return {
-                days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-                hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-                minutes: Math.floor((difference / 1000 / 60) % 60),
-                seconds: Math.floor((difference / 1000) % 60)
-            };
-        }
-        return { days: 0, hours: 0, minutes: 0, seconds: 0 };
-    };
-
     const calculateTimeLeft = () => {
         if (!displayWorkshop) return { days: 0, hours: 0, minutes: 0, seconds: 0 };
-        const datePart = displayWorkshop.start_date || (displayWorkshop as any).startDate || "";
-        const timePart = displayWorkshop.start_time || (displayWorkshop as any).startTime || "";
+        const datePart = displayWorkshop.startDate || (displayWorkshop as any).start_date || "";
+        const timePart = displayWorkshop.startTime || (displayWorkshop as any).start_time || "";
 
         if (!datePart) return { days: 0, hours: 0, minutes: 0, seconds: 0 };
 
@@ -107,44 +77,48 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
         }
     };
 
-    const [timeLeft, setTimeLeft] = useState(() => calculateTimeLeft());
+    const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
 
     useEffect(() => {
-        setTimeLeft(calculateTimeLeft());
-        const timer = setInterval(() => setTimeLeft(calculateTimeLeft()), 1000);
+        const timer = setInterval(() => {
+            setTimeLeft(calculateTimeLeft());
+        }, 1000);
         return () => clearInterval(timer);
     }, [displayWorkshop]);
 
     const handleAction = () => {
-        if (displayWorkshop.is_subscribed && ((displayWorkshop as any).online_link || displayWorkshop.zoomLink)) {
-            const link = (displayWorkshop as any).online_link || displayWorkshop.zoomLink;
-            onPlayRecording(displayWorkshop, { name: 'بث مباشر', url: link });
-        } else if (displayWorkshop.requires_authentication) {
-            onLoginRequest();
-        } else if (displayWorkshop.id) {
-            onOpenWorkshopDetails(displayWorkshop.id);
+        if (!displayWorkshop) return;
+        if (displayWorkshop.is_subscribed && displayWorkshop.zoomLink) {
+            onPlayRecording(displayWorkshop as any, { name: 'بث مباشر', url: displayWorkshop.zoomLink });
         } else {
-            onExploreClick();
+            onOpenWorkshopDetails(displayWorkshop.id);
         }
     };
 
-    const btnClasses = "bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-2.5 px-8 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg text-xs sm:text-sm flex items-center justify-center gap-2 group mx-auto font-bold";
+    const btnClasses = "group relative inline-flex items-center justify-center gap-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-4 px-10 rounded-2xl transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-xl shadow-purple-900/20 text-sm sm:text-base border border-white/10 overflow-hidden";
 
     return (
-        <section className="hero-section relative text-center pt-24 pb-8 overflow-hidden flex flex-col justify-center min-h-[45vh]">
-            <div className="container mx-auto px-4 relative z-10">
-                <div className="animate-fade-in-up max-w-xl mx-auto px-4">
-                    <div className="bg-white rounded-2xl p-8 sm:p-12 shadow-[0_20px_50px_rgba(0,0,0,0.08)] relative overflow-hidden text-slate-900 border border-slate-100">
-                        <div className="relative z-10">
+        <section className="relative overflow-hidden bg-white pt-24 pb-12 sm:pt-32 sm:pb-20">
+            {/* Background Decorations */}
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full overflow-hidden pointer-events-none">
+                <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-purple-100/50 rounded-full blur-[100px] animate-pulse"></div>
+                <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-pink-100/50 rounded-full blur-[100px] animate-pulse" style={{ animationDelay: '2s' }}></div>
+            </div>
+
+            <div className="container mx-auto px-4 relative">
+                <div className="max-w-4xl mx-auto">
+                    <div className="bg-white/70 backdrop-blur-xl rounded-[40px] p-8 sm:p-12 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-slate-200/50 relative overflow-hidden group">
+                        <div className="absolute inset-0 bg-gradient-to-br from-purple-500/[0.02] to-pink-500/[0.02]"></div>
+
+                        <div className="relative text-center">
                             {displayWorkshop && (
                                 <>
-                                    <div className="inline-block mb-4">
-                                        <span className="bg-fuchsia-100/50 text-fuchsia-600 text-[10px] font-extrabold px-3 py-1 rounded-full border border-fuchsia-100 uppercase tracking-widest flex items-center gap-1.5">
-                                            ✨ الورشة القادمة
-                                        </span>
+                                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-fuchsia-50 border border-fuchsia-100 text-fuchsia-600 text-xs font-black mb-6 animate-bounce">
+                                        <span className="w-2 h-2 rounded-full bg-fuchsia-600 animate-pulse"></span>
+                                        الورشة القادمة
                                     </div>
 
-                                    <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mb-2 leading-tight tracking-tight">
+                                    <h1 className="text-3xl sm:text-5xl font-black text-slate-900 mb-4 leading-tight tracking-tight">
                                         {displayWorkshop.title}
                                     </h1>
 

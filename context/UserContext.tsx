@@ -78,7 +78,7 @@ interface UserContextType {
     fetchWorkshops: (options?: { page?: number; type?: string; search?: string }) => Promise<void>;
     fetchWorkshopDetails: (id: number) => Promise<Workshop | null>;
     earliestWorkshop: EarliestWorkshopData | null;
-    fetchEarliestWorkshop: () => Promise<void>;
+    fetchEarliestWorkshop: () => Promise<EarliestWorkshopData | null>;
     products: Product[];
     partners: Partner[];
     countries: Country[];
@@ -255,6 +255,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 // Helper to map API workshop to our Workshop type
                 const mapWorkshop = (w: any, isRecorded: boolean): Workshop => {
                     const { startDate, endDate } = parseArabicDateRange(w.date_range);
+
                     return {
                         id: w.id,
                         title: w.title,
@@ -296,9 +297,13 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 if (pagination) {
                     setPaginationMeta(pagination);
                 }
+            } else {
+                setWorkshops([]);
+                setPaginationMeta(null);
             }
         } catch (error) {
-
+            setWorkshops([]);
+            setPaginationMeta(null);
         }
     };
 
@@ -355,7 +360,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     };
 
-    const fetchEarliestWorkshop = async () => {
+    const fetchEarliestWorkshop = async (): Promise<EarliestWorkshopData | null> => {
         try {
             const token = localStorage.getItem('auth_token');
             const headers: HeadersInit = {
@@ -366,16 +371,13 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.GENERAL.EARLIEST_WORKSHOP}`, { headers });
             if (!response.ok) {
-
-                return;
+                return null;
             }
 
             const data: EarliestWorkshopResponse = await response.json();
 
-
             if (data.key === 'success' && data.data) {
                 const w = data.data as any;
-
 
                 // Normalize data to avoid static fallbacks in UI
                 const normalized: EarliestWorkshopData = {
@@ -390,11 +392,15 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     instructor: w.instructor || w.teacher || w.teacher_name || "",
                 };
 
-
                 setEarliestWorkshop(normalized);
+                return normalized;
+            } else {
+                setEarliestWorkshop(null);
+                return null;
             }
         } catch (error) {
-
+            setEarliestWorkshop(null);
+            return null;
         }
     };
 
@@ -1389,15 +1395,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     };
 
-    const fetchProfile = async () => {
+    const fetchProfile = async (): Promise<any> => {
         try {
             const token = localStorage.getItem('auth_token');
 
-
-
-            if (!token || !currentUser) {
-
-                return;
+            if (!token) {
+                return null;
             }
 
 

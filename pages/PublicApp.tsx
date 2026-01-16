@@ -1,8 +1,9 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useUser } from '../context/UserContext';
-import { Page, Workshop, Package, User, Subscription, ConsultationRequest, NoteResource, Recording, PaymentIntent, OrderStatus, SubscriptionCreateResponse, CharityCreateResponse } from '../types';
+import { Page, Workshop, Package, User, Subscription, ConsultationRequest, NoteResource, Recording, PaymentIntent, OrderStatus, SubscriptionStatus, SubscriptionCreateResponse, CharityCreateResponse, EarliestWorkshopData } from '../types';
 import Header from '../components/Header';
+import { InformationCircleIcon, CloseIcon, SparklesIcon } from '../components/icons';
 import Footer from '../components/Footer';
 import IntroAnimation from '../components/IntroAnimation';
 import Toast from '../components/Toast';
@@ -38,7 +39,7 @@ const PublicApp: React.FC = () => {
     const {
         currentUser, workshops, products, placeOrder, addSubscription, addPendingGift, donateToPayItForward, cart,
         createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop,
-        adminLogin, fetchProfile, isInitialLoading
+        adminLogin, fetchProfile, fetchEarliestWorkshop, isInitialLoading
     } = useUser();
 
     // Navigation State
@@ -51,6 +52,8 @@ const PublicApp: React.FC = () => {
     // Modals & Menus State
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+    const [hasAutoPrompted, setHasAutoPrompted] = useState(() => sessionStorage.getItem('has_auto_prompted') === 'true');
+    const [showSubscriptionAlert, setShowSubscriptionAlert] = useState(false);
     const [authModalInitialView, setAuthModalInitialView] = useState<'login' | 'register'>('login');
     const [authModalHideRegister, setAuthModalHideRegister] = useState(false);
 
@@ -178,6 +181,33 @@ const PublicApp: React.FC = () => {
         }
     }, []);
 
+    // Determine if user is subscribed to the earliest workshop
+    const isSubscribedToLive = useMemo(() => {
+        if (!earliestWorkshop) return false;
+
+        // Priority 1: Check if API directly says subscribed
+        if (earliestWorkshop.is_subscribed) return true;
+
+        if (!currentUser) return false;
+
+        // Priority 2: Manual check in current user subscriptions
+        return (currentUser.subscriptions || []).some(
+            sub => Number(sub.workshopId) === Number(earliestWorkshop.id) &&
+                sub.status !== SubscriptionStatus.REFUNDED &&
+                !sub.isPayItForwardDonation
+        );
+    }, [currentUser, earliestWorkshop]);
+
+    // Auto-prompt earliest workshop if not subscribed (Only for logged-in users to ensure accuracy)
+    useEffect(() => {
+        if (introStage === 'done' && currentUser && earliestWorkshop && !isSubscribedToLive && !hasAutoPrompted) {
+            setShowSubscriptionAlert(true);
+            setIsNavigationHubOpen(false); // Close hub to prioritize the premium alert
+            setHasAutoPrompted(true);
+            sessionStorage.setItem('has_auto_prompted', 'true');
+        }
+    }, [introStage, currentUser, earliestWorkshop, isSubscribedToLive, hasAutoPrompted]);
+
     // Determine if there is an active live stream right now
     const isLiveStreamActive = useMemo(() => {
         const inList = workshops.some(w => w.isVisible && !!w.zoomLink && !w.isRecorded);
@@ -210,7 +240,7 @@ const PublicApp: React.FC = () => {
     };
 
     // Helper to process Live Stream Access Logic
-    const processLiveStreamAccess = (user: User) => {
+    const processLiveStreamAccess = (user: User, freshEarliest?: EarliestWorkshopData | null) => {
         const nextLiveWorkshop = workshops
             .filter(w => w.isVisible && !w.isRecorded && !isWorkshopExpired(w))
             .sort((a, b) => new Date(`${a.startDate}T${a.startTime}:00Z`).getTime() - new Date(`${b.startDate}T${b.startTime}:00Z`).getTime())[0];
@@ -220,29 +250,36 @@ const PublicApp: React.FC = () => {
             return;
         }
 
-        const isSubscribed = (user.subscriptions || []).some(
-            sub => Number(sub.workshopId) === Number(nextLiveWorkshop.id) &&
-                sub.status !== 'REFUNDED' &&
-                !sub.isPayItForwardDonation
-        );
+        // Use fresh data if provided, otherwise fallback to state
+        const activeEarliest = freshEarliest !== undefined ? freshEarliest : earliestWorkshop;
+
+        // Check subscription: Use global state or manual check
+        const isSubscribed = (activeEarliest && Number(activeEarliest.id) === Number(nextLiveWorkshop.id))
+            ? (activeEarliest.is_subscribed || (user.subscriptions || []).some(
+                sub => Number(sub.workshopId) === Number(nextLiveWorkshop.id) &&
+                    sub.status !== 'REFUNDED' &&
+                    !sub.isPayItForwardDonation
+            ))
+            : (user.subscriptions || []).some(
+                sub => Number(sub.workshopId) === Number(nextLiveWorkshop.id) &&
+                    sub.status !== 'REFUNDED' &&
+                    !sub.isPayItForwardDonation
+            );
 
         if (isSubscribed) {
-            // Prioritize link from earliestWorkshop if IDs match
-            const bestLink = (earliestWorkshop && earliestWorkshop.id === nextLiveWorkshop.id)
-                ? earliestWorkshop.online_link
-                : nextLiveWorkshop.zoomLink;
+            // Priority: nextLiveWorkshop.online_link -> earliestWorkshop.online_link -> zoomLink
+            const bestLink = nextLiveWorkshop.online_link ||
+                (activeEarliest && Number(activeEarliest.id) === Number(nextLiveWorkshop.id) ? activeEarliest.online_link : null) ||
+                nextLiveWorkshop.zoomLink;
 
             if (bestLink) {
                 // Open in-app player instead of redirecting
                 setWatchData({ workshop: nextLiveWorkshop, recording: { name: 'بث مباشر', url: bestLink } as Recording });
             } else {
-                const sessionInfo = nextLiveWorkshop.startDate && nextLiveWorkshop.startTime
-                    ? `ميعاد الجلسة القادمة في ${nextLiveWorkshop.startDate} الساعة ${nextLiveWorkshop.startTime} (UAE)`
-                    : '';
-                showToast(`رابط البث غير متوفر حالياً. ${sessionInfo}`, 'warning');
+                showToast('الرابط سوف يظهر قريباً', 'warning');
             }
         } else {
-            showToast('يجب الاشتراك في الورشة للوصول إلى البث المباشر', 'warning');
+            setShowSubscriptionAlert(true);
             setCurrentPage(Page.WORKSHOPS);
             setTimeout(() => handleScrollToSection('live_stream_card'), 100);
         }
@@ -271,15 +308,24 @@ const PublicApp: React.FC = () => {
     };
 
     // Handles Auth Modal Success (Login/Register)
-    const handleAuthModalSuccess = (user: User, message?: string) => {
+    const handleAuthModalSuccess = async (user: User, message?: string) => {
         setIsAuthModalOpen(false);
         showToast(message || `مرحباً ${user.fullName}`);
+
+        // IMPORTANT: Refresh earliest workshop and profile data immediately after login 
+        // to ensure accurate subscription checks for live stream access.
+        // We capture the returned values to avoid using stale state (closure issues).
+        const [freshEarliest] = await Promise.all([
+            fetchEarliestWorkshop(),
+            fetchProfile()
+        ]);
 
         // Check for pending actions (Shared between Hub and Card)
         if (pendingHubAction === 'profile') {
             setIsProfileOpen(true);
         } else if (pendingHubAction === 'live') {
-            processLiveStreamAccess(user);
+            // Pass the fresh EARLIEST WORKSHOP data to ensure it has the correct 'is_subscribed' flag
+            processLiveStreamAccess(user, freshEarliest);
         }
 
         // Cleanup
@@ -527,6 +573,55 @@ const PublicApp: React.FC = () => {
         <div className={`min-h-screen font-sans selection:bg-fuchsia-500/30 ${isHomePage ? 'bg-white text-slate-900' : 'bg-theme-gradient text-slate-200'}`}>
             {introStage !== 'done' && <IntroAnimation stage={introStage === 'loading' ? 'loading' : 'welcome'} />}
 
+            {showSubscriptionAlert && currentUser && earliestWorkshop && (
+                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6 pointer-events-none">
+                    <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm pointer-events-auto transition-opacity duration-500 animate-fadeIn" onClick={() => setShowSubscriptionAlert(false)}></div>
+
+                    <div className="relative w-full max-w-lg bg-gradient-to-br from-[#2d1b4d] via-[#4a1d64] to-[#2d1b4d] rounded-[2rem] shadow-[0_0_50px_rgba(192,38,211,0.3)] border border-white/10 overflow-hidden transform animate-zoomIn pointer-events-auto">
+                        <div className="absolute top-0 right-0 w-64 h-64 bg-fuchsia-600/10 blur-[100px] rounded-full -translate-y-1/2 translate-x-1/2"></div>
+                        <div className="absolute bottom-0 left-0 w-64 h-64 bg-purple-600/10 blur-[100px] rounded-full translate-y-1/2 -translate-x-1/2"></div>
+
+                        <div className="relative z-10 p-8 sm:p-10 flex flex-col items-center text-center">
+                            <button
+                                onClick={() => setShowSubscriptionAlert(false)}
+                                className="absolute top-6 right-6 p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-all transform hover:rotate-90"
+                            >
+                                <CloseIcon className="w-5 h-5" />
+                            </button>
+
+                            <div className="mb-6 relative">
+                                <div className="w-20 h-20 bg-gradient-to-tr from-fuchsia-500 to-purple-600 rounded-2xl rotate-12 flex items-center justify-center shadow-2xl shadow-fuchsia-500/20">
+                                    <SparklesIcon className="w-10 h-10 text-white animate-pulse" />
+                                </div>
+                            </div>
+
+                            <h3 className="text-white text-2xl sm:text-3xl font-black mb-4 tracking-tight leading-tight">
+                                أنت غير مشترك
+                            </h3>
+                            <p className="text-slate-300 text-base sm:text-lg mb-8 leading-relaxed font-medium">
+                                للاستمتاع بكافة مميزات الورشة وحضور البث المباشر، يرجى إكمال عملية الاشتراك.
+                            </p>
+
+                            <button
+                                onClick={() => {
+                                    setOpenedWorkshopId(Number(earliestWorkshop.id));
+                                    setShowSubscriptionAlert(false);
+                                }}
+                                className="group relative w-full sm:w-auto px-10 py-4 bg-white text-purple-900 font-extrabold text-lg rounded-2xl hover:bg-pink-100 transition-all duration-300 transform hover:scale-105 shadow-xl active:scale-95 flex items-center justify-center gap-3 overflow-hidden"
+                            >
+                                <span className="relative z-10">يمكنك الاشتراك</span>
+                                <svg className="w-5 h-5 transform group-hover:translate-x-1 transition-transform relative z-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M15 19l-7-7 7-7" />
+                                </svg>
+                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+
+
             <Header
                 onLoginClick={handleLoginClick}
                 onRegisterClick={handleRegisterClick}
@@ -552,6 +647,7 @@ const PublicApp: React.FC = () => {
                         onOpenWorkshopDetails={(id) => setOpenedWorkshopId(id)}
                         onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })}
                         showToast={showToast}
+                        onShowSubscriptionAlert={() => setShowSubscriptionAlert(true)}
                     />
                 )}
             </main>

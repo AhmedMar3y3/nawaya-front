@@ -14,6 +14,7 @@ interface WorkshopsPageProps {
   onOpenWorkshopDetails: (workshopId: number | null) => void;
   onPlayRecording: (workshop: Workshop, recording: Partial<Recording> & { name?: string, url: string }, index?: number) => void;
   showToast: (message: string, type?: 'success' | 'warning' | 'error') => void;
+  onShowSubscriptionAlert: () => void;
 }
 
 const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
@@ -21,7 +22,8 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   onScrollToSection,
   onOpenWorkshopDetails,
   onPlayRecording,
-  showToast
+  showToast,
+  onShowSubscriptionAlert
 }) => {
   const { currentUser: user, workshops, fetchWorkshops, paginationMeta, earliestWorkshop } = useUser();
   const [searchTerm, setSearchTerm] = useState('');
@@ -115,32 +117,24 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
 
   // Live stream card logic - Use the public upcoming workshop for everyone
   const liveStreamWorkshop = useMemo(() => {
-    const now = new Date();
-    // Use the first workshop from the sorted DATE list to find the actual next event
-    const candidate = upcomingSortedByDate.find(w => {
-      const target = parseWorkshopDateTime(w.startDate, w.startTime);
-      const isFuture = target.getTime() > now.getTime();
-      const isWithinLiveWindow = target.getTime() + (4 * 60 * 60 * 1000) > now.getTime();
+    // If API provides an earliest workshop, it should be the absolute priority
+    if (earliestWorkshop) {
+      // Find if we have more details for this workshop in our main list
+      const inList = workshops.find(w => Number(w.id) === Number(earliestWorkshop.id));
 
-      // If future, always a candidate.
-      if (isFuture) return true;
-
-      // If started (live), ONLY show if link exists.
-      // If link is removed, we skip it (returning false), causing the find() to pick the NEXT workshop.
-      const hasLink = !!w.zoomLink || !!w.online_link;
-      return isWithinLiveWindow && hasLink;
-    }) || null;
-
-    if (candidate && earliestWorkshop && Number(earliestWorkshop.id) === Number(candidate.id)) {
       return {
-        ...candidate,
-        zoomLink: earliestWorkshop.online_link || candidate.zoomLink,
-        startDate: earliestWorkshop.start_date || candidate.startDate,
-        startTime: earliestWorkshop.start_time || candidate.startTime
-      };
+        ...(inList || {}),
+        ...earliestWorkshop,
+        id: Number(earliestWorkshop.id),
+        startDate: earliestWorkshop.start_date,
+        startTime: earliestWorkshop.start_time,
+        zoomLink: earliestWorkshop.online_link || (inList as any)?.zoomLink,
+        // Ensure consistency with Workshop type for other props if needed
+      } as Workshop;
     }
-    return candidate;
-  }, [upcomingSortedByDate, earliestWorkshop]);
+
+    return null;
+  }, [earliestWorkshop, workshops]);
 
   const filters: Array<'all' | 'أونلاين' | 'حضوري' | 'أونلاين وحضوري' | 'مسجلة'> = ['all', 'أونلاين', 'حضوري', 'أونلاين وحضوري', 'مسجلة'];
   const filterLabels = {
@@ -164,6 +158,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
 
       <div className="container mx-auto px-4 py-8">
 
+
         {liveStreamWorkshop && (
           <div id="live_stream_card">
             <LiveStreamCard
@@ -182,6 +177,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
               }}
               onShowToast={showToast}
               onShowHelp={() => setIsHelpModalOpen(true)}
+              onShowSubscriptionAlert={onShowSubscriptionAlert}
             />
           </div>
         )}
