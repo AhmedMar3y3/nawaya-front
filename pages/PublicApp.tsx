@@ -160,7 +160,9 @@ const PublicApp: React.FC = () => {
                 const authData = JSON.parse(decodedJson);
 
                 if (authData && authData.token && authData.user) {
-
+                    // Mark as prompted to prevent the subscription alert pop-up when coming from dashboard
+                    setHasAutoPrompted(true);
+                    sessionStorage.setItem('has_auto_prompted', 'true');
 
                     // Call UserContext to set user
                     adminLogin(authData);
