@@ -159,7 +159,6 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     {workshopTitle}
                 </h4>
 
-                <p className="text-pink-200/90 text-sm sm:text-base font-bold mb-4">استعدوا لرحلة ملهمة</p>
 
                 <p className="text-slate-200 mb-6 max-w-sm text-xs sm:text-sm font-bold leading-relaxed"> أنضم الآن لتجربة تفاعلية مباشر . تأكد انك في مكان هادئ ! </p>
 
@@ -177,7 +176,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                                 className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-3 px-10 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg text-sm sm:text-base border border-white/10"
                             >
                                 <LoginIcon className="w-5 h-5" />
-                                <span>تسجيل الدخول</span>
+                                <span>الدخول الى البث</span>
                             </button>
                         ) : (
                             <button
@@ -190,6 +189,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                         )
                     )}
                 </div>
+                <p className="text-pink-200/90 text-sm sm:text-base font-bold mb-4">استعدوا لرحلة ملهمة</p>
 
                 <div className="flex flex-col items-center gap-4 bg-white/5 p-6 rounded-2xl border border-white/10 w-full">
                     {/* Centered Calendar Icon */}
@@ -199,7 +199,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
 
                     {/* Stacked Date and Time */}
                     <div className="flex flex-col items-center gap-1">
-                        <span className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                        <span className="text-xl sm:text-1xl font-black text-white tracking-tight">
                             {startDate || "0000-00-00"}
                         </span>
                         <div className="flex items-center gap-2">
@@ -214,7 +214,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                 </div>
 
                 {!user && (
-                    <div className="mt-8 text-pink-300/60 text-[10px] sm:text-xs font-medium flex items-center justify-center gap-1.5 animate-pulse w-full">
+                    <div className="mt-8 text-pink-300 text-[10px] sm:text-xs font-medium flex items-center justify-center gap-1.5  w-full">
                         <span>يجب تسجيل الدخول أولاً للتحقق من اشتراكك.</span>
                     </div>
                 )}
