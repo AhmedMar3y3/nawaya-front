@@ -620,7 +620,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                             nextLiveWorkshop && (
                                                 <div className="bg-white/10 px-6 py-3 rounded-xl border border-white/20 text-white text-sm font-bold flex items-center gap-2">
                                                     <CalendarIcon className="w-5 h-5 text-fuchsia-300" />
-                                                    <span>الحضور في مقر الورشة</span>
+                                                    <span>مشترك حضور شخصي</span>
                                                 </div>
                                             )
                                         )}
@@ -796,8 +796,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                                 </div>
                                                                                 <div className="flex-grow">
                                                                                     <span className="font-bold text-slate-200 text-base">
-                                                                                        الحضور في مقر الورشة
-                                                                                    </span>
+                                                                                        مشترك حضور شخصي                                                                                    </span>
                                                                                     <p className="text-xs text-slate-400 mt-1">هذا الاشتراك مخصص للحضور الشخصي فقط</p>
                                                                                 </div>
                                                                             </div>

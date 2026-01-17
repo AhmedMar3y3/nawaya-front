@@ -167,7 +167,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     {effectivePackageType === 'onsite' ? (
                         <div className="bg-white/5 px-6 py-3 rounded-xl border border-white/10 text-slate-400 text-sm font-bold flex items-center gap-2">
                             <CalendarIcon className="w-5 h-5 text-fuchsia-400" />
-                            <span>الحضور في مقر الورشة</span>
+                            <span>مشترك حضور شخصي</span>
                         </div>
                     ) : (
                         !user ? (
