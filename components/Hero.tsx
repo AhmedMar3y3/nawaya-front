@@ -106,8 +106,8 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
             </div>
 
             <div className="container mx-auto px-4 relative">
-                <div className="max-w-3xl mx-auto">
-                    <div className="bg-white/70 backdrop-blur-xl rounded-[40px] p-4 sm:p-6 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-slate-200/50 relative overflow-hidden group">
+                <div className="max-w-2xl mx-auto">
+                    <div className="bg-white/70 backdrop-blur-xl rounded-[40px] px-6 py-8 sm:px-10 sm:py-12 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-slate-200/50 relative overflow-hidden group">
                         <div className="absolute inset-0 bg-gradient-to-br from-purple-500/[0.02] to-pink-500/[0.02]"></div>
 
                         <div className="relative text-center">
