@@ -33,6 +33,32 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
             !sub.isPayItForwardDonation
     );
 
+    const [showChecking, setShowChecking] = useState(true);
+
+    useEffect(() => {
+        if (user && !isSubscribed) {
+            const timer = setTimeout(() => {
+                setShowChecking(false);
+            }, 2000);
+            return () => clearTimeout(timer);
+        } else {
+            setShowChecking(false);
+        }
+    }, [user, isSubscribed]);
+
+    const getStatusMessage = () => {
+        if (!user) return "يجب تسجيل الدخول أولاً للتحقق من اشتراكك.";
+        if (showChecking) return "جاري التحقق من حالة الاشتراك...";
+        if (!isSubscribed) return "عفواً، أنت غير مشترك في هذا البث.";
+
+        if (effectivePackageType === 'onsite') {
+            return "تم التحقق، نرحب بحضورك الشخصي في موقع الورشة.";
+        }
+
+        if (!zoomLink) return "الرابط سيظهر قريباً.";
+        return "تم التحقق من اشتراكك، استعد للانضمام!";
+    };
+
     const [timeLeft, setTimeLeft] = useState<{ days: number, hours: number, mins: number, secs: number } | null>(null);
 
     useEffect(() => {
@@ -155,12 +181,12 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     </span>
                 </div>
 
-                <h4 className="text-xl sm:text-2xl font-black text-white mb-1 leading-tight drop-shadow-lg">
+                <h4 className="text-[20px] font-black text-white mb-1 leading-tight drop-shadow-lg">
                     {workshopTitle}
                 </h4>
 
 
-                <p className="text-slate-200 mb-6 max-w-sm text-xs sm:text-sm font-bold leading-relaxed"> أنضم الآن لتجربة تفاعلية مباشر . تأكد انك في مكان هادئ ! </p>
+                <p className="text-slate-200 mb-6 max-w-sm text-[16px] font-bold leading-relaxed"> أنضم الآن لتجربة تفاعلية مباشر . تأكد انك في مكان هادئ ! </p>
 
                 {/* Dynamic Action Section - Outside the bottom card */}
                 <div className="mb-6 w-full flex justify-center">
@@ -189,35 +215,33 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                         )
                     )}
                 </div>
-                <p className="text-pink-200/90 text-sm sm:text-base font-bold mb-4">استعدوا لرحلة ملهمة</p>
-
-                <div className="flex flex-col items-center gap-4 bg-white/5 p-6 rounded-2xl border border-white/10 w-full">
-                    {/* Centered Calendar Icon */}
-                    <div className="bg-purple-500/10 p-2.5 rounded-xl border border-purple-500/20">
-                        <CalendarIcon className="w-6 h-6 text-purple-400" />
-                    </div>
-
-                    {/* Stacked Date and Time */}
-                    <div className="flex flex-col items-center gap-1">
-                        <span className="text-xl sm:text-1xl font-black text-white tracking-tight">
-                            {startDate || "0000-00-00"}
-                        </span>
+                <div className="flex flex-row items-center bg-white/5 rounded-2xl border border-white/10 w-full overflow-hidden">
+                    {/* Left Side: Time and Date - Equal Width */}
+                    <div className="flex-1 flex flex-col items-center gap-2 border-l border-white/10 py-4 sm:py-6">
                         <div className="flex items-center gap-2">
-                            <span className="text-sm sm:text-base font-bold text-slate-400">
+                            <CalendarIcon className="w-4 h-4 text-purple-400" />
+                            <span className="text-[16px] font-black text-white tracking-tight">
+                                {startDate || "0000-00-00"}
+                            </span>
+                        </div>
+                        <div className="flex flex-col items-center gap-1">
+                            <span className="text-[16px] font-bold text-slate-400">
                                 {startTime?.split(':').slice(0, 2).join(':') || "00:00"}
                             </span>
-                            <span className="px-2 py-0.5 bg-pink-500/10 rounded-full border border-pink-500/20 text-[9px] sm:text-[10px] text-pink-300 font-bold uppercase tracking-widest">
+                            <span className="px-2 py-0.5 bg-pink-500/10 rounded-full border border-pink-500/20 text-[8px] sm:text-[9px] text-pink-300 font-bold uppercase tracking-widest leading-none">
                                 بتوقيت الإمارات
                             </span>
                         </div>
                     </div>
-                </div>
 
-                {!user && (
-                    <div className="mt-8 text-pink-300 text-[10px] sm:text-xs font-medium flex items-center justify-center gap-1.5  w-full">
-                        <span>يجب تسجيل الدخول أولاً للتحقق من اشتراكك.</span>
+                    {/* Right Side: Status Messages - Equal Width */}
+                    <div className="flex-1 flex flex-col items-center justify-center text-center px-2 py-4 sm:py-6">
+                        <p className="text-pink-200/90 text-sm sm:text-base font-black mb-1.5 drop-shadow-sm">استعدوا لرحلة ملهمة</p>
+                        <p className="text-pink-300 text-xs sm:text-sm font-bold leading-snug">
+                            {getStatusMessage()}
+                        </p>
                     </div>
-                )}
+                </div>
             </div>
         </div>
     );

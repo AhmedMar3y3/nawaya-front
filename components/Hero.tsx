@@ -14,7 +14,7 @@ interface HeroProps {
 
 const CountdownUnit: React.FC<{ value: number; label: string }> = ({ value, label }) => (
     <div className="flex flex-col items-center transition-all hover:scale-110 group px-2">
-        <span className="text-lg sm:text-2xl font-black bg-gradient-to-br from-slate-900 to-slate-600 bg-clip-text text-transparent leading-none tracking-tighter">
+        <span className="text-[20px] font-black bg-gradient-to-br from-slate-900 to-slate-600 bg-clip-text text-transparent leading-none tracking-tighter">
             {value.toString().padStart(2, '0')}
         </span>
         <span className="text-[10px] sm:text-[11px] text-fuchsia-600 font-extrabold mt-1 uppercase tracking-widest group-hover:text-pink-500 transition-colors">{label}</span>
@@ -107,7 +107,7 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
             </div>
 
             <div className="container mx-auto px-4 relative">
-                <div className="max-w-2xl mx-auto">
+                <div className="max-w-lg mx-auto">
                     <div className="bg-white/70 backdrop-blur-xl rounded-[40px] px-6 py-8 sm:px-10 sm:py-12 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-slate-200/50 relative overflow-hidden group">
                         <div className="absolute inset-0 bg-gradient-to-br from-purple-500/[0.02] to-pink-500/[0.02]"></div>
 
@@ -119,7 +119,7 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                                         الورشة القادمة
                                     </div>
 
-                                    <h1 className="text-xl sm:text-3xl font-black text-slate-900 mb-2 leading-tight tracking-tight">
+                                    <h1 className="text-[20px] font-black text-slate-900 mb-2 leading-tight tracking-tight">
                                         {displayWorkshop.title}
                                     </h1>
 
