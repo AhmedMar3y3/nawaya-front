@@ -14,10 +14,10 @@ interface HeroProps {
 
 const CountdownUnit: React.FC<{ value: number; label: string }> = ({ value, label }) => (
     <div className="flex flex-col items-center transition-all hover:scale-110 group px-2">
-        <span className="text-2xl sm:text-4xl font-black bg-gradient-to-br from-slate-900 to-slate-600 bg-clip-text text-transparent leading-none tracking-tighter">
+        <span className="text-xl sm:text-3xl font-black bg-gradient-to-br from-slate-900 to-slate-600 bg-clip-text text-transparent leading-none tracking-tighter">
             {value.toString().padStart(2, '0')}
         </span>
-        <span className="text-[10px] sm:text-[11px] text-fuchsia-600 font-extrabold mt-2 uppercase tracking-widest group-hover:text-pink-500 transition-colors">{label}</span>
+        <span className="text-[10px] sm:text-[11px] text-fuchsia-600 font-extrabold mt-1.5 uppercase tracking-widest group-hover:text-pink-500 transition-colors">{label}</span>
     </div>
 );
 
@@ -95,10 +95,10 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
         }
     };
 
-    const btnClasses = "group relative inline-flex items-center justify-center gap-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-4 px-10 rounded-2xl transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-xl shadow-purple-900/20 text-sm sm:text-base border border-white/10 overflow-hidden";
+    const btnClasses = "group relative inline-flex items-center justify-center gap-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-3 px-8 rounded-2xl transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-xl shadow-purple-900/20 text-sm sm:text-base border border-white/10 overflow-hidden";
 
     return (
-        <section className="relative overflow-hidden bg-white pt-24 pb-12 sm:pt-32 sm:pb-20">
+        <section className="relative overflow-hidden bg-white pt-16 pb-8 sm:pt-20 sm:pb-12">
             {/* Background Decorations */}
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full overflow-hidden pointer-events-none">
                 <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-purple-100/50 rounded-full blur-[100px] animate-pulse"></div>
@@ -107,7 +107,7 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
 
             <div className="container mx-auto px-4 relative">
                 <div className="max-w-4xl mx-auto">
-                    <div className="bg-white/70 backdrop-blur-xl rounded-[40px] p-8 sm:p-12 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-slate-200/50 relative overflow-hidden group">
+                    <div className="bg-white/70 backdrop-blur-xl rounded-[40px] p-6 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-slate-200/50 relative overflow-hidden group">
                         <div className="absolute inset-0 bg-gradient-to-br from-purple-500/[0.02] to-pink-500/[0.02]"></div>
 
                         <div className="relative text-center">
@@ -118,18 +118,18 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                                         الورشة القادمة
                                     </div>
 
-                                    <h1 className="text-3xl sm:text-5xl font-black text-slate-900 mb-4 leading-tight tracking-tight">
+                                    <h1 className="text-2xl sm:text-4xl font-black text-slate-900 mb-4 leading-tight tracking-tight">
                                         {displayWorkshop.title}
                                     </h1>
 
                                     {displayWorkshop.instructor && (
-                                        <p className="text-xs sm:text-sm text-slate-500 mb-10 font-bold">
+                                        <p className="text-xs sm:text-sm text-slate-500 mb-6 font-bold">
                                             <span className="text-fuchsia-600 ml-1">تقديم:</span>
                                             {displayWorkshop.instructor}
                                         </p>
                                     )}
 
-                                    <div className="flex justify-center items-center gap-3 sm:gap-6 mb-10" dir="ltr">
+                                    <div className="flex justify-center items-center gap-2 sm:gap-4 mb-6" dir="ltr">
                                         <CountdownUnit value={timeLeft.days || 0} label="أيام" />
                                         <div className="flex flex-col gap-2 mt-[-20px] opacity-20">
                                             <div className="w-1.5 h-1.5 bg-slate-900 rounded-full"></div>
