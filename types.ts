@@ -229,6 +229,7 @@ export interface Subscription {
     gifterPhone?: string;
     attended?: boolean;
     attendanceType?: 'أونلاين' | 'حضوري';
+    package_type?: string;
     apiData?: any; // Raw API data including workshop.date_range
 }
 
@@ -587,6 +588,7 @@ export interface EarliestWorkshopData {
     is_subscribed: boolean;
     requires_authentication: boolean;
     instructor?: string;
+    package_type?: string;
 }
 
 export interface EarliestWorkshopResponse {

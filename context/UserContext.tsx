@@ -390,6 +390,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     is_subscribed: w.is_subscribed ?? w.isSubscribed ?? false,
                     requires_authentication: w.requires_authentication ?? w.requiresAuthentication ?? false,
                     instructor: w.instructor || w.teacher || w.teacher_name || "",
+                    package_type: w.package_type,
                 };
 
                 setEarliestWorkshop(normalized);

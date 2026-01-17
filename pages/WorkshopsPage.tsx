@@ -178,6 +178,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
               onShowToast={showToast}
               onShowHelp={() => setIsHelpModalOpen(true)}
               onShowSubscriptionAlert={onShowSubscriptionAlert}
+              packageType={(liveStreamWorkshop as any).package_type}
             />
           </div>
         )}

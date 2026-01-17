@@ -267,6 +267,12 @@ const PublicApp: React.FC = () => {
             );
 
         if (isSubscribed) {
+            // If it's an onsite subscription, don't show "link soon" toast
+            if (activeEarliest && Number(activeEarliest.id) === Number(nextLiveWorkshop.id) && activeEarliest.package_type === 'onsite') {
+                showToast('هذه الورشة حضورياً بمقر الورشة فقط', 'success');
+                return;
+            }
+
             // Priority: nextLiveWorkshop.online_link -> earliestWorkshop.online_link -> zoomLink
             const bestLink = nextLiveWorkshop.online_link ||
                 (activeEarliest && Number(activeEarliest.id) === Number(nextLiveWorkshop.id) ? activeEarliest.online_link : null) ||

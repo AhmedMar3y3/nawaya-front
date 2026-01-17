@@ -43,6 +43,7 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                 location: (inList as any)?.location || 'أونلاين',
                 country: (inList as any)?.country || '',
                 city: (inList as any)?.city || '',
+                package_type: earliestWorkshop.package_type,
             };
         }
 

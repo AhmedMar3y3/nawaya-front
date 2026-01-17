@@ -321,6 +321,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                     status: SubscriptionStatus.ACTIVE,
                     isApproved: true,
                     paymentMethod: 'LINK' as const,
+                    package_type: sub.package_type,
                     // Store API data for later use
                     apiData: sub
                 };
@@ -607,7 +608,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                             </div>
                                         </div>
 
-                                        {nextLiveWorkshop && (
+                                        {nextLiveWorkshop && nextLiveSub?.package_type !== 'onsite' ? (
                                             <button
                                                 onClick={(e) => handleLiveStreamClick(nextLiveWorkshop, e)}
                                                 className="w-full md:w-auto bg-white text-fuchsia-800 font-black py-3 px-8 rounded-xl hover:bg-fuchsia-50 transition-all transform hover:scale-105 shadow-xl flex items-center justify-center gap-2"
@@ -615,6 +616,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                 <VideoIcon className="w-6 h-6" />
                                                 دخول البث الآن
                                             </button>
+                                        ) : (
+                                            nextLiveWorkshop && (
+                                                <div className="bg-white/10 px-6 py-3 rounded-xl border border-white/20 text-white text-sm font-bold flex items-center gap-2">
+                                                    <CalendarIcon className="w-5 h-5 text-fuchsia-300" />
+                                                    <span>الحضور في مقر الورشة</span>
+                                                </div>
+                                            )
                                         )}
                                     </div>
                                 </div>
@@ -683,9 +691,10 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                             }
 
                                             const showLiveStreamButton = !isWorkshopExpired(workshop) && (
-                                                workshop.location === 'أونلاين' ||
+                                                sub.package_type === 'online' || // Explicitly online
+                                                (workshop.location === 'أونلاين' && !sub.package_type) || // Default online
                                                 (workshop.location === 'أونلاين وحضوري' && sub.attendanceType === 'أونلاين')
-                                            );
+                                            ) && sub.package_type !== 'onsite';
 
                                             return (
                                                 <div key={sub.id} className={`bg-black/20 rounded-xl overflow-hidden border-2 transition-all duration-300 ${isExpanded ? 'border-fuchsia-500/50 shadow-lg shadow-fuchsia-500/10' : 'border-slate-700/50 hover:border-fuchsia-500/30'}`}>
@@ -715,7 +724,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
 
                                                         <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
                                                             {/* Direct Live Button - Visible when collapsed too! */}
-                                                            {showLiveStreamButton && (
+                                                            {showLiveStreamButton ? (
                                                                 <button
                                                                     onClick={(e) => handleLiveStreamClick(workshop, e)}
                                                                     className="flex items-center gap-1.5 bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-600 hover:to-pink-500 text-white font-bold py-1.5 px-4 rounded-lg shadow-lg text-xs transition-transform transform hover:scale-105 border border-white/20"
@@ -723,6 +732,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                     <VideoIcon className="w-4 h-4" />
                                                                     <span>دخول البث</span>
                                                                 </button>
+                                                            ) : (
+                                                                sub.package_type === 'onsite' && (
+                                                                    <div className="flex items-center gap-1.5 bg-white/5 text-slate-400 font-bold py-1.5 px-3 rounded-lg text-[10px] border border-white/10">
+                                                                        <CalendarIcon className="w-3 h-3 text-fuchsia-400/70" />
+                                                                        <span>الحضور بالمقر</span>
+                                                                    </div>
+                                                                )
                                                             )}
 
                                                             {sub.attended && (
@@ -755,7 +771,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                             <div>
                                                                 <h4 className="text-sm font-bold text-fuchsia-300 mb-3 text-right">محتويات الورشة</h4>
                                                                 <div className="space-y-4">
-                                                                    {showLiveStreamButton && (
+                                                                    {showLiveStreamButton ? (
                                                                         <div>
                                                                             <button
                                                                                 onClick={(e) => handleLiveStreamClick(workshop, e)}
@@ -772,6 +788,20 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                                 </div>
                                                                             </button>
                                                                         </div>
+                                                                    ) : (
+                                                                        sub.package_type === 'onsite' && (
+                                                                            <div className="w-full flex items-center gap-x-4 p-4 text-right rounded-lg bg-white/5 border border-white/10 shadow-lg">
+                                                                                <div className="w-12 h-12 flex items-center justify-center rounded-full bg-fuchsia-500/10 text-fuchsia-400 flex-shrink-0">
+                                                                                    <CalendarIcon className="w-6 h-6" />
+                                                                                </div>
+                                                                                <div className="flex-grow">
+                                                                                    <span className="font-bold text-slate-200 text-base">
+                                                                                        الحضور في مقر الورشة
+                                                                                    </span>
+                                                                                    <p className="text-xs text-slate-400 mt-1">هذا الاشتراك مخصص للحضور الشخصي فقط</p>
+                                                                                </div>
+                                                                            </div>
+                                                                        )
                                                                     )}
                                                                     {workshop.recordings?.map((rec, index) => {
                                                                         const access = checkRecordingAccess(rec, sub);

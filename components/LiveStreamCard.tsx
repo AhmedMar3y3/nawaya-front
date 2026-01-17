@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { User, SubscriptionStatus } from '../types';
 import { VideoIcon, LoginIcon, InformationCircleIcon, CalendarIcon } from './icons';
 import { formatArabicDate, formatArabicTime } from '../utils';
+import { useUser } from '../context/UserContext';
 
 interface LiveStreamCardProps {
     workshopId: number;
@@ -15,13 +16,16 @@ interface LiveStreamCardProps {
     onShowToast: (message: string, type?: 'success' | 'warning' | 'error') => void;
     onShowHelp: () => void;
     onShowSubscriptionAlert?: () => void;
+    packageType?: string;
 }
 
 const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
     workshopId, workshopTitle, zoomLink, startDate, startTime,
     user, onLoginRequest, onPlayLive, onShowToast, onShowHelp,
-    onShowSubscriptionAlert
+    onShowSubscriptionAlert, packageType: propPackageType
 }) => {
+    const { earliestWorkshop } = useUser();
+    const effectivePackageType = earliestWorkshop?.package_type || propPackageType;
 
     const isSubscribed = user?.subscriptions.some(
         sub => Number(sub.workshopId) === Number(workshopId) &&
@@ -161,22 +165,29 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
 
                 {/* Dynamic Action Section - Outside the bottom card */}
                 <div className="mb-6 w-full flex justify-center">
-                    {!user ? (
-                        <button
-                            onClick={onLoginRequest}
-                            className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-3 px-10 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg text-sm sm:text-base border border-white/10"
-                        >
-                            <LoginIcon className="w-5 h-5" />
-                            <span>تسجيل الدخول</span>
-                        </button>
+                    {effectivePackageType === 'onsite' ? (
+                        <div className="bg-white/5 px-6 py-3 rounded-xl border border-white/10 text-slate-400 text-sm font-bold flex items-center gap-2">
+                            <CalendarIcon className="w-5 h-5 text-fuchsia-400" />
+                            <span>الحضور في مقر الورشة</span>
+                        </div>
                     ) : (
-                        <button
-                            onClick={handleLinkClick}
-                            className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 px-8 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg shadow-purple-900/30 hover:shadow-pink-500/30 text-sm sm:text-base border border-white/10"
-                        >
-                            <LoginIcon className="w-5 h-5" />
-                            <span>ادخل الان</span>
-                        </button>
+                        !user ? (
+                            <button
+                                onClick={onLoginRequest}
+                                className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-3 px-10 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg text-sm sm:text-base border border-white/10"
+                            >
+                                <LoginIcon className="w-5 h-5" />
+                                <span>تسجيل الدخول</span>
+                            </button>
+                        ) : (
+                            <button
+                                onClick={handleLinkClick}
+                                className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 px-8 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg shadow-purple-900/30 hover:shadow-pink-500/30 text-sm sm:text-base border border-white/10"
+                            >
+                                <LoginIcon className="w-5 h-5" />
+                                <span>ادخل الان</span>
+                            </button>
+                        )
                     )}
                 </div>
 
