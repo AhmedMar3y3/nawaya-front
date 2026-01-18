@@ -25,7 +25,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   showToast,
   onShowSubscriptionAlert
 }) => {
-  const { currentUser: user, workshops, fetchWorkshops, paginationMeta, earliestWorkshop } = useUser();
+  const { currentUser: user, workshops, fetchWorkshops, paginationMeta, earliestWorkshop, isInitialLoading } = useUser();
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'أونلاين' | 'حضوري' | 'أونلاين وحضوري' | 'مسجلة'>('all');
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
@@ -179,6 +179,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
               onShowHelp={() => setIsHelpModalOpen(true)}
               onShowSubscriptionAlert={onShowSubscriptionAlert}
               packageType={(liveStreamWorkshop as any).package_type}
+              isLoading={isInitialLoading} // Pass global loading state
             />
           </div>
         )}

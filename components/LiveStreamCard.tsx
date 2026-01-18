@@ -17,38 +17,37 @@ interface LiveStreamCardProps {
     onShowHelp: () => void;
     onShowSubscriptionAlert?: () => void;
     packageType?: string;
+    isLoading?: boolean;
 }
 
 const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
     workshopId, workshopTitle, zoomLink, startDate, startTime,
     user, onLoginRequest, onPlayLive, onShowToast, onShowHelp,
-    onShowSubscriptionAlert, packageType: propPackageType
+    onShowSubscriptionAlert, packageType: propPackageType, isLoading = false
 }) => {
     const { earliestWorkshop } = useUser();
     const effectivePackageType = earliestWorkshop?.package_type || propPackageType;
 
     const isSubscribed = user?.subscriptions.some(
         sub => Number(sub.workshopId) === Number(workshopId) &&
-            sub.status !== SubscriptionStatus.REFUNDED &&
             !sub.isPayItForwardDonation
     );
 
-    const [showChecking, setShowChecking] = useState(true);
+    // Auto-Join Logic
+    const hasAutoJoined = React.useRef(false);
 
     useEffect(() => {
-        if (user && !isSubscribed) {
-            const timer = setTimeout(() => {
-                setShowChecking(false);
-            }, 2000);
-            return () => clearTimeout(timer);
-        } else {
-            setShowChecking(false);
+        if (!isLoading && user && isSubscribed && effectivePackageType !== 'onsite' && zoomLink && !hasAutoJoined.current) {
+            hasAutoJoined.current = true;
+            onShowToast("جاري توجيهك إلى البث المباشر...", "success");
+            onPlayLive(zoomLink, workshopId);
         }
-    }, [user, isSubscribed]);
+    }, [isLoading, user, isSubscribed, effectivePackageType, zoomLink, workshopId, onPlayLive, onShowToast]);
 
     const getStatusMessage = () => {
+        if (isLoading) return "جاري التحقق من حالة الاشتراك...";
         if (!user) return "يجب تسجيل الدخول أولاً للتحقق من اشتراكك.";
-        if (showChecking) return "جاري التحقق من حالة الاشتراك...";
+
         if (!isSubscribed) return "عفواً، أنت غير مشترك في هذا البث.";
 
         if (effectivePackageType === 'onsite') {

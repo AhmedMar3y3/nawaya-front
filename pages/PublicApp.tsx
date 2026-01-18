@@ -52,7 +52,6 @@ const PublicApp: React.FC = () => {
     // Modals & Menus State
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-    const [hasAutoPrompted, setHasAutoPrompted] = useState(() => sessionStorage.getItem('has_auto_prompted') === 'true');
     const [showSubscriptionAlert, setShowSubscriptionAlert] = useState(false);
     const [authModalInitialView, setAuthModalInitialView] = useState<'login' | 'register'>('login');
     const [authModalHideRegister, setAuthModalHideRegister] = useState(false);
@@ -173,9 +172,7 @@ const PublicApp: React.FC = () => {
                     setIsProfileOpen(true);
                     setIsNavigationHubOpen(false); // Close hub if open to focus on profile
 
-                    // Suppress auto-prompt subscription alert for this session
-                    setHasAutoPrompted(true);
-                    sessionStorage.setItem('has_auto_prompted', 'true');
+
 
                     showToast(`تم تسجيل الدخول كـ ${authData.user.name}`, 'success');
                 }
@@ -203,15 +200,7 @@ const PublicApp: React.FC = () => {
         );
     }, [currentUser, earliestWorkshop]);
 
-    // Auto-prompt earliest workshop if not subscribed (Only for logged-in users to ensure accuracy)
-    useEffect(() => {
-        if (introStage === 'done' && currentUser && earliestWorkshop && !isSubscribedToLive && !hasAutoPrompted) {
-            setShowSubscriptionAlert(true);
-            setIsNavigationHubOpen(false); // Close hub to prioritize the premium alert
-            setHasAutoPrompted(true);
-            sessionStorage.setItem('has_auto_prompted', 'true');
-        }
-    }, [introStage, currentUser, earliestWorkshop, isSubscribedToLive, hasAutoPrompted]);
+
 
     // Determine if there is an active live stream right now
     const isLiveStreamActive = useMemo(() => {
