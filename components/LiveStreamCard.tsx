@@ -16,6 +16,7 @@ interface LiveStreamCardProps {
     onShowToast: (message: string, type?: 'success' | 'warning' | 'error') => void;
     onShowHelp: () => void;
     onShowSubscriptionAlert?: () => void;
+    onShowLinkSoonAlert?: () => void;
     packageType?: string;
     isLoading?: boolean;
 }
@@ -23,7 +24,7 @@ interface LiveStreamCardProps {
 const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
     workshopId, workshopTitle, zoomLink, startDate, startTime,
     user, onLoginRequest, onPlayLive, onShowToast, onShowHelp,
-    onShowSubscriptionAlert, packageType: propPackageType, isLoading = false
+    onShowSubscriptionAlert, onShowLinkSoonAlert, packageType: propPackageType, isLoading = false
 }) => {
     const { earliestWorkshop } = useUser();
     const effectivePackageType = earliestWorkshop?.package_type || propPackageType;
@@ -147,8 +148,22 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                 onShowToast(`عفواً، الوصول إلى بث ورشة "${workshopTitle}" متاح فقط للمشتركين.`, 'warning');
             }
         } else {
+            // Check link existence ONLY if user is logged in
+            if (!zoomLink) {
+                if (onShowLinkSoonAlert) {
+                    onShowLinkSoonAlert();
+                } else {
+                    onShowToast("الرابط سيظهر قريباً", "warning");
+                }
+                return;
+            }
             onPlayLive(zoomLink, workshopId);
         }
+    };
+
+    const handleGuestClick = () => {
+        // Always prompt login for guests, regardless of link status
+        onLoginRequest();
     };
 
     return (
@@ -197,7 +212,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     ) : (
                         !user ? (
                             <button
-                                onClick={onLoginRequest}
+                                onClick={handleGuestClick}
                                 className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-3 px-10 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg text-sm sm:text-base border border-white/10"
                             >
                                 <LoginIcon className="w-5 h-5" />
@@ -227,7 +242,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                             <span className="text-[16px] font-bold text-slate-400">
                                 {startTime?.split(':').slice(0, 2).join(':') || "00:00"}
                             </span>
-                            <span className="px-2 py-0.5 bg-pink-500/10 rounded-full border border-pink-500/20 text-[8px] sm:text-[9px] text-pink-300 font-bold uppercase tracking-widest leading-none">
+                            <span className="px-2 py-0.5 bg-pink-500/10 rounded-full border border-pink-500/20 text-[8px] sm:text-[9px] text-white font-bold uppercase tracking-widest leading-none">
                                 بتوقيت الإمارات
                             </span>
                         </div>
@@ -236,7 +251,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     {/* Right Side: Status Messages - Equal Width */}
                     <div className="flex-1 flex flex-col items-center justify-center text-center px-2 py-4 sm:py-6">
                         <p className="text-pink-200/90 text-sm sm:text-base font-black mb-1.5 drop-shadow-sm">استعدوا لرحلة ملهمة</p>
-                        <p className="text-pink-300 text-xs sm:text-sm font-bold leading-snug">
+                        <p className="text-white text-xs sm:text-sm font-bold leading-snug">
                             {getStatusMessage()}
                         </p>
                     </div>

@@ -15,6 +15,7 @@ interface WorkshopsPageProps {
   onPlayRecording: (workshop: Workshop, recording: Partial<Recording> & { name?: string, url: string }, index?: number) => void;
   showToast: (message: string, type?: 'success' | 'warning' | 'error') => void;
   onShowSubscriptionAlert: () => void;
+  onShowLinkSoonAlert: () => void;
 }
 
 const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
@@ -23,7 +24,8 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   onOpenWorkshopDetails,
   onPlayRecording,
   showToast,
-  onShowSubscriptionAlert
+  onShowSubscriptionAlert,
+  onShowLinkSoonAlert
 }) => {
   const { currentUser: user, workshops, fetchWorkshops, paginationMeta, earliestWorkshop, isInitialLoading } = useUser();
   const [searchTerm, setSearchTerm] = useState('');
@@ -178,6 +180,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
               onShowToast={showToast}
               onShowHelp={() => setIsHelpModalOpen(true)}
               onShowSubscriptionAlert={onShowSubscriptionAlert}
+              onShowLinkSoonAlert={onShowLinkSoonAlert}
               packageType={(liveStreamWorkshop as any).package_type}
               isLoading={isInitialLoading} // Pass global loading state
             />
