@@ -617,12 +617,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                 دخول البث الآن
                                             </button>
                                         ) : (
-                                            nextLiveWorkshop && (
-                                                <div className="bg-white/10 px-6 py-3 rounded-xl border border-white/20 text-white text-sm font-bold flex items-center gap-2">
-                                                    <CalendarIcon className="w-5 h-5 text-fuchsia-300" />
-                                                    <span>مشترك حضور شخصي</span>
-                                                </div>
-                                            )
+                                            null
                                         )}
                                     </div>
                                 </div>
@@ -733,12 +728,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                     <span>دخول البث</span>
                                                                 </button>
                                                             ) : (
-                                                                sub.package_type === 'onsite' && (
-                                                                    <div className="flex items-center gap-1.5 bg-white/5 text-slate-400 font-bold py-1.5 px-3 rounded-lg text-[10px] border border-white/10">
-                                                                        <CalendarIcon className="w-3 h-3 text-fuchsia-400/70" />
-                                                                        <span>الحضور بالمقر</span>
-                                                                    </div>
-                                                                )
+                                                                null
                                                             )}
 
                                                             {sub.attended && (
