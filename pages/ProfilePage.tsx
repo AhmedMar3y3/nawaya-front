@@ -700,12 +700,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                     : formatArabicDate(workshop.startDate);
                                             }
 
-                                            let locationValue: string;
-                                            if (workshop.location === 'حضوري') {
-                                                locationValue = [workshop.country, workshop.city].filter(Boolean).join(' - ');
-                                            } else {
-                                                locationValue = 'أونلاين';
-                                            }
+                                            const locationValue = workshop.location;
 
                                             const showLiveStreamButton = !isWorkshopExpired(workshop) && (
                                                 sub.package_type === 'online' || // Explicitly online
@@ -741,17 +736,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
 
                                                         <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
                                                             {/* Direct Live Button - Visible when collapsed too! */}
-                                                            {showLiveStreamButton ? (
-                                                                <button
-                                                                    onClick={(e) => handleLiveStreamClick(workshop, e)}
-                                                                    className="flex items-center gap-1.5 bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-600 hover:to-pink-500 text-white font-bold py-1.5 px-4 rounded-lg shadow-lg text-xs transition-transform transform hover:scale-105 border border-white/20"
-                                                                >
-                                                                    <VideoIcon className="w-4 h-4" />
-                                                                    <span>دخول البث</span>
-                                                                </button>
-                                                            ) : (
-                                                                null
-                                                            )}
+                                                            {/* Direct Live Button Removed */}
 
                                                             {sub.attended && (
                                                                 <span className="flex items-center gap-x-1 text-green-400 text-xs font-bold" title="تم الحضور">
