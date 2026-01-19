@@ -787,7 +787,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                             <div>
                                                                 <h4 className="text-sm font-bold text-fuchsia-300 mb-3 text-right">محتويات الورشة</h4>
                                                                 <div className="space-y-4">
-                                                                    {showLiveStreamButton ? (
+                                                                    {showLiveStreamButton && (
                                                                         <div>
                                                                             <button
                                                                                 onClick={(e) => handleLiveStreamClick(workshop, e)}
@@ -804,19 +804,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                                 </div>
                                                                             </button>
                                                                         </div>
-                                                                    ) : (
-                                                                        sub.package_type === 'onsite' && (
-                                                                            <div className="w-full flex items-center gap-x-4 p-4 text-right rounded-lg bg-white/5 border border-white/10 shadow-lg">
-                                                                                <div className="w-12 h-12 flex items-center justify-center rounded-full bg-fuchsia-500/10 text-fuchsia-400 flex-shrink-0">
-                                                                                    <CalendarIcon className="w-6 h-6" />
-                                                                                </div>
-                                                                                <div className="flex-grow">
-                                                                                    <span className="font-bold text-slate-200 text-base">
-                                                                                        مشترك حضور شخصي                                                                                    </span>
-                                                                                    <p className="text-xs text-slate-400 mt-1">هذا الاشتراك مخصص للحضور الشخصي فقط</p>
-                                                                                </div>
-                                                                            </div>
-                                                                        )
                                                                     )}
                                                                     {workshop.recordings?.map((rec, index) => {
                                                                         const access = checkRecordingAccess(rec, sub);
