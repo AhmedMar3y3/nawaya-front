@@ -352,7 +352,7 @@ export const parseArabicDateRange = (range: string | undefined): { startDate: st
 
   }
 
-  return fallback;
+  return { startDate: '' }; // RETURN EMPTY STRING, NOT FALLBACK DATE
 };
 
 /**

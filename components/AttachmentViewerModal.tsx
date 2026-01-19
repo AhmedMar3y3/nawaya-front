@@ -199,7 +199,10 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
             )}
             {isForcedPreview && (
               <button
-                onClick={() => setIsForcedPreview(false)}
+                onClick={() => {
+                  setIsForcedPreview(false);
+                  setIsExplicitPdf(false);
+                }}
                 className="px-4 py-2 flex items-center gap-2 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-300 text-sm transition-all border border-slate-600 shadow-md"
               >
                 <span dir="rtl">الرجوع للتحميل</span>
