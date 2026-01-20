@@ -758,28 +758,25 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                             <p className="font-semibold text-white">{dateValue}</p>
                                                                         </div>
                                                                     )}
-                                                                    <div className="flex items-center justify-start gap-x-3">
-                                                                        <GlobeAltIcon className="w-5 h-5 text-fuchsia-400 flex-shrink-0" />
-                                                                        <p className="font-semibold text-white">{locationValue}</p>
-                                                                    </div>
+                                                                    {!workshop.isRecorded && (
+                                                                        <div className="flex items-center justify-start gap-x-3">
+                                                                            <GlobeAltIcon className="w-5 h-5 text-fuchsia-400 flex-shrink-0" />
+                                                                            <p className="font-semibold text-white">{locationValue}</p>
+                                                                        </div>
+                                                                    )}
 
                                                                     {/* Subscription Type & Current Status Breakdown */}
-                                                                    <div className="mt-3 pt-3 border-t border-white/10 flex flex-col gap-2">
-                                                                        <div className="flex items-center justify-between text-xs bg-white/5 p-2 rounded">
-                                                                            <span className="text-slate-400">نوع اشتراكك:</span>
-                                                                            <span className="text-fuchsia-300 font-bold">
-                                                                                {sub.package_type === 'online' ? 'أونلاين (عن بعد)' :
-                                                                                    sub.package_type === 'onsite' ? 'حضور شخصي' : 'عام'}
-                                                                            </span>
-                                                                        </div>
-                                                                        <div className="flex items-center justify-between text-xs bg-white/5 p-2 rounded">
-                                                                            <span className="text-slate-400">حالة الورشة الآن:</span>
-                                                                            <span className={`font-bold ${workshop.isRecorded ? 'text-fuchsia-400' : 'text-green-400'}`}>
-                                                                                {workshop.isRecorded ? 'مسجلة (متاحة للمشاهدة)' :
-                                                                                    workshop.location === 'أونلاين' ? 'بث مباشر' :
-                                                                                        workshop.location === 'حضوري' ? 'في المقر' : workshop.location}
-                                                                            </span>
-                                                                        </div>
+                                                                    <div className="mt-3 pt-3 border-t border-white/10">
+                                                                        {sub.package_type && (
+                                                                            <div className="flex items-center gap-x-2 bg-white/5 p-2 rounded">
+                                                                                <span className="text-slate-400 text-sm">نوع اشتراكك:</span>
+                                                                                <span className="text-fuchsia-300 font-bold text-sm">
+                                                                                    {sub.package_type === 'online' ? 'أونلاين' :
+                                                                                        sub.package_type === 'onsite' ? 'حضور شخصي' :
+                                                                                            sub.package_type === 'recorded' ? 'مسجلة' : sub.package_type}
+                                                                                </span>
+                                                                            </div>
+                                                                        )}
                                                                     </div>
                                                                 </div>
                                                             </div>
