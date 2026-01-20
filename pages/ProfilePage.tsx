@@ -590,10 +590,12 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
 
                                     <div className="flex flex-col md:flex-row justify-between items-center gap-6 relative z-10">
                                         <div className="text-center md:text-right">
-                                            <div className="inline-flex items-center gap-2 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold mb-3 animate-pulse shadow-lg">
-                                                <span className="w-2 h-2 bg-white rounded-full"></span>
-                                                بث مباشر قادم
-                                            </div>
+                                            {(nextLiveWorkshop.location === 'أونلاين' || nextLiveWorkshop.location === 'أونلاين وحضوري') && (
+                                                <div className="inline-flex items-center gap-2 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold mb-3 animate-pulse shadow-lg">
+                                                    <span className="w-2 h-2 bg-white rounded-full"></span>
+                                                    بث مباشر قادم
+                                                </div>
+                                            )}
                                             <h3 className="text-2xl font-black text-white mb-2">{nextLiveWorkshop.title}</h3>
                                             <div className="text-fuchsia-200 text-sm mb-4 space-y-1">
                                                 <div className="flex items-center justify-center md:justify-start gap-2 font-bold">
@@ -608,7 +610,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                             </div>
                                         </div>
 
-                                        {nextLiveWorkshop && nextLiveSub?.package_type !== 'onsite' ? (
+                                        {nextLiveWorkshop && (nextLiveWorkshop.location === 'أونلاين' || nextLiveWorkshop.location === 'أونلاين وحضوري') ? (
                                             <button
                                                 onClick={(e) => handleLiveStreamClick(nextLiveWorkshop, e)}
                                                 className="w-full md:w-auto bg-white text-fuchsia-800 font-black py-3 px-8 rounded-xl hover:bg-fuchsia-50 transition-all transform hover:scale-105 shadow-xl flex items-center justify-center gap-2"
@@ -619,7 +621,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                         ) : (
                                             <div className="bg-white/10 px-6 py-3 rounded-xl border border-white/20 text-white font-bold flex items-center gap-2">
                                                 <CalendarIcon className="w-5 h-5 text-fuchsia-300" />
-                                                <span>مشترك حضور شخصي</span>
+                                                <span>ورشة حضورية</span>
                                             </div>
                                         )}
                                     </div>
@@ -703,10 +705,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                             const locationValue = workshop.location;
 
                                             const showLiveStreamButton = !!workshop.startDate && !workshop.isRecorded && !isWorkshopExpired(workshop) && (
-                                                sub.package_type === 'online' || // Explicitly online
-                                                (workshop.location === 'أونلاين' && !sub.package_type) || // Default online
-                                                (workshop.location === 'أونلاين وحضوري' && sub.attendanceType === 'أونلاين')
-                                            ) && sub.package_type !== 'onsite';
+                                                workshop.location === 'أونلاين' || // Workshop is currently online
+                                                workshop.location === 'أونلاين وحضوري' // Workshop has both online and onsite options
+                                            );
 
                                             return (
                                                 <div key={sub.id} className={`bg-black/20 rounded-xl overflow-hidden border-2 transition-all duration-300 ${isExpanded ? 'border-fuchsia-500/50 shadow-lg shadow-fuchsia-500/10' : 'border-slate-700/50 hover:border-fuchsia-500/30'}`}>
