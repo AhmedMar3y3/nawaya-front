@@ -336,7 +336,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     title: w.title || existing?.title || '',
                     description: w.description,
                     subject_of_discussion: w.subject_of_discussion,
-                    workshop_returning_policy: w.workshop_returning_policy,
+                    workshop_returning_policy: w.workshop_returning_policy || w.workshop_policy,
                     date_range: w.date_range,
                     packages: packages,
                     // Ensure required fields are present if 'existing' was null

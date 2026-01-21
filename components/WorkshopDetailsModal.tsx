@@ -209,7 +209,16 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                     {isSelected && <div className="w-2.5 h-2.5 bg-fuchsia-400 rounded-full"></div>}
                                                 </div>
                                                 <div className="flex-1">
-                                                    <h4 className={`font-bold text-sm text-slate-100 text-center ${isInactive ? 'line-through' : ''}`}>{pkg.name}</h4>
+                                                    <h4 className={`font-bold text-sm text-slate-100 text-center ${isInactive ? 'line-through' : ''}`}>
+                                                        {(() => {
+                                                            const name = pkg.name.toLowerCase().trim();
+                                                            if (name === 'record' || name === 'recorded' || name === 'مسجلة' || name === 'مسجله') return 'نسخة مسجلة';
+                                                            if (name === 'online' || name === 'اونلاين' || name === 'أونلاين') return 'حضور أونلاين';
+                                                            if (name === 'onsite' || name === 'حضوري' || name === 'حضور من المقر') return 'حضور من المقر';
+                                                            if (name === 'ذهبي' || name === 'الباقة الذهبية') return 'الباقة الذهبية';
+                                                            return pkg.name;
+                                                        })()}
+                                                    </h4>
                                                 </div>
                                                 <div className="text-left">
                                                     <div className={isInactive ? 'line-through opacity-60' : ''}>
@@ -254,14 +263,14 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                     )}
 
                     <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
-                        <h4 className="text-sm font-bold text-white mb-3">{activeWorkshop.isRecorded ? 'شروط عامة :' : 'سياسة الإسترجاع :'}</h4>
-                        {activeWorkshop.workshop_returning_policy ? (
-                            <div className="text-slate-300 space-y-2" dangerouslySetInnerHTML={{ __html: activeWorkshop.workshop_returning_policy }} />
+                        <h4 className="text-sm font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
+                        {((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy) ? (
+                            <div className="text-slate-300 space-y-2 workshop-policy-content" dangerouslySetInnerHTML={{ __html: ((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy) }} />
                         ) : (
                             <ul className="list-decimal list-inside space-y-2 text-slate-300">
                                 {(activeWorkshop.isRecorded
                                     ? (drhopeData.recordedWorkshopTerms || "الاشتراك يمنحك حق الوصول للمحتوى المسجل.\nيمنع إعادة بيع أو توزيع المحتوى.\nخدمة المشاهدة متاحة عبر المتصفح.")
-                                    : drhopeData.liveWorkshopRefundPolicy || ""
+                                    : drhopeData.liveWorkshopRefundPolicy || "لا توجد شروط إضافية محددة."
                                 ).split('\n').map((line, index) => (
                                     <li key={index}>{line}</li>
                                 ))}
