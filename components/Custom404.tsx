@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/router';
 
-export default function Custom404() {
-    const router = useRouter();
+interface Custom404Props {
+    onBackToHome: () => void;
+}
+
+const Custom404: React.FC<Custom404Props> = ({ onBackToHome }) => {
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
@@ -12,7 +14,7 @@ export default function Custom404() {
     if (!mounted) return null;
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-[#2e1065] via-[#4a044e] to-[#2e1065] flex flex-col items-center justify-center p-4 text-center overflow-hidden relative selection:bg-fuchsia-500/30">
+        <div className="fixed inset-0 z-[200] bg-gradient-to-br from-[#2e1065] via-[#4a044e] to-[#2e1065] flex flex-col items-center justify-center p-4 text-center overflow-hidden selection:bg-fuchsia-500/30">
             {/* Background Effects */}
             <div className="absolute top-0 right-0 w-96 h-96 bg-fuchsia-600/10 blur-[120px] rounded-full -translate-y-1/2 translate-x-1/2"></div>
             <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-600/10 blur-[120px] rounded-full translate-y-1/2 -translate-x-1/2"></div>
@@ -45,7 +47,7 @@ export default function Custom404() {
                 </p>
 
                 <button
-                    onClick={() => router.push('/')}
+                    onClick={onBackToHome}
                     className="group relative px-8 py-4 bg-white/5 hover:bg-white/10 text-white font-bold rounded-2xl border border-white/10 hover:border-fuchsia-500/50 transition-all duration-300 backdrop-blur-sm overflow-hidden"
                 >
                     <div className="absolute inset-0 bg-gradient-to-r from-fuchsia-600/20 to-purple-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
@@ -64,3 +66,5 @@ export default function Custom404() {
         </div>
     );
 }
+
+export default Custom404;

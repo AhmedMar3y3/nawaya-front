@@ -33,6 +33,7 @@ import ProductCheckoutModal from '../components/ProductCheckoutModal';
 import PaymentFrameModal from '../components/PaymentFrameModal';
 import LegalModal from '../components/LegalModal';
 import { PrivacyPolicyContent, TermsContent, ShippingPolicyContent, AboutContent } from '../components/LegalContent';
+import Custom404 from '../components/Custom404';
 import { isWorkshopExpired } from '../utils';
 
 const PublicApp: React.FC = () => {
@@ -72,6 +73,7 @@ const PublicApp: React.FC = () => {
     const [isBoutiqueModalOpen, setIsBoutiqueModalOpen] = useState(false);
     const [boutiqueInitialView, setBoutiqueInitialView] = useState<'products' | 'cart'>('products');
     const [isProductCheckoutOpen, setIsProductCheckoutOpen] = useState(false);
+    const [is404, setIs404] = useState(false);
 
 
 
@@ -102,6 +104,14 @@ const PublicApp: React.FC = () => {
     const [pendingHubAction, setPendingHubAction] = useState<'profile' | 'live' | null>(null);
 
     const initialHubOpenRef = useRef(false);
+
+    // --- Path Check for 404 ---
+    useEffect(() => {
+        const path = window.location.pathname;
+        if (path !== '/' && path !== '') {
+            setIs404(true);
+        }
+    }, []);
 
     // --- Effects ---
 
@@ -572,6 +582,11 @@ const PublicApp: React.FC = () => {
 
     return (
         <div className={`min-h-screen font-sans selection:bg-fuchsia-500/30 ${isHomePage ? 'bg-white text-slate-900' : 'bg-theme-gradient text-slate-200'}`}>
+            {is404 && <Custom404 onBackToHome={() => {
+                setIs404(false);
+                setCurrentPage(Page.WORKSHOPS);
+                window.history.pushState({}, '', '/');
+            }} />}
             {introStage !== 'done' && <IntroAnimation stage={introStage === 'loading' ? 'loading' : 'welcome'} />}
 
             {showSubscriptionAlert && currentUser && earliestWorkshop && (
