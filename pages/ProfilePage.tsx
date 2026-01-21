@@ -705,8 +705,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                             const locationValue = workshop.location;
 
                                             const showLiveStreamButton = !!workshop.startDate && !workshop.isRecorded && !isWorkshopExpired(workshop) && (
-                                                workshop.location === 'أونلاين' || // Workshop is currently online
-                                                workshop.location === 'أونلاين وحضوري' // Workshop has both online and onsite options
+                                                workshop.location === 'أونلاين' || // Workshop is currently purely online
+                                                (workshop.location === 'أونلاين وحضوري' && sub.package_type === 'online') // Hybrid: Only show if package is online
                                             );
 
                                             return (
@@ -1080,40 +1080,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                 </div>
             </div>
 
-            {
-                comingSoonModalWorkshop && (
-                    <div className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-[70] p-4" onClick={() => setComingSoonModalWorkshop(null)}>
-                        <div
-                            className="bg-theme-gradient text-slate-200 rounded-lg shadow-2xl w-full max-w-md border border-sky-500/50 relative flex flex-col text-center animate-chatbot-in"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            <header className="p-4 flex justify-between items-center border-b border-sky-500/30">
-                                <h2 className="text-lg font-bold text-sky-300">تنبيه</h2>
-                                <button onClick={() => setComingSoonModalWorkshop(null)} className="p-2 rounded-full hover:bg-white/10"><CloseIcon className="w-6 h-6" /></button>
-                            </header>
-                            <div className="p-8 space-y-4">
-                                <InformationCircleIcon className="w-16 h-16 mx-auto text-theme-secondary-accent" />
-                                <h3 className="text-xl font-bold text-white">رابط البث المباشر سيظهر هنا قريباً</h3>
-                                <p className="text-sm text-slate-300 mb-6 font-bold leading-relaxed">
-                                    سيتم تفعيل رابط البث قبل موعد الورشة
-                                </p>
-                                <p className="text-sm text-slate-300 mb-6 font-bold leading-relaxed">
-                                    <div className="flex items-center justify-center gap-2">
-                                        <span>{formatArabicDate(comingSoonModalWorkshop.startDate)} الساعة {formatArabicTime(comingSoonModalWorkshop.startTime)}</span>
-                                        <div className="flex items-center gap-2 bg-white/10 px-2.5 py-1.5 rounded-lg border border-white/20">
-                                            <span className="text-sm">🇦🇪</span>
-                                            <span className="text-xs font-black text-slate-300">UAE</span>
-                                        </div>
-                                    </div>
-                                </p>
-                                <button onClick={() => setComingSoonModalWorkshop(null)} className="mt-4 bg-sky-600 hover:bg-sky-500 text-white font-bold py-2 px-6 rounded-lg text-sm">
-                                    حسناً
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )
-            }
+
 
             {
                 pendingRecording && (
