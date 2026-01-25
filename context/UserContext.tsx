@@ -1016,7 +1016,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 pricePaid: amount,
                 donationRemaining: amount,
                 isPayItForwardDonation: true,
-                notes: `دعم لغير القادرين (${seats} مقاعد).`,
+                notes: `إحسان لغير القادرين (${seats} مقاعد).`,
                 isApproved: true,
                 status: SubscriptionStatus.COMPLETED
             } as any, true, true);

@@ -269,7 +269,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                         className="w-full py-4 rounded-xl font-bold text-white text-lg shadow-lg transition-transform hover:scale-[1.01] flex items-center justify-center gap-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 border border-fuchsia-500/20"
                     >
                         {activeTab === 'friend' ? <GiftIcon className="w-6 h-6" /> : <HeartIcon className="w-6 h-6" />}
-                        <span>متابعة الدفع ({activeTab === 'friend' ? 'إهداء' : 'دعم'})</span>
+                        <span>متابعة الدفع ({activeTab === 'friend' ? 'إهداء' : 'إحسان'})</span>
                     </button>
                 </footer>
             </div>
