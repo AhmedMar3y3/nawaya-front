@@ -141,7 +141,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                         className={`flex-1 py-3 px-4 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 border ${activeTab === 'fund' ? 'bg-purple-800 border-purple-600 text-white shadow-[0_0_15px_rgba(107,33,168,0.4)]' : 'bg-transparent border-transparent text-slate-400 hover:bg-white/5'}`}
                     >
                         <HeartIcon className="w-5 h-5" />
-                        <span>صندوق الدعم</span>
+                        <span>صندوق إحسان</span>
                     </button>
                 </div>
 
@@ -229,6 +229,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                                 className="w-full py-4 border-2 border-dashed border-slate-600 rounded-xl text-slate-400 hover:text-white hover:border-fuchsia-500 hover:bg-fuchsia-500/10 transition-all flex items-center justify-center gap-2 font-bold"
                             >
                                 <PlusCircleIcon className="w-5 h-5" />
+
                                 <span>إضافة صديقة أخرى</span>
                             </button>
 
@@ -240,7 +241,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                                 <HeartIcon className="w-16 h-16 text-fuchsia-400 mx-auto mb-4 animate-pulse" />
                                 <h4 className="text-lg font-bold text-white mb-2">ساهم في نشر المعرفة</h4>
                                 <p className="text-slate-300 text-sm leading-relaxed">
-                                    سيتم إضافة هذه المقاعد إلى صندوق الدعم لمنحها للمستحقين من الراغبين بالحضور وغير القادرين مادياً.
+                                    سيتم إضافة هذه المقاعد إلى صندوق إحسان لمنحها للمستحقين من الراغبين بالحضور وغير القادرين مادياً.
                                 </p>
                             </div>
 
