@@ -1934,10 +1934,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 });
 
                 if (response.status === 401) {
-
                     await logout();
-                    // Optionally force reload to clear all states cleanly
-                    window.location.href = '/';
+                    // window.location.href = '/'; // Commented out to prevent flash/reload on new server
                 }
             } catch (error) {
 
