@@ -1,4 +1,4 @@
-export const API_BASE_URL = 'https://tan-bison-374038.hostingersite.com';
+export const API_BASE_URL = 'https://dashboard.nawayaevent.com';
 
 export const API_ENDPOINTS = {
     AUTH: {
