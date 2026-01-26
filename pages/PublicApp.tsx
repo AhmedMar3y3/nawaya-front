@@ -175,6 +175,9 @@ const PublicApp: React.FC = () => {
                     // Call UserContext to set user
                     adminLogin(authData);
 
+                    // Fetch profile immediately to ensure data is ready for the modal
+                    fetchProfile();
+
                     // Clean URL
                     const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
                     window.history.replaceState({ path: newUrl }, '', newUrl);
@@ -182,6 +185,7 @@ const PublicApp: React.FC = () => {
                     // Open Profile
                     setIsProfileOpen(true);
                     setIsNavigationHubOpen(false); // Close hub if open to focus on profile
+                    initialHubOpenRef.current = true; // Mark as opened to prevent auto-hub opening
 
 
 
