@@ -59,7 +59,7 @@ const ManageDonationModal: React.FC<ManageDonationModalProps> = ({ isOpen, onClo
                 date: new Date().toISOString(),
                 type: 'addition' as const,
                 amount: amountToDeduct,
-                description: `استرجاع من صندوق إحسان ورشة: ${workshop.title} (احتفاظ لوقت لاحق)`
+                description: `استرجاع من إحسان ورشة: ${workshop.title} (احتفاظ لوقت لاحق)`
             };
             const currentTxs = donor.creditTransactions || [];
             // Assuming updateUser handles partial updates
