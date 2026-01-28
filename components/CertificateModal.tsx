@@ -63,7 +63,6 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({ isOpen, onCl
                 setPreviewWorkshop(enhancedWorkshop as unknown as Workshop);
                 setIsLoading(false);
             } catch (err) {
-                console.error('Certificate preview preparation error:', err);
                 setError('حدث خطأ أثناء تحضير معاينة الشهادة');
                 setIsLoading(false);
             }
@@ -82,7 +81,6 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({ isOpen, onCl
                 alert('حدث خطأ أثناء تحميل الملف');
             }
         } catch (error) {
-            console.error('Download error:', error);
             alert('حدث خطأ غير متوقع');
         } finally {
             setIsDownloading(false);

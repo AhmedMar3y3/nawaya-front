@@ -518,15 +518,11 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const fetchSettings = async () => {
         try {
             const url = `${API_BASE_URL}${API_ENDPOINTS.GENERAL.SETTINGS}`;
-            console.log('🔍 Fetching settings from:', url);
 
             const response = await fetch(url);
             if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
 
             const data = await response.json();
-            console.log('📦 Settings API Response:', data);
-            console.log('📱 WhatsApp from API:', data?.data?.whatsapp);
-            console.log('☎️ Phone from API:', data?.data?.phone);
 
             if (data.key === 'success' && data.data) {
                 const settings = data.data;
@@ -554,10 +550,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     }
                 }));
             } else {
-                console.warn('⚠️ Settings API returned unsuccessful key or missing data');
             }
         } catch (error) {
-            console.error('❌ Error fetching settings:', error);
         }
     };
 

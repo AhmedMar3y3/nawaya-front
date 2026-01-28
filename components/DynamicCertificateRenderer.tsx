@@ -148,7 +148,6 @@ const DynamicCertificateRenderer: React.FC<DynamicCertificateRendererProps> = ({
         return end ? `من ${start} إلى ${end}` : start;
       }
     } catch (err) {
-      console.error("Error determining certificate date:", err);
     }
     return '';
   };
@@ -282,7 +281,6 @@ export const generateUserWorkshopCertificate = async (user: User, workshop: Work
     await generateCertificate(template, enhancedWorkshop as Workshop, user, subscription);
     return { success: true };
   } catch (error) {
-    console.error('Error generating certificate:', error);
     return { success: false, error };
   }
 };

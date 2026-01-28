@@ -76,7 +76,6 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
         window.URL.revokeObjectURL(url);
       }, 3000);
     } catch (error) {
-      console.error('Download failed:', error);
       if (onDownloadError) onDownloadError('تعذر التحميل المباشر. جاري المحاولة بطريقة بديلة...');
 
       // Fallback: Try to use a hidden iframe to force download
@@ -137,7 +136,6 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
           const url = window.URL.createObjectURL(response.data);
           setBlobUrl(url);
         } catch (error) {
-          console.error('Failed to load preview blob:', error);
           if (onDownloadError) onDownloadError('تعذر تحميل الملف بكامل صلاحيات الدخول.');
         } finally {
           setLoading(false);

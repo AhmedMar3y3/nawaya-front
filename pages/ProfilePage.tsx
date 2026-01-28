@@ -270,7 +270,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                 }
             }
         } catch (error) {
-            console.error('Error fetching suggestions:', error);
             showToast('حدث خطأ أثناء تحميل الاقتراحات', 'error');
         } finally {
             setIsLoadingRecs(false);
@@ -297,7 +296,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                 }
 
             } catch (error) {
-                console.error('Error fetching profile data:', error);
             } finally {
                 setIsLoadingProfile(false);
             }
@@ -463,7 +461,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
 
             setRecommendations(recs);
         } catch (error) {
-            console.error('Error generating AI recs:', error);
             showToast('حدث خطأ أثناء توليد الاقتراحات.', 'error');
         } finally {
             setIsLoadingRecs(false);
