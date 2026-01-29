@@ -107,8 +107,11 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
     const labelClass = "block text-xs font-bold text-fuchsia-300 mb-1.5 text-right";
 
     return (
-        <div className="fixed inset-0 bg-black/80 z-[70] flex items-center justify-center p-4 backdrop-blur-sm">
-            <div className="bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] w-full max-w-2xl rounded-2xl shadow-2xl border border-fuchsia-500/30 flex flex-col max-h-[90vh] animate-fade-in-up">
+        <div className="fixed inset-0 bg-black/80 z-[70] flex items-center justify-center p-4 backdrop-blur-sm cursor-pointer" onClick={onClose}>
+            <div
+                className="bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] w-full max-w-2xl rounded-2xl shadow-2xl border border-fuchsia-500/30 flex flex-col max-h-[85dvh] sm:max-h-[90vh] animate-fade-in-up cursor-default pb-[env(safe-area-inset-bottom)]"
+                onClick={(e) => e.stopPropagation()}
+            >
 
                 {/* Header */}
                 <header className="p-5 flex justify-between items-center border-b border-fuchsia-500/20 flex-shrink-0 bg-black/20">

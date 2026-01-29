@@ -169,9 +169,9 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   };
 
   return (
-    <div className="fixed inset-0 bg-black/95 z-[100] flex flex-col items-center justify-center p-4 md:p-10 backdrop-blur-md" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/95 z-[100] flex flex-col items-center justify-center p-4 md:p-10 backdrop-blur-md cursor-pointer" onClick={onClose}>
       <div
-        className={`relative ${(isViewable || isForcedPreview) ? 'max-w-6xl' : 'max-w-3xl'} w-full bg-theme-gradient text-slate-200 rounded-3xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-scale-up card-animated-border border border-violet-500/50 transition-all duration-300`}
+        className={`relative ${(isViewable || isForcedPreview) ? 'max-w-6xl' : 'max-w-3xl'} w-full bg-theme-gradient text-slate-200 rounded-3xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-scale-up card-animated-border border border-violet-500/50 transition-all duration-300 cursor-default max-h-[85dvh] sm:max-h-none`}
         style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >
@@ -283,7 +283,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
         </div>
 
         {/* Footer info (Optional hack to match design balance) */}
-        <div className="p-3 bg-black/30 text-center border-t border-white/5">
+        <div className="p-3 bg-black/30 text-center border-t border-white/5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <p className="text-[10px] text-slate-500 uppercase tracking-widest font-black">Nawaya Secure File Viewer</p>
         </div>
       </div>

@@ -72,10 +72,11 @@ const NavigationHubModal: React.FC<NavigationHubModalProps> = ({ isOpen, userFul
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50 p-4 transition-opacity duration-300">
+    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center z-50 p-4 transition-opacity duration-300 cursor-pointer" onClick={() => onNavigate('profile')}> {/* Default or close if provided, but onNavigate handles closing often */}
       <div
         style={{ animation: 'fade-in-up 0.5s ease-out forwards' }}
-        className="bg-theme-gradient backdrop-blur-2xl text-slate-200 rounded-2xl shadow-2xl p-6 sm:p-8 w-full max-w-2xl relative border border-violet-500/50 opacity-0"
+        className="bg-theme-gradient backdrop-blur-2xl text-slate-200 rounded-2xl shadow-2xl p-6 sm:p-8 w-full max-w-2xl relative border border-violet-500/50 opacity-0 cursor-default pb-[env(safe-area-inset-bottom)]"
+        onClick={(e) => e.stopPropagation()}
       >
         <div className="text-center">
           <h2 className="text-2xl sm:text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-fuchsia-400 to-violet-400">

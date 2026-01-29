@@ -61,8 +61,8 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onCardPaym
 
     if (isPaymentDisabled) {
         return (
-            <div className="fixed inset-0 bg-black/80 flex justify-center items-center z-[70] p-4 backdrop-blur-sm">
-                <div className="bg-gradient-to-br from-[#2e0235] to-[#4c1d95] text-slate-200 rounded-2xl shadow-2xl w-full max-w-lg border border-fuchsia-500/30 flex flex-col max-h-[90vh]">
+            <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center z-[70] p-4 cursor-pointer" onClick={onClose}>
+                <div className="bg-gradient-to-br from-[#2e0235] to-[#4c1d95] text-slate-200 rounded-2xl shadow-2xl w-full max-w-lg border border-fuchsia-500/30 flex flex-col max-h-[85dvh] sm:max-h-[90vh] cursor-default pb-[env(safe-area-inset-bottom)]" onClick={(e) => e.stopPropagation()}>
                     <header className="p-4 flex justify-between items-center border-b border-fuchsia-500/30 flex-shrink-0">
                         <h2 className="text-xl font-bold text-white">إتمام عملية الدفع</h2>
                         <button onClick={onClose} className="p-2 rounded-full hover:bg-white/10 transition-colors"><CloseIcon className="w-6 h-6" /></button>
@@ -118,8 +118,8 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onCardPaym
         }`;
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex justify-center items-center z-[70] p-4 backdrop-blur-sm">
-            <div className="bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] text-slate-200 rounded-2xl shadow-2xl w-full max-w-lg border border-fuchsia-500/30 flex flex-col max-h-[90vh] animate-fade-in-up">
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center z-[70] p-4 cursor-pointer" onClick={onClose}>
+            <div className="bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] text-slate-200 rounded-2xl shadow-2xl w-full max-w-lg border border-fuchsia-500/30 flex flex-col max-h-[85dvh] sm:max-h-[90vh] animate-fade-in-up cursor-default pb-[env(safe-area-inset-bottom)]" onClick={(e) => e.stopPropagation()}>
                 <header className="p-5 flex justify-between items-center border-b border-fuchsia-500/20 flex-shrink-0 bg-black/20">
                     <h2 className="text-xl font-bold flex items-center gap-x-2 text-white">
                         {paymentType === 'payItForward' && <HeartIcon className="w-6 h-6 text-pink-500" />}

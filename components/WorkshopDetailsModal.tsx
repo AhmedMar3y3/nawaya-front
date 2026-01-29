@@ -99,9 +99,10 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
             : formatArabicDate(activeWorkshop.startDate)));
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-70 flex justify-center items-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-50 p-4 cursor-pointer" onClick={onClose}>
             <div
-                className="bg-theme-gradient text-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl border border-violet-500/50 max-h-[90vh] flex flex-col relative card-animated-border"
+                className="bg-theme-gradient text-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl border border-violet-500/50 max-h-[85dvh] sm:max-h-[90vh] flex flex-col relative card-animated-border cursor-default"
+                onClick={(e) => e.stopPropagation()}
                 style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
             >
                 <header className="p-4 flex justify-between items-center border-b border-violet-500/30 flex-shrink-0">
@@ -279,7 +280,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                     </div>
 
                 </div>
-                <footer className={`p-4 border-t border-violet-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-2 gap-4'}`}>
+                <footer className={`p-4 pb-6 sm:pb-4 border-t border-violet-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-2 gap-4'}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
                     {!activeWorkshop.isFree && (
                         <button
                             onClick={handleGiftClick}

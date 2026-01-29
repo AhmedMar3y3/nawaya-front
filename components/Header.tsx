@@ -98,11 +98,11 @@ const Header: React.FC<HeaderProps> = ({
     };
 
     if (isNotificationsPanelOpen || showGuestNotificationMessage || isMobileMenuOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('click', handleClickOutside);
     }
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('click', handleClickOutside);
     };
   }, [isNotificationsPanelOpen, showGuestNotificationMessage, isMobileMenuOpen]);
 
@@ -209,7 +209,7 @@ const Header: React.FC<HeaderProps> = ({
             </div>
 
             {/* Left: Action Icons Row */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 cursor-pointer">
 
               {/* Dr Hope Menu Trigger */}
               <button
