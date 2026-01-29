@@ -22,7 +22,7 @@ const ReviewsModal: React.FC<ReviewsModalProps> = ({ isOpen, onClose }) => {
   const allReviews = useMemo(() => {
     // 1. Try to use reviews from DrHope API (Global Reviews)
     if (drhopeData.reviews && drhopeData.reviews.length > 0) {
-      
+
       return drhopeData.reviews.map(r => {
         // Parse "Name Date" format if possible
         let name = r.user_name_and_date || 'Unknown';
@@ -54,7 +54,7 @@ const ReviewsModal: React.FC<ReviewsModalProps> = ({ isOpen, onClose }) => {
     }
 
     // 2. Fallback to extracting from workshops (Original Logic)
-    
+
     return workshops
       .flatMap(w => (w.reviews || []).map(r => ({ ...r, workshopTitle: w.title, workshopInstructor: w.instructor })))
       .filter(r => !r.isDeleted)
@@ -65,11 +65,11 @@ const ReviewsModal: React.FC<ReviewsModalProps> = ({ isOpen, onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50 p-4 transition-opacity"
+      className="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center z-50 p-4 transition-opacity cursor-pointer"
       onClick={onClose}
     >
       <div
-        className="bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] text-slate-200 rounded-2xl shadow-2xl w-full max-w-4xl border border-fuchsia-500/30 flex flex-col h-[90vh]"
+        className="bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] text-slate-200 rounded-2xl shadow-2xl w-full max-w-4xl border border-fuchsia-500/30 flex flex-col h-[85dvh] sm:h-[90vh] pb-[env(safe-area-inset-bottom)] cursor-default"
         onClick={(e) => e.stopPropagation()}
         style={{ animation: 'fade-in-up 0.3s ease-out forwards' }}
       >
