@@ -30,7 +30,7 @@ import ReviewsModal from '../components/ReviewsModal';
 import PartnersModal from '../components/PartnersModal';
 import BoutiqueModal from '../components/BoutiqueModal';
 import ProductCheckoutModal from '../components/ProductCheckoutModal';
-import PaymentFrameModal from '../components/PaymentFrameModal';
+
 import LegalModal from '../components/LegalModal';
 import { PrivacyPolicyContent, TermsContent, ShippingPolicyContent, AboutContent } from '../components/LegalContent';
 import Custom404 from '../components/Custom404';
@@ -86,9 +86,7 @@ const PublicApp: React.FC = () => {
     const [paymentModalIntent, setPaymentModalIntent] = useState<PaymentIntent | null>(null);
     const [giftModalIntent, setGiftModalIntent] = useState<{ workshop: Workshop, pkg: Package | null, initialData?: any } | null>(null);
 
-    // Payment Frame State
-    const [isPaymentFrameOpen, setIsPaymentFrameOpen] = useState(false);
-    const [paymentFrameUrl, setPaymentFrameUrl] = useState('');
+
 
     // Dynamic Payment Info from Subscription API
     const [subscriptionApiResponse, setSubscriptionApiResponse] = useState<SubscriptionCreateResponse | null>(null);
@@ -241,8 +239,9 @@ const PublicApp: React.FC = () => {
     };
 
     const handleOpenPayment = (url?: string) => {
-        setPaymentFrameUrl(url || '');
-        setIsPaymentFrameOpen(true);
+        if (url) {
+            window.open(url, '_blank');
+        }
     };
 
     // Helper to process Live Stream Access Logic
@@ -479,8 +478,6 @@ const PublicApp: React.FC = () => {
             setPaymentModalIntent(null);
             setSubscriptionApiResponse(null);
         } else {
-            // Close modal if it was opened for card
-            if (method === 'CARD') setIsPaymentFrameOpen(false);
             showToast(paymentResult?.msg || 'فشل إتمام العملية لبدء الدفع.', 'error');
         }
     };
@@ -511,8 +508,6 @@ const PublicApp: React.FC = () => {
             setPaymentModalIntent(null);
             setCharityApiResponse(null);
         } else {
-            // Close modal if it was opened for card
-            if (method === 'CARD') setIsPaymentFrameOpen(false);
             showToast(paymentResult?.msg || 'فشل إتمام العملية.', 'error');
         }
     };
@@ -797,7 +792,7 @@ const PublicApp: React.FC = () => {
                 />
             )}
             {isProfileOpen && <ProfilePage isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} user={currentUser} onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })} onViewAttachment={(note) => setAttachmentToView(note)} onViewRecommendedWorkshop={(id) => { setIsProfileOpen(false); setOpenedWorkshopId(id); }} showToast={showToast} onPayForConsultation={() => { }} onViewInvoice={(details) => setInvoiceToView(details)} onViewCertificate={(details) => setCertificateToView(details)} onOpenPayment={handleOpenPayment} />}
-            {isPaymentFrameOpen && <PaymentFrameModal isOpen={isPaymentFrameOpen} onClose={() => setIsPaymentFrameOpen(false)} url={paymentFrameUrl} />}
+
 
             {isVideoModalOpen && <VideoModal isOpen={isVideoModalOpen} onClose={() => setIsVideoModalOpen(false)} />}
             {isPhotoAlbumModalOpen && <PhotoAlbumModal isOpen={isPhotoAlbumModalOpen} onClose={() => setIsPhotoAlbumModalOpen(false)} />}
