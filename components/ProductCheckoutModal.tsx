@@ -11,11 +11,13 @@ interface ProductCheckoutModalProps {
   onBack?: () => void;
   onRequestLogin: () => void;
   onOpenPayment: (url?: string) => void;
+  currentUser?: User | null;
+  showToast?: (message: string, type: 'success' | 'warning' | 'error') => void;
 }
 
 type PaymentMethod = 'CARD' | 'BANK_TRANSFER';
 
-const ProductCheckoutModal: React.FC<ProductCheckoutModalProps> = ({ isOpen, onClose, onConfirm, onCardPaymentConfirm, onBack, onRequestLogin, currentUser, onOpenPayment }) => {
+const ProductCheckoutModal: React.FC<ProductCheckoutModalProps> = ({ isOpen, onClose, onConfirm, onCardPaymentConfirm, onBack, onRequestLogin, currentUser, onOpenPayment, showToast }) => {
   const { products, cart, createOrder, fetchOrderSummary } = useUser();
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('CARD');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -78,9 +80,10 @@ const ProductCheckoutModal: React.FC<ProductCheckoutModalProps> = ({ isOpen, onC
 
     setIsProcessing(true);
 
-    // Open payment modal immediately for better UX
+    // Show loading message
     if (method === 'CARD') {
-      onOpenPayment();
+      if (showToast) showToast('جاري تجهيز بوابة الدفع...', 'success');
+      onOpenPayment(); // Open loading window immediately
     }
 
     try {

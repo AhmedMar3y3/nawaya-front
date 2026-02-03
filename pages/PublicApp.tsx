@@ -238,9 +238,46 @@ const PublicApp: React.FC = () => {
         setIsAuthModalOpen(true);
     };
 
+    // Ref to track the opened payment window
+    const paymentWindowRef = useRef<Window | null>(null);
+
     const handleOpenPayment = (url?: string) => {
         if (url) {
-            window.open(url, '_blank');
+            // If we have a pending window open, redirect it
+            if (paymentWindowRef.current && !paymentWindowRef.current.closed) {
+                paymentWindowRef.current.location.href = url;
+                paymentWindowRef.current = null; // Clear ref after use
+            } else {
+                // Fallback: Open new window if no pending window exists
+                window.open(url, '_blank');
+            }
+        } else {
+            // Open a loading window immediately (triggered by user click)
+            const w = window.open('', '_blank');
+            if (w) {
+                paymentWindowRef.current = w;
+                w.document.write(`
+                    <html>
+                        <head>
+                            <title>جاري التحويل...</title>
+                            <meta charset="UTF-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                            <style>
+                                body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #f8fafc; color: #334155; }
+                                .loader { width: 48px; height: 48px; border: 5px solid #e2e8f0; border-bottom-color: #d946ef; border-radius: 50%; display: inline-block; box-sizing: border-box; animation: rotation 1s linear infinite; margin-bottom: 20px; }
+                                @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+                                h2 { margin: 0 0 10px; color: #4a1d64; }
+                                p { font-size: 14px; margin: 0; opacity: 0.8; }
+                            </style>
+                        </head>
+                        <body>
+                            <span class="loader"></span>
+                            <h2>جاري تحويلك لبوابة الدفع</h2>
+                            <p>يرجى الانتظار وعدم إغلاق الصفحة...</p>
+                        </body>
+                    </html>
+                `);
+            }
         }
     };
 
@@ -457,9 +494,10 @@ const PublicApp: React.FC = () => {
             return;
         }
 
-        // Open modal immediately for better UX
+        // Show loading message and open window immediately
         if (method === 'CARD') {
-            handleOpenPayment();
+            showToast('جاري تجهيز بوابة الدفع...', 'success');
+            handleOpenPayment(); // Open loading window
         }
 
         const paymentResult = await processSubscriptionPayment({
@@ -487,9 +525,10 @@ const PublicApp: React.FC = () => {
 
         const charityId = charityApiResponse.charity_id;
 
-        // Open modal immediately for better UX
+        // Show loading message and open window immediately
         if (method === 'CARD') {
-            handleOpenPayment();
+            showToast('جاري تجهيز بوابة الدفع...', 'success');
+            handleOpenPayment(); // Open loading window
         }
 
         const paymentResult = await processCharityPayment({
@@ -789,6 +828,7 @@ const PublicApp: React.FC = () => {
                     onRequestLogin={() => { setIsProductCheckoutOpen(false); handleLoginClick(false); }}
                     currentUser={currentUser}
                     onOpenPayment={handleOpenPayment}
+                    showToast={showToast}
                 />
             )}
             {isProfileOpen && <ProfilePage isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} user={currentUser} onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })} onViewAttachment={(note) => setAttachmentToView(note)} onViewRecommendedWorkshop={(id) => { setIsProfileOpen(false); setOpenedWorkshopId(id); }} showToast={showToast} onPayForConsultation={() => { }} onViewInvoice={(details) => setInvoiceToView(details)} onViewCertificate={(details) => setCertificateToView(details)} onOpenPayment={handleOpenPayment} />}
