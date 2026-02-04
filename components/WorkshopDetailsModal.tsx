@@ -181,6 +181,8 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         </>
                     ) : (
                         <div className="mt-6 border-t border-white/20 pt-6 sm:pt-10">
+                            {/* Gift Workshop Display */}
+                            {/* Gift Workshop Display - Simple Bordered Design */}
                             <h3 className="text-sm font-bold mb-6 sm:mb-10 text-center text-white">
                                 {activeWorkshop.isRecorded ? 'اختر الباقة المناسبة للورشة المسجلة' : 'اختر الباقة المناسبة'}
                             </h3>
@@ -260,6 +262,37 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                     )
                                 })}
                             </div>
+
+                            {/* Gift Workshop Display - Moved Below Packages */}
+                            {(activeWorkshop.has_gift_workshop && activeWorkshop.gift_workshop) && (
+                                <div className="mt-8">
+                                    <div className="relative border-2 border-yellow-400 rounded-xl p-4 bg-fuchsia-900/5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[0_0_15px_rgba(250,204,21,0.1)]">
+
+                                        <div className="flex items-start gap-4 w-full sm:w-auto">
+                                            <div className="w-12 h-12 rounded-lg bg-fuchsia-500/10 border border-fuchsia-500/20 flex items-center justify-center flex-shrink-0">
+                                                <GiftIcon className="w-6 h-6 text-fuchsia-400" />
+                                            </div>
+
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-2 mb-1">
+                                                    <span className="text-xs font-bold text-fuchsia-300 bg-fuchsia-500/10 px-2 py-0.5 rounded">هدية مجانية</span>
+                                                </div>
+                                                <h3 className="font-bold text-white text-lg leading-tight">{activeWorkshop.gift_workshop.title}</h3>
+                                                <p className="text-sm text-slate-300 mt-1 flex items-center gap-1">
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+                                                    {activeWorkshop.gift_workshop.type_label}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex-shrink-0 w-full sm:w-auto">
+                                            <div className="bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white font-bold px-6 py-2 rounded-lg shadow-lg text-center transform rotate-0 sm:-rotate-2 hover:rotate-0 transition-transform duration-300">
+                                                مجاناً
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     )}
 
@@ -298,7 +331,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                     </button>
                 </footer>
             </div>
-        </div>
+        </div >
     );
 }
 

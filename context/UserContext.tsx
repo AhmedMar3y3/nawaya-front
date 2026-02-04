@@ -285,6 +285,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         packages: [],
                         reviews: [],
                         certificatesIssued: true,
+                        has_gift_workshop: w.has_gift_workshop,
+                        gift_workshop: w.gift_workshop,
                     };
                 };
 
@@ -349,6 +351,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     price: w.price || packages[0]?.discountPrice || packages[0]?.price || existing?.price || 0,
                     zoomLink: w.online_link || w.zoom_link || existing?.zoomLink || '',
                     isVisible: true,
+                    has_gift_workshop: w.has_gift_workshop,
+                    gift_workshop: w.gift_workshop,
                 } as Workshop;
 
                 return details;

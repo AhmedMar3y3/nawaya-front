@@ -194,6 +194,13 @@ export interface Workshop {
     trainerPercentage?: number;
     trainerPayments?: Payment[];
     payItForwardBalance?: number; // Balance specific to this workshop
+    has_gift_workshop?: boolean;
+    gift_workshop?: {
+        id: number;
+        title: string;
+        type: string;
+        type_label: string;
+    };
 }
 
 

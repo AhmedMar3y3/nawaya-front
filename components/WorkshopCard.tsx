@@ -56,8 +56,16 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
 
   return (
     <div
-      className="bg-white rounded-2xl border border-slate-200 flex flex-col h-full transition-all duration-500 transform hover:-translate-y-2 hover:shadow-[0_0_20px_rgba(219,39,119,0.4)] hover:border-pink-400 group overflow-hidden shadow-[0_0_10px_rgba(0,0,0,0.05)]"
+      className="bg-white rounded-2xl border border-slate-200 flex flex-col h-full transition-all duration-500 transform hover:-translate-y-2 hover:shadow-[0_0_20px_rgba(219,39,119,0.4)] hover:border-pink-400 group overflow-hidden shadow-[0_0_10px_rgba(0,0,0,0.05)] relative"
     >
+      {/* Gift Ribbon */}
+      {workshop.has_gift_workshop && (
+        <div className="absolute top-0 left-0 z-20 overflow-hidden w-32 h-32 pointer-events-none">
+          <div className="absolute top-0 left-0 transform -translate-x-[30%] translate-y-[35%] -rotate-45 bg-yellow-400 text-black text-lg items-center justify-center flex font-black py-2 w-[170px] shadow-sm border-b-2 border-yellow-500 tracking-wider">
+            هدية
+          </div>
+        </div>
+      )}
       {/* Card Header - Light Background */}
       <div className="p-4 sm:p-5 border-b border-slate-100 bg-gradient-to-b from-slate-50 to-white">
         <div className="flex justify-start mb-2">
