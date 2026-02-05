@@ -286,8 +286,9 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                         </div>
 
                                         <div className="flex-shrink-0 w-full sm:w-auto">
-                                            <div className="bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white font-bold px-6 py-2 rounded-lg shadow-lg text-center transform rotate-0 sm:-rotate-2 hover:rotate-0 transition-transform duration-300">
-                                                مجاناً
+                                            <div className="bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white font-bold px-6 py-2 rounded-lg shadow-lg text-center transform rotate-0 sm:-rotate-2 hover:rotate-0 transition-transform duration-300 animate-bounce flex items-center justify-center gap-x-2">
+                                                <GiftIcon className="w-5 h-5" />
+                                                <span>هدية</span>
                                             </div>
                                         </div>
                                     </div>
