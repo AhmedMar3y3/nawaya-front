@@ -92,11 +92,9 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
         setSelectedPackage(pkg);
     }
 
-    const dateDisplay = activeWorkshop.isRecorded
-        ? 'الورشة مسجلة ومتاحة للمشاهدة فور الاشتراك'
-        : (activeWorkshop.date_range || (activeWorkshop.endDate
-            ? `من ${formatArabicDate(activeWorkshop.startDate)} إلى ${formatArabicDate(activeWorkshop.endDate)}`
-            : formatArabicDate(activeWorkshop.startDate)));
+    const dateDisplay = activeWorkshop.date_range || (activeWorkshop.endDate
+        ? `من ${formatArabicDate(activeWorkshop.startDate)} إلى ${formatArabicDate(activeWorkshop.endDate)}`
+        : activeWorkshop.startDate ? formatArabicDate(activeWorkshop.startDate) : null);
 
     return (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-50 p-4 cursor-pointer" onClick={onClose}>
@@ -116,13 +114,15 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                 </header>
 
                 <div className="flex-grow overflow-y-auto p-3 sm:p-6">
-                    <div className="mb-6 p-4 bg-black/20 rounded-lg flex items-center gap-x-6 border border-slate-700">
-                        <CalendarIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
-                        <div>
-                            <h3 className="text-sm font-bold text-slate-400">تاريخ الورشة</h3>
-                            <p className="text-lg font-bold text-white">{dateDisplay}</p>
+                    {dateDisplay && (
+                        <div className="mb-6 p-4 bg-black/20 rounded-lg flex items-center gap-x-6 border border-slate-700">
+                            <CalendarIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
+                            <div>
+                                <h3 className="text-sm font-bold text-slate-400">تاريخ الورشة</h3>
+                                <p className="text-lg font-bold text-white">{dateDisplay}</p>
+                            </div>
                         </div>
-                    </div>
+                    )}
 
                     {activeWorkshop.subject_of_discussion && (
                         <div className="my-6 p-4 bg-black/20 rounded-lg prose prose-invert max-w-none">
@@ -215,7 +215,8 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                 </div>
                                                 <div className="flex-1">
                                                     <h4 className={`font-bold text-sm text-slate-100 text-center ${isInactive ? 'line-through' : ''}`}>
-                                                        {(() => {
+                                                        {pkg.name}
+                                                        {/*                                                         {(() => {
                                                             const name = pkg.name.toLowerCase().trim();
                                                             if (name === 'record' || name === 'recorded' || name === 'مسجلة' || name === 'مسجله') return 'نسخة مسجلة';
                                                             if (name === 'online' || name === 'اونلاين' || name === 'أونلاين') return 'حضور أونلاين';
@@ -223,6 +224,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                             if (name === 'ذهبي' || name === 'الباقة الذهبية') return 'الباقة الذهبية';
                                                             return pkg.name;
                                                         })()}
+ */}
                                                     </h4>
                                                 </div>
                                                 <div className="text-left">
@@ -313,30 +315,39 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         </div>
                     )}
 
-                    <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
-                        <h4 className="text-sm font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
-                        {((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy) ? (
+                    {((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy) && (
+                        <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
+                            <h4 className="text-sm font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
                             <div className="text-slate-300 space-y-2 workshop-policy-content" dangerouslySetInnerHTML={{ __html: ((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy) }} />
-                        ) : (
-                            activeWorkshop.isRecorded ? (
+                        </div>
+                    )}
+                    {!(activeWorkshop as any).workshop_policy && !activeWorkshop.workshop_returning_policy && (
+                        <>
+                            {activeWorkshop.isRecorded ? (
                                 drhopeData.recordedWorkshopTerms && (
-                                    <ul className="list-decimal list-inside space-y-2 text-slate-300">
-                                        {drhopeData.recordedWorkshopTerms.split('\n').map((line, index) => (
-                                            <li key={index}>{line}</li>
-                                        ))}
-                                    </ul>
+                                    <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
+                                        <h4 className="text-sm font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
+                                        <ul className="list-decimal list-inside space-y-2 text-slate-300">
+                                            {drhopeData.recordedWorkshopTerms.split('\n').map((line, index) => (
+                                                <li key={index}>{line}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
                                 )
                             ) : (
                                 drhopeData.liveWorkshopRefundPolicy && (
-                                    <ul className="list-decimal list-inside space-y-2 text-slate-300">
-                                        {drhopeData.liveWorkshopRefundPolicy.split('\n').map((line, index) => (
-                                            <li key={index}>{line}</li>
-                                        ))}
-                                    </ul>
+                                    <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
+                                        <h4 className="text-sm font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
+                                        <ul className="list-decimal list-inside space-y-2 text-slate-300">
+                                            {drhopeData.liveWorkshopRefundPolicy.split('\n').map((line, index) => (
+                                                <li key={index}>{line}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
                                 )
-                            )
-                        )}
-                    </div>
+                            )}
+                        </>
+                    )}
 
                 </div>
                 <footer className={`p-4 pb-6 sm:pb-4 border-t border-violet-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-2 gap-4'}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>

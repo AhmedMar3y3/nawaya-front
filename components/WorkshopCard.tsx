@@ -62,7 +62,8 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
       {workshop.has_gift_workshop && (
         <div className="absolute top-0 left-0 z-20 overflow-hidden w-48 h-48 pointer-events-none">
           <div className="absolute top-0 left-0 transform -translate-x-[32%] translate-y-[18%] -rotate-45 bg-gradient-to-r from-purple-800 to-pink-600 text-white items-center justify-center flex flex-col font-black py-2.5 w-[280px] shadow-2xl border-b-2 border-pink-700/40 tracking-tight px-12">
-            <span className="text-base mb-0.5 font-black uppercase">هدية</span>
+            <span className="text-base mb-0.5 font-black uppercase">               هديتك ورشه  :
+</span>
             <span className="text-[15px] font-bold opacity-95 text-center leading-tight line-clamp-1">
               {workshop.gift_workshop?.title}
             </span>
@@ -84,17 +85,17 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
             <span className="font-semibold">{workshop.teacher || workshop.instructor}</span>
           </div>
 
-          {workshop.has_gift_workshop && (
-            <div className="mt-4 px-4 py-3 bg-pink-50 border-2 border-pink-200 rounded-2xl text-center shadow-inner animate-pulse">
-              <p className="text-xs sm:text-sm font-black text-pink-700 leading-relaxed">
-                اشترك في الورشة واحصل على ورشة هدية:
+          {/* {workshop.has_gift_workshop && (
+            <div className="mt-4 px-4 py-3 bg-gradient-to-r from-purple-800 to-pink-600 text-white rounded-2xl text-center shadow-inner ">
+              <p className="text-xs sm:text-sm font-black leading-relaxed">
+               هديتك ورشه اضافيه :
                 <br />
-                <span className="text-sm sm:text-base text-purple-800 underline decoration-purple-400 decoration-2 underline-offset-4 font-bold">
+                <span className="text-sm sm:text-base decoration-purple-400 decoration-2 underline-offset-4 font-bold">
                   {workshop.gift_workshop?.title}
                 </span>
               </p>
             </div>
-          )}
+          )} */}
         </div>
       </div>
 
