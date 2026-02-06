@@ -170,14 +170,16 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                     </>
                                 )}
                             </div>
-                            <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
-                                <h4 className="font-bold text-fuchsia-400 mb-3">شروط عامة :</h4>
-                                <ul className="list-decimal list-inside space-y-2 text-slate-300">
-                                    {(drhopeData.recordedWorkshopTerms || "الاشتراك يمنحك حق الوصول للمحتوى المسجل.\nيمنع إعادة بيع أو توزيع المحتوى.\nخدمة المشاهدة متاحة عبر المتصفح.").split('\n').map((line, index) => (
-                                        <li key={index}>{line}</li>
-                                    ))}
-                                </ul>
-                            </div>
+                            {drhopeData.recordedWorkshopTerms && (
+                                <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
+                                    <h4 className="font-bold text-fuchsia-400 mb-3">شروط عامة :</h4>
+                                    <ul className="list-decimal list-inside space-y-2 text-slate-300">
+                                        {drhopeData.recordedWorkshopTerms.split('\n').map((line, index) => (
+                                            <li key={index}>{line}</li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
                         </>
                     ) : (
                         <div className="mt-6 border-t border-white/20 pt-6 sm:pt-10">
@@ -278,10 +280,24 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                     <span className="text-xs font-bold text-fuchsia-300 bg-fuchsia-500/10 px-2 py-0.5 rounded">هدية مجانية</span>
                                                 </div>
                                                 <h3 className="font-bold text-white text-lg leading-tight">{activeWorkshop.gift_workshop.title}</h3>
-                                                <p className="text-sm text-slate-300 mt-1 flex items-center gap-1">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-                                                    {activeWorkshop.gift_workshop.type_label}
-                                                </p>
+                                                <div className="flex flex-wrap gap-x-4 gap-y-2 mt-2">
+                                                    {(activeWorkshop.gift_workshop as any).teacher && (
+                                                        <p className="text-xs sm:text-sm text-slate-300 flex items-center gap-1.5 bg-black/30 px-2.5 py-1 rounded-md border border-white/5">
+                                                            <AcademicCapIcon className="w-3.5 h-3.5 text-fuchsia-400" />
+                                                            {(activeWorkshop.gift_workshop as any).teacher}
+                                                        </p>
+                                                    )}
+                                                    <p className="text-xs sm:text-sm text-slate-300 flex items-center gap-1.5 bg-black/30 px-2.5 py-1 rounded-md border border-white/5">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-fuchsia-500"></span>
+                                                        {activeWorkshop.gift_workshop.type_label}
+                                                    </p>
+                                                    {(activeWorkshop.gift_workshop as any).date_range && (
+                                                        <p className="text-xs sm:text-sm text-slate-300 flex items-center gap-1.5 bg-black/30 px-2.5 py-1 rounded-md border border-white/5">
+                                                            <CalendarIcon className="w-3.5 h-3.5 text-fuchsia-400" />
+                                                            {(activeWorkshop.gift_workshop as any).date_range}
+                                                        </p>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
 
@@ -302,14 +318,23 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         {((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy) ? (
                             <div className="text-slate-300 space-y-2 workshop-policy-content" dangerouslySetInnerHTML={{ __html: ((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy) }} />
                         ) : (
-                            <ul className="list-decimal list-inside space-y-2 text-slate-300">
-                                {(activeWorkshop.isRecorded
-                                    ? (drhopeData.recordedWorkshopTerms || "الاشتراك يمنحك حق الوصول للمحتوى المسجل.\nيمنع إعادة بيع أو توزيع المحتوى.\nخدمة المشاهدة متاحة عبر المتصفح.")
-                                    : drhopeData.liveWorkshopRefundPolicy || "لا توجد شروط إضافية محددة."
-                                ).split('\n').map((line, index) => (
-                                    <li key={index}>{line}</li>
-                                ))}
-                            </ul>
+                            activeWorkshop.isRecorded ? (
+                                drhopeData.recordedWorkshopTerms && (
+                                    <ul className="list-decimal list-inside space-y-2 text-slate-300">
+                                        {drhopeData.recordedWorkshopTerms.split('\n').map((line, index) => (
+                                            <li key={index}>{line}</li>
+                                        ))}
+                                    </ul>
+                                )
+                            ) : (
+                                drhopeData.liveWorkshopRefundPolicy && (
+                                    <ul className="list-decimal list-inside space-y-2 text-slate-300">
+                                        {drhopeData.liveWorkshopRefundPolicy.split('\n').map((line, index) => (
+                                            <li key={index}>{line}</li>
+                                        ))}
+                                    </ul>
+                                )
+                            )
                         )}
                     </div>
 
