@@ -61,8 +61,16 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
         }
       }
 
-      // Force download by setting octet-stream
-      const downloadBlob = new Blob([response.data], { type: 'application/octet-stream' });
+      // Detect MIME type and ensure correct extension
+      const contentType = response.data.type || response.headers['content-type'];
+      const isActuallyPdf = contentType === 'application/pdf' || downloadFileName.toLowerCase().endsWith('.pdf');
+
+      if (isActuallyPdf && !downloadFileName.toLowerCase().endsWith('.pdf')) {
+        downloadFileName += '.pdf';
+      }
+
+      // Use the actual MIME type from response instead of forcing octet-stream
+      const downloadBlob = new Blob([response.data], { type: contentType || 'application/octet-stream' });
       const url = window.URL.createObjectURL(downloadBlob);
       const link = document.createElement('a');
       link.style.display = 'none';
@@ -120,18 +128,26 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
           });
 
           // Check for PDF type explicitly
-          if (response.data.type === 'application/pdf') {
+          const isPdfBlob = response.data.type === 'application/pdf';
+          if (isPdfBlob) {
             setIsExplicitPdf(true);
           }
 
           // Check for filename in response
           const contentDisposition = response.headers['content-disposition'];
+          let finalName = displayName;
           if (contentDisposition) {
             const fileNameMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
             if (fileNameMatch && fileNameMatch[1]) {
-              setDisplayName(fileNameMatch[1]);
+              finalName = fileNameMatch[1];
             }
           }
+
+          // Ensure .pdf extension if it's a PDF
+          if ((isPdfBlob || finalName.toLowerCase().endsWith('.pdf')) && !finalName.toLowerCase().endsWith('.pdf')) {
+            finalName += '.pdf';
+          }
+          setDisplayName(finalName);
 
           const url = window.URL.createObjectURL(response.data);
           setBlobUrl(url);
