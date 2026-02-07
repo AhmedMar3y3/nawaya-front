@@ -164,9 +164,9 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
           </div>
         ) : expiredSub ? (
           <div className="flex flex-col gap-y-3">
-            <div className="bg-fuchsia-500/10 border-2 border-fuchsia-400 rounded-lg p-3 shadow-lg shadow-fuchsia-500/20">
-              <p className="text-[11px] sm:text-xs text-white font-bold text-center">
-نذكرك إن اشتراكك بالورشة انتهى. نبيك دايم معنا.. جددي اشتراكك               </p>
+            <div className="bg-fuchsia-500/10 border-2 border-[#be123c] rounded-lg p-3 shadow-lg shadow-fuchsia-500/20">
+              <p className="text-[11px] sm:text-xs text-[#be123c] font-bold text-center">
+اشتراكك بالورشة انتهى... جددي اشتراكك          </p>
             </div>
             <div className="flex justify-between items-center">
               {workshop.has_multiple_packages ? (

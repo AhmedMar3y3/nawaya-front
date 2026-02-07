@@ -799,8 +799,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                 {sub.isExpired && (
                                                                     <div className="mb-6 p-4 bg-fuchsia-500/10 border-2 border-fuchsia-400 rounded-xl text-center animate-scale-pulse shadow-lg shadow-fuchsia-500/20">
                                                                         <p className="text-sm sm:text-base text-white font-bold text-center">
-                                                                            نذكرك إن اشتراكك بالورشة انتهى. نبيك دايم معنا.. جددي اشتراكك               
-                                                                    </p>
+اشتراكك بالورشة انتهى... جددي اشتراكك                                                                    </p>
                                                                     </div>
                                                                 )}
                                                             <div className="space-y-4">

@@ -361,8 +361,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                     {expiredSub && (
                         <div className="mx-4 p-3 bg-fuchsia-500/10 border-2 border-fuchsia-400 rounded-xl text-center shadow-lg shadow-fuchsia-500/20">
                             <p className="text-xs sm:text-sm text-white font-bold">
-                                نذكرك إن اشتراكك بالورشة انتهى. نبيك دايم معنا.. جددي اشتراكك
-                            </p>
+اشتراكك بالورشة انتهى... جددي اشتراكك                            </p>
                         </div>
                     )}
                     <footer className={`p-4 pb-6 sm:pb-4 border-t border-violet-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-2 gap-4'}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
