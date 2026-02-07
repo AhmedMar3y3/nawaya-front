@@ -799,325 +799,337 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                 {sub.isExpired && (
                                                                     <div className="mb-6 p-4 bg-fuchsia-500/10 border-2 border-fuchsia-400 rounded-xl text-center animate-scale-pulse shadow-lg shadow-fuchsia-500/20">
                                                                         <p className="text-sm sm:text-base text-white font-bold text-center">
-اشتراكك بالورشة انتهى... جددي اشتراكك                                                                    </p>
+                                                                            اشتراكك بالورشة انتهى... جددي اشتراكك                                                                    </p>
                                                                     </div>
                                                                 )}
-                                                            <div className="space-y-4">
-                                                                {showLiveStreamButton && !sub.isExpired && (
-                                                                    <div>
-                                                                        <button
-                                                                            onClick={(e) => handleLiveStreamClick(workshop, e)}
-                                                                            className="w-full flex items-center gap-x-4 p-4 text-right rounded-lg bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-800 hover:to-slate-800 border border-fuchsia-500/30 hover:border-fuchsia-500 transition-all duration-300 transform hover:scale-[1.01] group shadow-lg"
-                                                                        >
-                                                                            <div className="w-12 h-12 flex items-center justify-center rounded-full bg-red-500/20 text-red-400 flex-shrink-0 group-hover:bg-red-500/30 transition-colors animate-pulse">
-                                                                                <VideoIcon className="w-6 h-6" />
-                                                                            </div>
-                                                                            <div className="flex-grow">
-                                                                                <span className="font-bold text-white text-base group-hover:text-fuchsia-300 transition-colors">
-                                                                                    الدخول إلى البث المباشر عبر ZOOM
-                                                                                </span>
-                                                                                <p className="text-xs text-slate-400 mt-1">اضغط هنا للانضمام للقاعة</p>
-                                                                            </div>
-                                                                        </button>
-                                                                    </div>
-                                                                )}
-                                                                {workshop.recordings?.map((rec, index) => {
-                                                                    const access = checkRecordingAccess(rec, sub);
-                                                                    const disabled = access.status !== 'AVAILABLE';
-
-                                                                    let dateString = '';
-                                                                    if (rec.availability) {
-                                                                        dateString = rec.availability;
-                                                                    } else if (access.status === 'NOT_YET_AVAILABLE' && access.startDate) {
-                                                                        dateString = `سيكون متاحاً في: ${formatArabicDate(access.startDate)}`;
-                                                                    } else if (access.status === 'EXPIRED' && access.endDate) {
-                                                                        dateString = `انتهت صلاحية المشاهدة في: ${formatArabicDate(access.endDate)}`;
-                                                                    } else if (access.status === 'AVAILABLE') {
-                                                                        if (access.startDate && access.endDate) {
-                                                                            dateString = `متاح من ${formatArabicDate(access.startDate)} إلى ${formatArabicDate(access.endDate)}`;
-                                                                        } else if (access.endDate) {
-                                                                            dateString = `متاح حتى: ${formatArabicDate(access.endDate)}`;
-                                                                        } else {
-                                                                            dateString = "متاح للمشاهدة";
-                                                                        }
-                                                                    }
-
-                                                                    return (
-                                                                        <div key={index} className="w-full">
+                                                                <div className="space-y-4">
+                                                                    {showLiveStreamButton && !sub.isExpired && (
+                                                                        <div>
                                                                             <button
-                                                                                onClick={() => setPendingRecording({ workshop, recording: rec, index })}
-                                                                                disabled={disabled}
-                                                                                className="w-full flex items-center gap-x-4 p-4 text-right rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-transparent hover:border-purple-500/50 transition-all duration-300 transform hover:scale-[1.02] disabled:opacity-60 disabled:cursor-not-allowed group shadow-lg"
+                                                                                onClick={(e) => handleLiveStreamClick(workshop, e)}
+                                                                                className="w-full flex items-center gap-x-4 p-4 text-right rounded-lg bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-800 hover:to-slate-800 border border-fuchsia-500/30 hover:border-fuchsia-500 transition-all duration-300 transform hover:scale-[1.01] group shadow-lg"
                                                                             >
-                                                                                <div className="w-12 h-12 flex items-center justify-center rounded-full bg-purple-500/10 text-purple-400 flex-shrink-0 group-hover:bg-purple-500/20 transition-colors">
+                                                                                <div className="w-12 h-12 flex items-center justify-center rounded-full bg-red-500/20 text-red-400 flex-shrink-0 group-hover:bg-red-500/30 transition-colors animate-pulse">
                                                                                     <VideoIcon className="w-6 h-6" />
                                                                                 </div>
-                                                                                <div className="flex-grow flex flex-col items-start text-right">
-                                                                                    <span className="font-bold text-white text-base group-hover:text-purple-300 transition-colors">
-                                                                                        مشاهدة: {rec.name}
+                                                                                <div className="flex-grow">
+                                                                                    <span className="font-bold text-white text-base group-hover:text-fuchsia-300 transition-colors">
+                                                                                        الدخول إلى البث المباشر عبر ZOOM
                                                                                     </span>
-                                                                                    {dateString && (
-                                                                                        <div className="mt-1.5 text-[11px] text-yellow-400/90 flex items-center gap-x-1.5 opacity-90 group-hover:opacity-100 transition-opacity">
-                                                                                            <CalendarIcon className="w-3.5 h-3.5 flex-shrink-0" />
-                                                                                            <span className="font-medium">{dateString}</span>
-                                                                                        </div>
-                                                                                    )}
+                                                                                    <p className="text-xs text-slate-400 mt-1">اضغط هنا للانضمام للقاعة</p>
                                                                                 </div>
                                                                             </button>
                                                                         </div>
-                                                                    );
-                                                                })}
-                                                                {workshop.notes?.map((note, index) => (
-                                                                    <div
-                                                                        key={index}
-                                                                        className="w-full flex items-center gap-x-2 rounded-lg bg-slate-800/70 border border-transparent hover:border-green-500/30 transition-all duration-300 group shadow-lg overflow-hidden"
-                                                                    >
-                                                                        {/* Main Preview Action */}
-                                                                        <button
-                                                                            onClick={() => onViewAttachment(note)}
-                                                                            className="flex-grow flex items-center gap-x-4 p-4 text-right hover:bg-slate-800 transition-colors"
-                                                                        >
-                                                                            <div className="w-10 h-10 flex items-center justify-center rounded-full bg-green-500/10 text-green-400 flex-shrink-0 group-hover:bg-green-500/20 transition-colors">
-                                                                                <DocumentTextIcon className="w-5 h-5" />
-                                                                            </div>
-                                                                            <div className="flex-grow flex flex-col items-start">
-                                                                                <span className="font-bold text-white text-base group-hover:text-green-300 transition-colors">
-                                                                                    {note.name}
-                                                                                </span>
-                                                                                <span className="text-[10px] text-slate-400 mt-0.5">اضغط للمعاينة</span>
-                                                                            </div>
-                                                                        </button>
+                                                                    )}
+                                                                    {workshop.recordings?.map((rec, index) => {
+                                                                        const access = checkRecordingAccess(rec, sub);
+                                                                        const disabled = access.status !== 'AVAILABLE';
 
-                                                                    </div>
-                                                                ))}
-                                                                {workshop.mediaFiles && workshop.mediaFiles.length > 0 && workshop.mediaFiles.map((media, index) => (
-                                                                    <div key={index} className="p-4 rounded-lg bg-slate-800/70 border border-transparent hover:border-teal-500/50 transition-colors duration-300">
-                                                                        <div className="w-full flex items-center gap-x-4 text-right">
-                                                                            <div className="w-12 h-12 flex items-center justify-center rounded-full bg-teal-500/10 text-teal-400 flex-shrink-0">
-                                                                                {media.type === 'audio' ? <MusicalNoteIcon className="w-6 h-6" /> : <VideoIcon className="w-6 h-6" />}
+                                                                        let dateString = '';
+                                                                        if (rec.availability) {
+                                                                            dateString = rec.availability;
+                                                                        } else if (access.status === 'NOT_YET_AVAILABLE' && access.startDate) {
+                                                                            dateString = `سيكون متاحاً في: ${formatArabicDate(access.startDate)}`;
+                                                                        } else if (access.status === 'EXPIRED' && access.endDate) {
+                                                                            dateString = `انتهت صلاحية المشاهدة في: ${formatArabicDate(access.endDate)}`;
+                                                                        } else if (access.status === 'AVAILABLE') {
+                                                                            if (access.startDate && access.endDate) {
+                                                                                dateString = `متاح من ${formatArabicDate(access.startDate)} إلى ${formatArabicDate(access.endDate)}`;
+                                                                            } else if (access.endDate) {
+                                                                                dateString = `متاح حتى: ${formatArabicDate(access.endDate)}`;
+                                                                            } else {
+                                                                                dateString = "متاح للمشاهدة";
+                                                                            }
+                                                                        }
+
+                                                                        return (
+                                                                            <div key={index} className="w-full">
+                                                                                <button
+                                                                                    onClick={(e) => {
+                                                                                        e.stopPropagation();
+                                                                                        setPendingRecording({ workshop, recording: rec, index });
+                                                                                    }}
+                                                                                    disabled={disabled}
+                                                                                    className="w-full flex items-center gap-x-4 p-4 text-right rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-transparent hover:border-purple-500/50 transition-all duration-300 transform hover:scale-[1.02] disabled:opacity-60 disabled:cursor-not-allowed group shadow-lg"
+                                                                                >
+                                                                                    <div className="w-12 h-12 flex items-center justify-center rounded-full bg-purple-500/10 text-purple-400 flex-shrink-0 group-hover:bg-purple-500/20 transition-colors">
+                                                                                        <VideoIcon className="w-6 h-6" />
+                                                                                    </div>
+                                                                                    <div className="flex-grow flex flex-col items-start text-right">
+                                                                                        <span className="font-bold text-white text-base group-hover:text-purple-300 transition-colors">
+                                                                                            مشاهدة: {rec.name}
+                                                                                        </span>
+                                                                                        {dateString && (
+                                                                                            <div className="mt-1.5 text-[11px] text-yellow-400/90 flex items-center gap-x-1.5 opacity-90 group-hover:opacity-100 transition-opacity">
+                                                                                                <CalendarIcon className="w-3.5 h-3.5 flex-shrink-0" />
+                                                                                                <span className="font-medium">{dateString}</span>
+                                                                                            </div>
+                                                                                        )}
+                                                                                    </div>
+                                                                                </button>
                                                                             </div>
-                                                                            <div className="flex-grow"><span className="font-bold text-white text-base">{media.name}</span></div>
+                                                                        );
+                                                                    })}
+                                                                    {workshop.notes?.map((note, index) => (
+                                                                        <div
+                                                                            key={index}
+                                                                            className="w-full flex items-center gap-x-2 rounded-lg bg-slate-800/70 border border-transparent hover:border-green-500/30 transition-all duration-300 group shadow-lg overflow-hidden"
+                                                                        >
+                                                                            {/* Main Preview Action */}
+                                                                            <button
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    onViewAttachment(note);
+                                                                                }}
+                                                                                className="flex-grow flex items-center gap-x-4 p-4 text-right hover:bg-slate-800 transition-colors"
+                                                                            >
+                                                                                <div className="w-10 h-10 flex items-center justify-center rounded-full bg-green-500/10 text-green-400 flex-shrink-0 group-hover:bg-green-500/20 transition-colors">
+                                                                                    <DocumentTextIcon className="w-5 h-5" />
+                                                                                </div>
+                                                                                <div className="flex-grow flex flex-col items-start">
+                                                                                    <span className="font-bold text-white text-base group-hover:text-green-300 transition-colors">
+                                                                                        {note.name}
+                                                                                    </span>
+                                                                                    <span className="text-[10px] text-slate-400 mt-0.5">اضغط للمعاينة</span>
+                                                                                </div>
+                                                                            </button>
+
                                                                         </div>
-                                                                        <div className="mt-3 px-1">
-                                                                            {(media.type === 'audio' || media.value?.toLowerCase().endsWith('.mp3') || media.value?.toLowerCase().endsWith('.m4a') || media.value?.toLowerCase().endsWith('.wav')) ? (
-                                                                                <AudioPlayer key={index} src={media.value} className="w-full" />
-                                                                            ) : (
-                                                                                <video controls controlsList="nodownload" onContextMenu={(e: React.MouseEvent) => e.preventDefault()} src={media.value} className="w-full rounded-md">متصفحك لا يدعم تشغيل الفيديو.</video>
+                                                                    ))}
+                                                                    {workshop.mediaFiles && workshop.mediaFiles.length > 0 && workshop.mediaFiles.map((media, index) => (
+                                                                        <div key={index} className="p-4 rounded-lg bg-slate-800/70 border border-transparent hover:border-teal-500/50 transition-colors duration-300">
+                                                                            <div className="w-full flex items-center gap-x-4 text-right">
+                                                                                <div className="w-12 h-12 flex items-center justify-center rounded-full bg-teal-500/10 text-teal-400 flex-shrink-0">
+                                                                                    {media.type === 'audio' ? <MusicalNoteIcon className="w-6 h-6" /> : <VideoIcon className="w-6 h-6" />}
+                                                                                </div>
+                                                                                <div className="flex-grow"><span className="font-bold text-white text-base">{media.name}</span></div>
+                                                                            </div>
+                                                                            <div className="mt-3 px-1">
+                                                                                {(media.type === 'audio' || media.value?.toLowerCase().endsWith('.mp3') || media.value?.toLowerCase().endsWith('.m4a') || media.value?.toLowerCase().endsWith('.wav')) ? (
+                                                                                    <AudioPlayer key={index} src={media.value} className="w-full" />
+                                                                                ) : (
+                                                                                    <video controls controlsList="nodownload" onContextMenu={(e: React.MouseEvent) => e.preventDefault()} src={media.value} className="w-full rounded-md">متصفحك لا يدعم تشغيل الفيديو.</video>
+                                                                                )}
+                                                                            </div>
+                                                                            {media.notes && (
+                                                                                <p className="mt-2 text-sm text-slate-400 whitespace-pre-wrap px-1">{media.notes}</p>
                                                                             )}
                                                                         </div>
-                                                                        {media.notes && (
-                                                                            <p className="mt-2 text-sm text-slate-400 whitespace-pre-wrap px-1">{media.notes}</p>
-                                                                        )}
-                                                                    </div>
-                                                                ))}
-                                                                {workshop.certificatesIssued && (
-                                                                    <button onClick={() => handleDownloadCertificate(workshop, sub)} className="w-full flex items-center gap-x-4 p-4 text-right rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-transparent hover:border-yellow-500/50 transition-all duration-300 transform hover:scale-[1.02] group">
-                                                                        <div className="w-12 h-12 flex items-center justify-center rounded-full bg-yellow-500/10 text-yellow-400 flex-shrink-0 group-hover:bg-yellow-500/20 transition-colors"><AcademicCapIcon className="w-6 h-6" /></div>
-                                                                        <div className="flex-grow"><span className="font-bold text-white text-base group-hover:text-yellow-300 transition-colors">الحصول على شهادة إتمام الورشة</span></div>
+                                                                    ))}
+                                                                    {workshop.certificatesIssued && (
+                                                                        <button
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                handleDownloadCertificate(workshop, sub);
+                                                                            }}
+                                                                            className="w-full flex items-center gap-x-4 p-4 text-right rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-transparent hover:border-yellow-500/50 transition-all duration-300 transform hover:scale-[1.02] group"
+                                                                        >
+                                                                            <div className="w-12 h-12 flex items-center justify-center rounded-full bg-yellow-500/10 text-yellow-400 flex-shrink-0 group-hover:bg-yellow-500/20 transition-colors"><AcademicCapIcon className="w-6 h-6" /></div>
+                                                                            <div className="flex-grow"><span className="font-bold text-white text-base group-hover:text-yellow-300 transition-colors">الحصول على شهادة إتمام الورشة</span></div>
+                                                                        </button>
+                                                                    )}
+                                                                    <button onClick={() => onViewInvoice({ user, subscription: sub })} className="hidden w-full items-center gap-x-4 p-4 text-right rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-transparent hover:border-teal-500/50 transition-all duration-300 transform hover:scale-[1.02] group">
+                                                                        <div className="w-12 h-12 flex items-center justify-center rounded-full bg-teal-500/10 text-teal-400 flex-shrink-0 group-hover:bg-teal-500/20 transition-colors"><ReceiptTaxIcon className="w-6 h-6" /></div>
+                                                                        <div className="flex-grow"><span className="font-bold text-white text-base group-hover:text-teal-300 transition-colors">عرض الفاتورة الضريبية</span></div>
                                                                     </button>
-                                                                )}
-                                                                <button onClick={() => onViewInvoice({ user, subscription: sub })} className="hidden w-full items-center gap-x-4 p-4 text-right rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-transparent hover:border-teal-500/50 transition-all duration-300 transform hover:scale-[1.02] group">
-                                                                    <div className="w-12 h-12 flex items-center justify-center rounded-full bg-teal-500/10 text-teal-400 flex-shrink-0 group-hover:bg-teal-500/20 transition-colors"><ReceiptTaxIcon className="w-6 h-6" /></div>
-                                                                    <div className="flex-grow"><span className="font-bold text-white text-base group-hover:text-teal-300 transition-colors">عرض الفاتورة الضريبية</span></div>
-                                                                </button>
+                                                                </div>
                                                             </div>
-                                                        </div>
 
-                                                        {canAddReview && <AddReviewForm workshopId={workshop.id} subscriptionId={sub.id} onReviewAdded={handleReviewAdded} />}
+                                                            {canAddReview && <AddReviewForm workshopId={workshop.id} subscriptionId={sub.id} onReviewAdded={handleReviewAdded} />}
+                                                        </div>
                                                     </div>
                                                 </div>
-                                                </div>
-                                    );
+                                            );
                                         })}
-                                </div>
+                                    </div>
                                 </section>
                             )}
 
-                    {userConsultations.length > 0 && (
-                        <section>
-                            <h3 className="text-base font-bold text-fuchsia-300 mb-4">طلبات الاستشارة ({userConsultations.length})</h3>
-                            <div className="space-y-3">
-                                {userConsultations.map(req => {
-                                    const statusClasses: Record<string, string> = {
-                                        'جديد': 'bg-yellow-500/20 text-yellow-300',
-                                        'بانتظار الدفع': 'bg-sky-500/20 text-sky-300',
-                                        'بإنتظار الدفع': 'bg-sky-500/20 text-sky-300',
-                                        'بانتظار التأكيد': 'bg-amber-500/20 text-amber-300',
-                                        'بإنتظار التأكيد': 'bg-amber-500/20 text-amber-300',
-                                        'مدفوع': 'bg-teal-500/20 text-teal-300',
-                                        'مكتمل': 'bg-green-500/20 text-green-300',
-                                        // Legacy mapping
-                                        'NEW': 'bg-yellow-500/20 text-yellow-300',
-                                        'APPROVED': 'bg-sky-500/20 text-sky-300',
-                                        'PENDING_PAYMENT': 'bg-amber-500/20 text-amber-300',
-                                        'PAID': 'bg-teal-500/20 text-teal-300',
-                                        'COMPLETED': 'bg-green-500/20 text-green-300',
-                                    };
-                                    const statusNames: Record<string, string> = {
-                                        'جديد': 'جديد',
-                                        'بانتظار الدفع': 'بانتظار الدفع',
-                                        'بإنتظار الدفع': 'بانتظار الدفع',
-                                        'بانتظار التأكيد': 'بانتظار التأكيد',
-                                        'بإنتظار التأكيد': 'بانتظار التأكيد',
-                                        'مدفوع': 'مدفوع',
-                                        'مكتمل': 'مكتمل',
-                                        // Legacy mapping
-                                        'NEW': 'جديد',
-                                        'APPROVED': 'بانتظار الدفع',
-                                        'PENDING_PAYMENT': 'بانتظار التأكيد',
-                                        'PAID': 'مدفوع',
-                                        'COMPLETED': 'مكتمل',
-                                    };
-                                    return (
-                                        <div key={req.id} className="bg-black/20 p-4 rounded-lg border border-slate-700/50">
-                                            <div className="flex justify-between items-start">
-                                                <div>
-                                                    <p className="font-bold text-white truncate max-w-sm">موضوع: {req.message || req.subject}</p>
-                                                    <p className="text-xs text-slate-400">تاريخ الطلب: {formatArabicDate(req.requestedAt)}</p>
-                                                </div>
-                                                <span className={`px-2 py-1 text-xs font-bold rounded-full ${statusClasses[req.status] || 'bg-slate-500/20 text-slate-300'}`}>{statusNames[req.status] || req.status}</span>
-                                            </div>
-                                            {
-                                                (req.status === 'APPROVED' || req.status === 'PAID' || req.status === 'بانتظار الدفع' || req.status === 'بإنتظار الدفع' || req.status === 'مدفوع') && req.consultationDate && req.consultationTime && (
-                                                    <div className="mt-3 pt-3 border-t border-slate-700 text-sm">
-                                                        <p className="font-bold">موعدك المحدد:</p>
-                                                        <div className="flex items-center justify-start gap-2 text-slate-300">
-                                                            <span className="font-semibold">{formatArabicDate(req.consultationDate)} - الساعة {formatArabicTime(req.consultationTime)}</span>
-                                                            <div className="flex items-center gap-2 bg-white/10 px-2.5 py-1.5 rounded-lg border border-white/20">
-                                                                <span className="text-sm">🇦🇪</span>
-                                                                <span className="text-xs font-black text-slate-300">UAE</span>
-                                                            </div>
+                            {userConsultations.length > 0 && (
+                                <section>
+                                    <h3 className="text-base font-bold text-fuchsia-300 mb-4">طلبات الاستشارة ({userConsultations.length})</h3>
+                                    <div className="space-y-3">
+                                        {userConsultations.map(req => {
+                                            const statusClasses: Record<string, string> = {
+                                                'جديد': 'bg-yellow-500/20 text-yellow-300',
+                                                'بانتظار الدفع': 'bg-sky-500/20 text-sky-300',
+                                                'بإنتظار الدفع': 'bg-sky-500/20 text-sky-300',
+                                                'بانتظار التأكيد': 'bg-amber-500/20 text-amber-300',
+                                                'بإنتظار التأكيد': 'bg-amber-500/20 text-amber-300',
+                                                'مدفوع': 'bg-teal-500/20 text-teal-300',
+                                                'مكتمل': 'bg-green-500/20 text-green-300',
+                                                // Legacy mapping
+                                                'NEW': 'bg-yellow-500/20 text-yellow-300',
+                                                'APPROVED': 'bg-sky-500/20 text-sky-300',
+                                                'PENDING_PAYMENT': 'bg-amber-500/20 text-amber-300',
+                                                'PAID': 'bg-teal-500/20 text-teal-300',
+                                                'COMPLETED': 'bg-green-500/20 text-green-300',
+                                            };
+                                            const statusNames: Record<string, string> = {
+                                                'جديد': 'جديد',
+                                                'بانتظار الدفع': 'بانتظار الدفع',
+                                                'بإنتظار الدفع': 'بانتظار الدفع',
+                                                'بانتظار التأكيد': 'بانتظار التأكيد',
+                                                'بإنتظار التأكيد': 'بانتظار التأكيد',
+                                                'مدفوع': 'مدفوع',
+                                                'مكتمل': 'مكتمل',
+                                                // Legacy mapping
+                                                'NEW': 'جديد',
+                                                'APPROVED': 'بانتظار الدفع',
+                                                'PENDING_PAYMENT': 'بانتظار التأكيد',
+                                                'PAID': 'مدفوع',
+                                                'COMPLETED': 'مكتمل',
+                                            };
+                                            return (
+                                                <div key={req.id} className="bg-black/20 p-4 rounded-lg border border-slate-700/50">
+                                                    <div className="flex justify-between items-start">
+                                                        <div>
+                                                            <p className="font-bold text-white truncate max-w-sm">موضوع: {req.message || req.subject}</p>
+                                                            <p className="text-xs text-slate-400">تاريخ الطلب: {formatArabicDate(req.requestedAt)}</p>
                                                         </div>
+                                                        <span className={`px-2 py-1 text-xs font-bold rounded-full ${statusClasses[req.status] || 'bg-slate-500/20 text-slate-300'}`}>{statusNames[req.status] || req.status}</span>
                                                     </div>
-                                                )
-                                            }
-                                            {
-                                                (req.status === 'APPROVED' || req.status === 'بانتظار الدفع' || req.status === 'بإنتظار الدفع') && (
-                                                    <div className="mt-4 text-center">
-                                                        <button
-                                                            onClick={() => handleConsultationPayment(req)}
-                                                            disabled={isPaying === req.id}
-                                                            className="bg-theme-gradient-btn text-white font-bold py-2 px-6 rounded-lg text-sm disabled:opacity-50 flex items-center justify-center gap-2 mx-auto"
-                                                        >
-                                                            {isPaying === req.id ? 'جاري التحويل...' : `إتمام الدفع (رسوم ${req.fee} درهم)`}
-                                                        </button>
-                                                    </div>
-                                                )
-                                            }
+                                                    {
+                                                        (req.status === 'APPROVED' || req.status === 'PAID' || req.status === 'بانتظار الدفع' || req.status === 'بإنتظار الدفع' || req.status === 'مدفوع') && req.consultationDate && req.consultationTime && (
+                                                            <div className="mt-3 pt-3 border-t border-slate-700 text-sm">
+                                                                <p className="font-bold">موعدك المحدد:</p>
+                                                                <div className="flex items-center justify-start gap-2 text-slate-300">
+                                                                    <span className="font-semibold">{formatArabicDate(req.consultationDate)} - الساعة {formatArabicTime(req.consultationTime)}</span>
+                                                                    <div className="flex items-center gap-2 bg-white/10 px-2.5 py-1.5 rounded-lg border border-white/20">
+                                                                        <span className="text-sm">🇦🇪</span>
+                                                                        <span className="text-xs font-black text-slate-300">UAE</span>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        )
+                                                    }
+                                                    {
+                                                        (req.status === 'APPROVED' || req.status === 'بانتظار الدفع' || req.status === 'بإنتظار الدفع') && (
+                                                            <div className="mt-4 text-center">
+                                                                <button
+                                                                    onClick={() => handleConsultationPayment(req)}
+                                                                    disabled={isPaying === req.id}
+                                                                    className="bg-theme-gradient-btn text-white font-bold py-2 px-6 rounded-lg text-sm disabled:opacity-50 flex items-center justify-center gap-2 mx-auto"
+                                                                >
+                                                                    {isPaying === req.id ? 'جاري التحويل...' : `إتمام الدفع (رسوم ${req.fee} درهم)`}
+                                                                </button>
+                                                            </div>
+                                                        )
+                                                    }
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </section>
+                            )}
+
+                        </>
+                    ) : (
+                        <section>
+                            {isLoadingRecs ? (
+                                <div className="flex flex-col items-center justify-center p-12 space-y-4">
+                                    <div className="w-12 h-12 border-4 border-fuchsia-500/30 border-t-fuchsia-500 rounded-full animate-spin"></div>
+                                    <p className="text-slate-400 font-bold">جاري البحث عن أفضل الورشات لك...</p>
+                                </div>
+                            ) : recommendations.length > 0 ? (
+                                <div className="space-y-4">
+                                    <div className="flex justify-between items-center mb-2">
+                                        <h3 className="text-lg font-bold text-white">اقترحات ذكية مخصصة</h3>
+                                        <button
+                                            onClick={fetchSuggestions}
+                                            disabled={isLoadingRecs}
+                                            className="text-xs bg-white/5 hover:bg-white/10 px-3 py-1 rounded-full border border-white/10 transition-colors text-slate-300"
+                                        >
+                                            تحديث الاقتراحات
+                                        </button>
+                                    </div>
+                                    {recommendations.map((rec, index) => (
+                                        <div key={index} className="bg-black/20 p-4 rounded-lg border border-slate-700/50 hover:border-fuchsia-500/50 transition-all group">
+                                            <div className="flex justify-between items-start">
+                                                <h4 className="font-bold text-white group-hover:text-fuchsia-400 transition-colors">{rec.workshop.title}</h4>
+                                                <span className="text-[10px] bg-fuchsia-500/20 text-fuchsia-300 px-2 py-0.5 rounded-full font-bold">مقترح</span>
+                                            </div>
+                                            <p className="text-sm text-slate-400 mt-1 flex items-center gap-2">
+                                                <UserCircleIcon className="w-4 h-4 opacity-70" />
+                                                المدرب: {rec.workshop.instructor}
+                                            </p>
+                                            <p className="text-sm text-slate-400 flex items-center gap-2">
+                                                <GlobeAltIcon className="w-4 h-4 opacity-70" />
+                                                النوع: {rec.workshop.location}
+                                            </p>
+                                            <blockquote className="mt-3 border-r-4 border-fuchsia-500/50 pr-4 text-xs italic text-slate-400 leading-relaxed">
+                                                {rec.reason}
+                                            </blockquote>
+                                            <div className="text-left mt-4">
+                                                <button
+                                                    onClick={() => onViewRecommendedWorkshop(rec.workshop.id)}
+                                                    className="bg-theme-gradient-btn text-white text-xs font-bold py-1.5 px-4 rounded-full shadow-lg shadow-fuchsia-500/20 transform hover:scale-105 transition-all"
+                                                >
+                                                    عرض التفاصيل والاشتراك
+                                                </button>
+                                            </div>
                                         </div>
-                                    );
-                                })}
-                            </div>
+                                    ))}
+                                </div>
+                            ) : isSubscribedToAll ? (
+                                <div className="text-center p-12 bg-gradient-to-br from-fuchsia-900/40 to-purple-900/40 rounded-2xl border border-fuchsia-500/30 shadow-xl shadow-fuchsia-500/10 relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 w-32 h-32 bg-fuchsia-500/10 rounded-full blur-3xl -z-10"></div>
+                                    <div className="w-20 h-20 bg-theme-gradient-btn rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-fuchsia-500/40">
+                                        <CheckCircleIcon className="w-10 h-10 text-white" />
+                                    </div>
+                                    <h3 className="text-2xl font-black text-white mb-3 tracking-tight">أنت بطل شغوف بالعلم!</h3>
+                                    <p className="text-slate-300 max-w-sm mx-auto leading-relaxed font-medium">
+                                        لقد أتممت الاشتراك في جميع الورش المتاحة حالياً. بصمتك التعليمية تكتمل، ونحن الآن نجهز لك حزمة جديدة من المعرفة والمهارات.
+                                    </p>
+                                    <div className="mt-8 flex justify-center">
+                                        <span className="px-4 py-2 bg-white/5 rounded-full border border-white/10 text-fuchsia-300 text-xs font-bold animate-pulse">
+                                            ترقّب الورش القادمة قريباً
+                                        </span>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="text-center p-12 bg-black/20 rounded-2xl border border-dashed border-slate-700/50">
+                                    <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
+                                        <LightBulbIcon className="w-8 h-8 text-fuchsia-400/50" />
+                                    </div>
+                                    <h3 className="text-lg font-bold text-white">ورشات مقترحة لك</h3>
+                                    <p className="text-sm text-slate-400 my-4 max-w-xs mx-auto">لم نجد حالياً أي ورشات مقترحة لك من النظام. هل تود استخدام الذكاء الاصطناعي لتوليد اقتراحات مخصصة؟</p>
+                                    <button
+                                        onClick={handleGenerateRecs}
+                                        disabled={isLoadingRecs}
+                                        className="bg-theme-gradient-btn text-white font-bold py-2.5 px-8 rounded-xl shadow-xl shadow-fuchsia-500/30 transform hover:scale-105 transition-all flex items-center gap-2 mx-auto"
+                                    >
+                                        <LightBulbIcon className="w-5 h-5" />
+                                        توليد اقتراحات ذكية الآن
+                                    </button>
+                                </div>
+                            )}
                         </section>
                     )}
 
-                </>
-                ) : (
-                <section>
-                    {isLoadingRecs ? (
-                        <div className="flex flex-col items-center justify-center p-12 space-y-4">
-                            <div className="w-12 h-12 border-4 border-fuchsia-500/30 border-t-fuchsia-500 rounded-full animate-spin"></div>
-                            <p className="text-slate-400 font-bold">جاري البحث عن أفضل الورشات لك...</p>
-                        </div>
-                    ) : recommendations.length > 0 ? (
-                        <div className="space-y-4">
-                            <div className="flex justify-between items-center mb-2">
-                                <h3 className="text-lg font-bold text-white">اقترحات ذكية مخصصة</h3>
-                                <button
-                                    onClick={fetchSuggestions}
-                                    disabled={isLoadingRecs}
-                                    className="text-xs bg-white/5 hover:bg-white/10 px-3 py-1 rounded-full border border-white/10 transition-colors text-slate-300"
-                                >
-                                    تحديث الاقتراحات
-                                </button>
-                            </div>
-                            {recommendations.map((rec, index) => (
-                                <div key={index} className="bg-black/20 p-4 rounded-lg border border-slate-700/50 hover:border-fuchsia-500/50 transition-all group">
-                                    <div className="flex justify-between items-start">
-                                        <h4 className="font-bold text-white group-hover:text-fuchsia-400 transition-colors">{rec.workshop.title}</h4>
-                                        <span className="text-[10px] bg-fuchsia-500/20 text-fuchsia-300 px-2 py-0.5 rounded-full font-bold">مقترح</span>
-                                    </div>
-                                    <p className="text-sm text-slate-400 mt-1 flex items-center gap-2">
-                                        <UserCircleIcon className="w-4 h-4 opacity-70" />
-                                        المدرب: {rec.workshop.instructor}
-                                    </p>
-                                    <p className="text-sm text-slate-400 flex items-center gap-2">
-                                        <GlobeAltIcon className="w-4 h-4 opacity-70" />
-                                        النوع: {rec.workshop.location}
-                                    </p>
-                                    <blockquote className="mt-3 border-r-4 border-fuchsia-500/50 pr-4 text-xs italic text-slate-400 leading-relaxed">
-                                        {rec.reason}
-                                    </blockquote>
-                                    <div className="text-left mt-4">
-                                        <button
-                                            onClick={() => onViewRecommendedWorkshop(rec.workshop.id)}
-                                            className="bg-theme-gradient-btn text-white text-xs font-bold py-1.5 px-4 rounded-full shadow-lg shadow-fuchsia-500/20 transform hover:scale-105 transition-all"
-                                        >
-                                            عرض التفاصيل والاشتراك
-                                        </button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    ) : isSubscribedToAll ? (
-                        <div className="text-center p-12 bg-gradient-to-br from-fuchsia-900/40 to-purple-900/40 rounded-2xl border border-fuchsia-500/30 shadow-xl shadow-fuchsia-500/10 relative overflow-hidden">
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-fuchsia-500/10 rounded-full blur-3xl -z-10"></div>
-                            <div className="w-20 h-20 bg-theme-gradient-btn rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-fuchsia-500/40">
-                                <CheckCircleIcon className="w-10 h-10 text-white" />
-                            </div>
-                            <h3 className="text-2xl font-black text-white mb-3 tracking-tight">أنت بطل شغوف بالعلم!</h3>
-                            <p className="text-slate-300 max-w-sm mx-auto leading-relaxed font-medium">
-                                لقد أتممت الاشتراك في جميع الورش المتاحة حالياً. بصمتك التعليمية تكتمل، ونحن الآن نجهز لك حزمة جديدة من المعرفة والمهارات.
-                            </p>
-                            <div className="mt-8 flex justify-center">
-                                <span className="px-4 py-2 bg-white/5 rounded-full border border-white/10 text-fuchsia-300 text-xs font-bold animate-pulse">
-                                    ترقّب الورش القادمة قريباً
-                                </span>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="text-center p-12 bg-black/20 rounded-2xl border border-dashed border-slate-700/50">
-                            <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <LightBulbIcon className="w-8 h-8 text-fuchsia-400/50" />
-                            </div>
-                            <h3 className="text-lg font-bold text-white">ورشات مقترحة لك</h3>
-                            <p className="text-sm text-slate-400 my-4 max-w-xs mx-auto">لم نجد حالياً أي ورشات مقترحة لك من النظام. هل تود استخدام الذكاء الاصطناعي لتوليد اقتراحات مخصصة؟</p>
-                            <button
-                                onClick={handleGenerateRecs}
-                                disabled={isLoadingRecs}
-                                className="bg-theme-gradient-btn text-white font-bold py-2.5 px-8 rounded-xl shadow-xl shadow-fuchsia-500/30 transform hover:scale-105 transition-all flex items-center gap-2 mx-auto"
-                            >
-                                <LightBulbIcon className="w-5 h-5" />
-                                توليد اقتراحات ذكية الآن
-                            </button>
-                        </div>
-                    )}
-                </section>
-                    )}
-
+                </div>
             </div>
-        </div>
 
 
 
             {
-        pendingRecording && (
-            <PledgeModal
-                isOpen={!!pendingRecording}
-                onClose={() => setPendingRecording(null)}
-                onAccept={() => {
-                    onPlayRecording(pendingRecording.workshop, pendingRecording.recording, pendingRecording.index);
-                    setPendingRecording(null);
-                    onClose(); // Close the profile page so the video player is visible
-                }}
-                workshopTitle={pendingRecording.workshop.title}
-            />
-        )
-    }
+                pendingRecording && (
+                    <PledgeModal
+                        isOpen={!!pendingRecording}
+                        onClose={() => setPendingRecording(null)}
+                        onAccept={() => {
+                            onPlayRecording(pendingRecording.workshop, pendingRecording.recording, pendingRecording.index);
+                            setPendingRecording(null);
+                            onClose(); // Close the profile page so the video player is visible
+                        }}
+                        workshopTitle={pendingRecording.workshop.title}
+                    />
+                )
+            }
 
 
 
-    <style>{`
+            <style>{`
                 .z-70 { z-index: 70; }
                 @keyframes scale-pulse {
                     0%, 100% { transform: scale(1); }

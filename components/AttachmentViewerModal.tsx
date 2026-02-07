@@ -33,8 +33,10 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   const isViewable = isImage || isPdf;
   const isPreviewing = isViewable || isForcedPreview;
 
+  const [isDownloading, setIsDownloading] = useState(false);
   const handleDownload = async () => {
-    if (!displayUrl) return;
+    if (!displayUrl || isDownloading) return;
+    setIsDownloading(true);
 
     const token = localStorage.getItem('auth_token');
     const isApiUrl = displayUrl.toLowerCase().includes('/api/') || displayUrl.toLowerCase().includes('api.');
@@ -105,6 +107,8 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
           document.body.removeChild(iframe);
         }
       }, 8000);
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -288,10 +292,15 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
 
                 <button
                   onClick={handleDownload}
-                  className="flex-1 flex items-center justify-center gap-4 px-8 h-20 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold text-lg md:text-xl rounded-[24px] shadow-xl shadow-purple-900/40 transition-all hover:scale-[1.02] active:scale-95 group border border-fuchsia-500/20"
+                  disabled={isDownloading}
+                  className="flex-1 flex items-center justify-center gap-4 px-8 h-20 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold text-lg md:text-xl rounded-[24px] shadow-xl shadow-purple-900/40 transition-all hover:scale-[1.02] active:scale-95 group border border-fuchsia-500/20 disabled:opacity-70 disabled:cursor-not-allowed"
                 >
-                  <span className="leading-tight">تحميل الملف الآن</span>
-                  <DownloadIcon className="w-7 h-7 group-hover:scale-110 transition-transform" />
+                  <span className="leading-tight">{isDownloading ? 'جاري التحميل...' : 'تحميل الملف الآن'}</span>
+                  {isDownloading ? (
+                    <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  ) : (
+                    <DownloadIcon className="w-7 h-7 group-hover:scale-110 transition-transform" />
+                  )}
                 </button>
               </div>
             </div>
