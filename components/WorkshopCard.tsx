@@ -34,7 +34,15 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
   const isSubscribed = user?.subscriptions.some(sub =>
     sub.workshopId === workshop.id &&
     sub.status !== SubscriptionStatus.REFUNDED &&
-    !sub.isPayItForwardDonation
+    !sub.isPayItForwardDonation &&
+    !sub.isExpired
+  );
+
+  const expiredSub = user?.subscriptions.find(sub =>
+    sub.workshopId === workshop.id &&
+    sub.status !== SubscriptionStatus.REFUNDED &&
+    !sub.isPayItForwardDonation &&
+    sub.isExpired
   );
 
   // Theme Harmonized Colors for Badges
@@ -63,7 +71,7 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
         <div className="absolute top-0 left-0 z-20 overflow-hidden w-48 h-48 pointer-events-none">
           <div className="absolute top-0 left-0 transform -translate-x-[32%] translate-y-[18%] -rotate-45 bg-gradient-to-r from-purple-800 to-pink-600 text-white items-center justify-center flex flex-col font-black py-2.5 w-[280px] shadow-2xl border-b-2 border-pink-700/40 tracking-tight px-12">
             <span className="text-base mb-0.5 font-black uppercase">               هديتك ورشه  :
-</span>
+            </span>
             <span className="text-[15px] font-bold opacity-95 text-center leading-tight line-clamp-1">
               {workshop.gift_workshop?.title}
             </span>
@@ -153,6 +161,30 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
             >
               عرض التفاصيل
             </button>
+          </div>
+        ) : expiredSub ? (
+          <div className="flex flex-col gap-y-3">
+            <div className="bg-fuchsia-500/10 border-2 border-fuchsia-400 rounded-lg p-3 shadow-lg shadow-fuchsia-500/20">
+              <p className="text-[11px] sm:text-xs text-white font-bold text-center">
+نذكرك إن اشتراكك بالورشة انتهى. نبيك دايم معنا.. جددي اشتراكك               </p>
+            </div>
+            <div className="flex justify-between items-center">
+              {workshop.has_multiple_packages ? (
+                <div className="text-xs sm:text-sm text-pink-800 font-bold bg-pink-50 px-3 py-1.5 rounded-lg border border-pink-200">باقات متعددة</div>
+              ) : (priceToDisplay && priceToDisplay > 0) ? (
+                <div className="flex items-center gap-x-1">
+                  <TagIcon className={`w-4 h-4 sm:w-5 sm:h-5 ${iconColorClass} flex-shrink-0`} />
+                  <span className="text-xl sm:text-2xl font-black text-slate-800">{priceToDisplay}</span>
+                  <span className="text-[10px] sm:text-xs text-slate-500 font-bold mt-1">درهم</span>
+                </div>
+              ) : null}
+              <button
+                onClick={handleOpenDetails}
+                className="bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-2 px-5 sm:py-2.5 sm:px-6 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg shadow-purple-900/20 hover:shadow-pink-500/30 text-xs sm:text-sm"
+              >
+                التفاصيل / تجديد
+              </button>
+            </div>
           </div>
         ) : (
           <div className="flex justify-between items-center">

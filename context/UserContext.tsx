@@ -1482,10 +1482,11 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         workshopId: sub.workshop.id,
                         activationDate: new Date().toISOString(),
                         expiryDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-                        status: SubscriptionStatus.ACTIVE,
                         isApproved: true,
+                        status: SubscriptionStatus.ACTIVE,
                         paymentMethod: 'LINK' as const,
                         isPayItForwardDonation: false,
+                        isExpired: sub.is_expired,
                     }));
 
 

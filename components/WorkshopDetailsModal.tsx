@@ -61,11 +61,11 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
             return;
         }
 
-        // FIX: Ensure donation records don't block user from subscribing for themselves
         const isSubscribed = currentUser?.subscriptions.some(
             sub => sub.workshopId === workshop.id &&
                 sub.status !== SubscriptionStatus.REFUNDED &&
-                !sub.isPayItForwardDonation
+                !sub.isPayItForwardDonation &&
+                !sub.isExpired
         );
 
         if (isSubscribed) {
@@ -91,6 +91,13 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
         }
         setSelectedPackage(pkg);
     }
+
+    const expiredSub = currentUser?.subscriptions.find(
+        sub => sub.workshopId === workshop.id &&
+            sub.status !== SubscriptionStatus.REFUNDED &&
+            !sub.isPayItForwardDonation &&
+            sub.isExpired
+    );
 
     const dateDisplay = activeWorkshop.date_range || (activeWorkshop.endDate
         ? `من ${formatArabicDate(activeWorkshop.startDate)} إلى ${formatArabicDate(activeWorkshop.endDate)}`
@@ -350,23 +357,32 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                     )}
 
                 </div>
-                <footer className={`p-4 pb-6 sm:pb-4 border-t border-violet-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-2 gap-4'}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
-                    {!activeWorkshop.isFree && (
-                        <button
-                            onClick={handleGiftClick}
-                            className="flex items-center justify-center gap-x-2 bg-fuchsia-900/30 hover:bg-fuchsia-500/30 border border-fuchsia-500/50 text-fuchsia-300 font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02]"
-                        >
-                            <GiftIcon className="w-5 h-5" />
-                            <span>إهداء مقعد</span>
-                        </button>
+                <div className="flex-shrink-0 flex flex-col gap-4">
+                    {expiredSub && (
+                        <div className="mx-4 p-3 bg-fuchsia-500/10 border-2 border-fuchsia-400 rounded-xl text-center shadow-lg shadow-fuchsia-500/20">
+                            <p className="text-xs sm:text-sm text-white font-bold">
+                                نذكرك إن اشتراكك بالورشة انتهى. نبيك دايم معنا.. جددي اشتراكك
+                            </p>
+                        </div>
                     )}
-                    <button
-                        onClick={handleEnrollClick}
-                        className={`bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20 ${activeWorkshop.isFree ? 'w-full max-w-md' : ''}`}
-                    >
-                        {activeWorkshop.isFree ? 'اشتراك مجاني' : 'إهداء الورشة لنفسي'}
-                    </button>
-                </footer>
+                    <footer className={`p-4 pb-6 sm:pb-4 border-t border-violet-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-2 gap-4'}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
+                        {!activeWorkshop.isFree && (
+                            <button
+                                onClick={handleGiftClick}
+                                className="flex items-center justify-center gap-x-2 bg-fuchsia-900/30 hover:bg-fuchsia-500/30 border border-fuchsia-500/50 text-fuchsia-300 font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02]"
+                            >
+                                <GiftIcon className="w-5 h-5" />
+                                <span>إهداء مقعد</span>
+                            </button>
+                        )}
+                        <button
+                            onClick={handleEnrollClick}
+                            className={`bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20 ${activeWorkshop.isFree ? 'w-full max-w-md' : ''}`}
+                        >
+                            {activeWorkshop.isFree ? 'اشتراك مجاني' : expiredSub ? 'تجديد الاشتراك لنفسي' : 'إهداء الورشة لنفسي'}
+                        </button>
+                    </footer>
+                </div>
             </div>
         </div >
     );
