@@ -15,8 +15,12 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   const [displayName, setDisplayName] = useState(note.name || 'ملف');
   const fileName = displayName;
 
-  // Track if we are currently in a viewable state (default for images/PDFs or forced)
-  const [isForcedPreview, setIsForcedPreview] = useState(false);
+  const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName) || (note.value || '').startsWith('data:image');
+  const isPdfFile = /\.pdf$/i.test(fileName);
+  const isViewable = isImage || isPdfFile;
+
+  // Track if we are currently in a viewing state (default true for images/PDFs)
+  const [showPreview, setShowPreview] = useState(isViewable);
   const [loading, setLoading] = useState(false);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [isExplicitPdf, setIsExplicitPdf] = useState(false);
@@ -28,10 +32,8 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
     displayUrl = `${API_BASE_URL}${API_ENDPOINTS.PROFILE.DOWNLOAD_FILE(rawSubId, note.id)}`;
   }
 
-  const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName) || (note.value || '').startsWith('data:image');
-  const isPdf = /\.pdf$/i.test(fileName) || isExplicitPdf;
-  const isViewable = isImage || isPdf;
-  const isPreviewing = isViewable || isForcedPreview;
+  const isPdf = isPdfFile || isExplicitPdf;
+  const isPreviewing = showPreview;
 
   const [isDownloading, setIsDownloading] = useState(false);
   const handleDownload = async () => {
@@ -176,7 +178,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   const finalDisplayUrl = blobUrl || displayUrl;
 
   const handlePrint = () => {
-    if (isViewable || isForcedPreview) {
+    if (isViewable || isPreviewing) {
       const printWindow = window.open(finalDisplayUrl, '_blank');
       if (printWindow) {
         printWindow.onload = () => {
@@ -191,7 +193,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   return (
     <div className="fixed inset-0 bg-black/95 z-[100] flex flex-col items-center justify-center p-2 sm:p-4 md:p-10 backdrop-blur-md cursor-pointer" onClick={onClose}>
       <div
-        className={`relative ${(isViewable || isForcedPreview) ? 'max-w-6xl' : 'max-w-3xl'} w-full bg-theme-gradient text-slate-200 rounded-3xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-scale-up card-animated-border border border-violet-500/50 transition-all duration-300 cursor-default max-h-[95dvh] sm:max-h-[90dvh]`}
+        className={`relative ${(isViewable || isPreviewing) ? 'max-w-6xl' : 'max-w-3xl'} w-full bg-theme-gradient text-slate-200 rounded-3xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-scale-up card-animated-border border border-violet-500/50 transition-all duration-300 cursor-default max-h-[95dvh] sm:max-h-[90dvh]`}
         style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >
@@ -206,7 +208,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
             >
               <CloseIcon className="w-6 h-6" />
             </button>
-            {(isViewable || isForcedPreview) && blobUrl && (
+            {isPreviewing && blobUrl && (
               <button
                 onClick={() => window.open(blobUrl, '_blank')}
                 className="w-10 h-10 flex items-center justify-center rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white transition-all transform hover:scale-105 shadow-lg border border-fuchsia-400/50"
@@ -215,10 +217,10 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
                 <ExternalLinkIcon className="w-5 h-5" />
               </button>
             )}
-            {isForcedPreview && (
+            {isPreviewing && (
               <button
                 onClick={() => {
-                  setIsForcedPreview(false);
+                  setShowPreview(false);
                   setIsExplicitPdf(false);
                 }}
                 className="px-4 py-2 flex items-center gap-2 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-300 text-sm transition-all border border-slate-600 shadow-md"
@@ -243,7 +245,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
               <div className="w-12 h-12 border-4 border-fuchsia-500/30 border-t-fuchsia-500 rounded-full animate-spin"></div>
               <p className="text-slate-400 font-bold">جاري تجهيز المعاينة بأمان...</p>
             </div>
-          ) : (isViewable || isForcedPreview) ? (
+          ) : isPreviewing ? (
             <div className="w-full flex-grow flex flex-col items-center justify-center overflow-hidden">
               {isImage ? (
                 <img
@@ -284,7 +286,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
 
               <div className="flex flex-col sm:flex-row items-stretch justify-center gap-3 md:gap-5 animate-fade-in w-full max-w-2xl px-2 md:px-4">
                 <button
-                  onClick={() => setIsForcedPreview(true)}
+                  onClick={() => setShowPreview(true)}
                   className="flex-1 flex items-center justify-center gap-2 md:gap-4 px-4 md:px-8 h-14 md:h-20 bg-fuchsia-900/30 hover:bg-fuchsia-500/30 border border-fuchsia-500/50 text-fuchsia-300 font-bold text-base md:text-xl rounded-xl md:rounded-[24px] transition-all hover:scale-[1.02] active:scale-95 shadow-lg group"
                 >
                   <span className="whitespace-nowrap">معاينة الملف</span>
