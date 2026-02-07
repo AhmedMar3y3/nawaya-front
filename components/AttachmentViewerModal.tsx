@@ -189,9 +189,9 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   };
 
   return (
-    <div className="fixed inset-0 bg-black/95 z-[100] flex flex-col items-center justify-center p-4 md:p-10 backdrop-blur-md cursor-pointer" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/95 z-[100] flex flex-col items-center justify-center p-2 sm:p-4 md:p-10 backdrop-blur-md cursor-pointer" onClick={onClose}>
       <div
-        className={`relative ${(isViewable || isForcedPreview) ? 'max-w-6xl' : 'max-w-3xl'} w-full bg-theme-gradient text-slate-200 rounded-3xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-scale-up card-animated-border border border-violet-500/50 transition-all duration-300 cursor-default max-h-[85dvh] sm:max-h-none`}
+        className={`relative ${(isViewable || isForcedPreview) ? 'max-w-6xl' : 'max-w-3xl'} w-full bg-theme-gradient text-slate-200 rounded-3xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-scale-up card-animated-border border border-violet-500/50 transition-all duration-300 cursor-default max-h-[95dvh] sm:max-h-[90dvh]`}
         style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >
@@ -244,24 +244,25 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
               <p className="text-slate-400 font-bold">جاري تجهيز المعاينة بأمان...</p>
             </div>
           ) : (isViewable || isForcedPreview) ? (
-            <div className="w-full h-full flex flex-col items-center justify-center">
+            <div className="w-full flex-grow flex flex-col items-center justify-center overflow-hidden">
               {isImage ? (
                 <img
                   src={finalDisplayUrl}
                   alt={fileName}
-                  className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
+                  className="max-w-full max-h-[75dvh] sm:max-h-[80dvh] object-contain rounded-lg shadow-2xl"
                   onContextMenu={(e) => e.preventDefault()}
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-white/5 rounded-lg overflow-hidden border border-white/10">
+                <div className="w-full flex-grow flex flex-col items-center justify-center bg-white/5 rounded-lg overflow-hidden border border-white/10">
                   {/* Simplifed Iframe Viewer for better cross-browser (especially Safari) blob support */}
                   <iframe
                     src={finalDisplayUrl}
-                    className="w-full h-[85vh] border-none pdf-viewer-container"
+                    className="w-full flex-grow border-none pdf-viewer-container"
+                    style={{ minHeight: '60dvh' }}
                     title={fileName}
                   />
                   {!isPdf && !isImage && (
-                    <p className="mt-4 text-xs text-yellow-400/70 p-4" dir="rtl">
+                    <p className="mt-2 text-[10px] text-yellow-400/70 p-2" dir="rtl">
                       * ملاحظة: إذا لم يظهر الملف، قد يكون نوعه غير مدعوم للمعاينة المباشرة. يمكنك استخدام زر "الفتح في نافذة جديدة" بالأعلى.
                     </p>
                   )}
@@ -270,36 +271,36 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
             </div>
           ) : (
             /* Non-viewable / Dedicated Download View (Matching Screenshot) */
-            <div className="flex flex-col items-center text-center space-y-8 animate-fade-in p-10">
-              <div className="w-24 h-24 rounded-full bg-black/20 flex items-center justify-center shadow-inner border border-violet-500/20 relative group">
+            <div className="flex flex-col items-center text-center space-y-4 md:space-y-8 animate-fade-in p-6 md:p-10">
+              <div className="w-16 h-16 md:w-24 md:h-24 rounded-full bg-black/20 flex items-center justify-center shadow-inner border border-violet-500/20 relative group">
                 <div className="absolute inset-0 bg-fuchsia-500/10 rounded-full blur-2xl group-hover:bg-fuchsia-500/30 transition-all"></div>
-                <DownloadIcon className="w-12 h-12 text-slate-400 group-hover:text-white transition-colors relative z-10" />
+                <DownloadIcon className="w-8 h-8 md:w-12 md:h-12 text-slate-400 group-hover:text-white transition-colors relative z-10" />
               </div>
 
-              <div className="space-y-4">
-                <p className="text-white font-bold text-2xl md:text-3xl">جاهز للمعاينة والتحميل</p>
-                <p className="text-slate-400 text-sm md:text-lg">يمكنك معاينة محتوى الملف الآن أو تحميله مباشرة على جهازك</p>
+              <div className="space-y-2 md:space-y-4">
+                <p className="text-white font-bold text-xl md:text-3xl">جاهز للمعاينة والتحميل</p>
+                <p className="text-slate-400 text-xs md:text-lg">يمكنك معاينة محتوى الملف الآن أو تحميله مباشرة على جهازك</p>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-stretch justify-center gap-5 animate-fade-in w-full max-w-2xl px-4">
+              <div className="flex flex-col sm:flex-row items-stretch justify-center gap-3 md:gap-5 animate-fade-in w-full max-w-2xl px-2 md:px-4">
                 <button
                   onClick={() => setIsForcedPreview(true)}
-                  className="flex-1 flex items-center justify-center gap-4 px-8 h-20 bg-fuchsia-900/30 hover:bg-fuchsia-500/30 border border-fuchsia-500/50 text-fuchsia-300 font-bold text-lg md:text-xl rounded-[24px] transition-all hover:scale-[1.02] active:scale-95 shadow-lg group"
+                  className="flex-1 flex items-center justify-center gap-2 md:gap-4 px-4 md:px-8 h-14 md:h-20 bg-fuchsia-900/30 hover:bg-fuchsia-500/30 border border-fuchsia-500/50 text-fuchsia-300 font-bold text-base md:text-xl rounded-xl md:rounded-[24px] transition-all hover:scale-[1.02] active:scale-95 shadow-lg group"
                 >
                   <span className="whitespace-nowrap">معاينة الملف</span>
-                  <EyeIcon className="w-7 h-7 text-fuchsia-400 group-hover:scale-110 transition-transform" />
+                  <EyeIcon className="w-5 h-5 md:w-7 md:h-7 text-fuchsia-400 group-hover:scale-110 transition-transform" />
                 </button>
 
                 <button
                   onClick={handleDownload}
                   disabled={isDownloading}
-                  className="flex-1 flex items-center justify-center gap-4 px-8 h-20 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold text-lg md:text-xl rounded-[24px] shadow-xl shadow-purple-900/40 transition-all hover:scale-[1.02] active:scale-95 group border border-fuchsia-500/20 disabled:opacity-70 disabled:cursor-not-allowed"
+                  className="flex-1 flex items-center justify-center gap-2 md:gap-4 px-4 md:px-8 h-14 md:h-20 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold text-base md:text-xl rounded-xl md:rounded-[24px] shadow-xl shadow-purple-900/40 transition-all hover:scale-[1.02] active:scale-95 group border border-fuchsia-500/20 disabled:opacity-70 disabled:cursor-not-allowed"
                 >
                   <span className="leading-tight">{isDownloading ? 'جاري التحميل...' : 'تحميل الملف الآن'}</span>
                   {isDownloading ? (
-                    <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    <div className="w-5 h-5 md:w-6 md:h-6 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                   ) : (
-                    <DownloadIcon className="w-7 h-7 group-hover:scale-110 transition-transform" />
+                    <DownloadIcon className="w-5 h-5 md:w-7 md:h-7 group-hover:scale-110 transition-transform" />
                   )}
                 </button>
               </div>
