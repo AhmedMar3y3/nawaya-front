@@ -7,7 +7,7 @@ export const PrivacyPolicyContent = () => (
             <p className="text-fuchsia-200/80 text-sm"><strong>تاريخ آخر تحديث: {new Date().toLocaleDateString('ar-EG')}</strong></p>
             <p className="mt-2">نحن في "نوايا للفعاليات" (يشار إليها بـ "المنصة" أو "نحن") نلتزم بحماية خصوصيتك وضمان أمان بياناتك الشخصية. تشرح سياسة الخصوصية هذه كيفية جمعنا واستخدامنا وحمايتنا لمعلوماتك عند استخدامك لموقعنا وخدماتنا.</p>
         </div>
-        
+
         <section>
             <h3 className="text-lg font-bold text-fuchsia-300 mb-2">1. المعلومات التي نقوم بجمعها</h3>
             <p className="mb-2 text-slate-300">نقوم بجمع أنواع مختلفة من المعلومات لتقديم خدماتنا وتحسينها لك:</p>
@@ -153,7 +153,7 @@ export const ShippingPolicyContent = () => (
         <section>
             <h3 className="text-lg font-bold text-fuchsia-300 mb-2">2. منتجات البوتيك (الكتب، المفكرات، الأدوات)</h3>
             <p className="mb-4 text-slate-300">نسعى لإيصال طلباتكم بأسرع وقت ممكن وبأفضل حالة.</p>
-            
+
             <div className="space-y-4">
                 <div>
                     <h4 className="font-bold text-white mb-2 flex items-center gap-2">
@@ -213,7 +213,7 @@ export const AboutContent = () => (
                 <span className="text-2xl font-black text-fuchsia-400 tracking-widest">NAWAYA</span>
             </div>
             <h2 className="text-2xl font-bold text-white">عن مؤسسة نوايا للفعاليات</h2>
-            <p className="text-fuchsia-300 text-sm mt-1">نلهمك لتكون أفضل نسخة من نفسك</p>
+            <p className="text-fuchsia-300 text-sm mt-1">قبس من نور …. وكثيرا من حب وعافيه ….</p>
         </section>
 
         <section>
