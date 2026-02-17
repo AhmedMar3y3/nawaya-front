@@ -1996,9 +1996,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }, []);
 
     // Re-fetch earliest workshop when auth state might have changed
-    // useEffect(() => {
-    //     fetchEarliestWorkshop();
-    // }, [currentUser]);
+    useEffect(() => {
+        fetchEarliestWorkshop();
+    }, [currentUser]);
 
     // Session Security: Monitor active session
     useEffect(() => {

@@ -66,6 +66,22 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
     <div
       className="bg-white rounded-2xl border border-slate-200 flex flex-col h-full transition-all duration-500 transform hover:-translate-y-2 hover:shadow-[0_0_20px_rgba(219,39,119,0.4)] hover:border-pink-400 group overflow-hidden shadow-[0_0_10px_rgba(0,0,0,0.05)] relative"
     >
+      <style>{`
+        @keyframes shine {
+          0% { left: -50%; }
+          100% { left: 150%; }
+        }
+        .shine-effect {
+          animation: shine 2s infinite linear;
+        }
+      `}</style>
+
+      {/* Moving Shine Strip Animation */}
+      <div className="absolute inset-0 z-20 pointer-events-none overflow-hidden">
+        <div className="absolute top-0 w-40 h-full 
+bg-gradient-to-r from-transparent via-gray-200/30 to-transparent 
+skew-x-[-40deg] shine-effect blur-sm"></div>
+      </div>
       {/* Gift Ribbon */}
       {workshop.has_gift_workshop && (
         <div className="absolute top-0 left-0 z-20 overflow-hidden w-48 h-48 pointer-events-none">
