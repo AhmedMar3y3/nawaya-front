@@ -909,7 +909,7 @@ const PublicApp: React.FC = () => {
                         }
                     } else if (target === 'new') {
                         setCurrentPage(Page.WORKSHOPS);
-                        setTimeout(() => handleScrollToSection('workshops_section'), 100);
+                        setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 100);
                     }
                 }}
                 hasActiveLiveStream={isLiveStreamActive}
