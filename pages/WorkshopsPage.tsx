@@ -32,9 +32,10 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   const [activeFilter, setActiveFilter] = useState<'all' | 'أونلاين' | 'حضوري' | 'أونلاين وحضوري' | 'مسجلة'>('all');
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Map filters to API slugs
-  const filterToType = {
+  const filterToType: Record<string, string> = {
     'all': '',
     'أونلاين': 'online',
     'حضوري': 'onsite',
@@ -42,80 +43,47 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
     'مسجلة': 'recorded'
   };
 
+  const handleFetch = async (page: number, search: string, filter: string) => {
+    setIsLoading(true);
+    await fetchWorkshops({
+      page,
+      search,
+      type: filterToType[filter]
+    });
+    setIsLoading(false);
+  };
+
   // Immediate effect for filter changes
   React.useEffect(() => {
+    setCurrentPage(1);
     handleFetch(1, searchTerm, activeFilter);
   }, [activeFilter]);
 
   // Debounced search
   React.useEffect(() => {
     const timer = setTimeout(() => {
+      setCurrentPage(1);
       handleFetch(1, searchTerm, activeFilter);
     }, 500);
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  const handleFetch = async (page: number, search: string, filter: string) => {
-    setIsLoading(true);
-    await fetchWorkshops({
-      page,
-      search,
-      type: filterToType[filter as keyof typeof filterToType]
-    });
-    setIsLoading(false);
-  };
-
-
-  const [currentPage, setCurrentPage] = useState(1);
-  const ITEMS_PER_PAGE = 10;
-
-  const visibleWorkshops = workshops.filter(w => w.isVisible);
-
-  // Sorting logic (moved up for use in pagination)
-  const upcomingSortedById = [...visibleWorkshops]
-    .filter(w => !w.isRecorded)
-    .sort((a, b) => {
-      const dateA = parseWorkshopDateTime(a.startDate, a.startTime).getTime();
-      const dateB = parseWorkshopDateTime(b.startDate, b.startTime).getTime();
-      return dateB - dateA;
-    });
-
-  const recordedWorkshops = visibleWorkshops
-    .filter(w => w.isRecorded)
-    .sort((a, b) => {
-      const dateA = parseWorkshopDateTime(a.startDate, a.startTime).getTime();
-      const dateB = parseWorkshopDateTime(b.startDate, b.startTime).getTime();
-      return dateA - dateB;
-    });
-
-  // Combine for total count but we might still display in sections
-  const allSortedWorkshops = [...upcomingSortedById, ...recordedWorkshops];
-  const totalItems = allSortedWorkshops.length;
-  const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
-
-  // Get current page items
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const endIndex = startIndex + ITEMS_PER_PAGE;
-  const currentItems = allSortedWorkshops.slice(startIndex, endIndex);
-
-  // Split current items back into upcoming/recorded for sectional display
-  const paginatedUpcoming = currentItems.filter(w => !w.isRecorded);
-  const paginatedRecorded = currentItems.filter(w => w.isRecorded);
-
   const handlePageChange = (page: number) => {
-    if (page < 1 || page > totalPages) return;
+    if (page < 1 || (paginationMeta && page > paginationMeta.last_page)) return;
     setCurrentPage(page);
+    handleFetch(page, searchTerm, activeFilter);
     onScrollToSection('workshops_section');
   };
 
-  // Sort by Date Ascending for "Next Up" Logic
-  const upcomingSortedByDate = [...visibleWorkshops]
-    .filter(w => !w.isRecorded && !isWorkshopExpired(w) && (w.location === 'أونلاين' || w.location === 'أونلاين وحضوري'))
-    .sort((a, b) => {
-      const dateA = parseWorkshopDateTime(a.startDate, a.startTime).getTime();
-      const dateB = parseWorkshopDateTime(b.startDate, b.startTime).getTime();
-      return dateA - dateB;
-    });
+  // We display what's in the 'workshops' state because it's already filtered/paginated by server
+  const visibleWorkshops = workshops.filter(w => w.isVisible);
+
+  // Split for sectional display - but these are already the "current page" items from server
+  const paginatedUpcoming = visibleWorkshops.filter(w => !w.isRecorded);
+  const paginatedRecorded = visibleWorkshops.filter(w => w.isRecorded);
+
+  const totalItems = paginationMeta?.total || visibleWorkshops.length;
+  const totalPages = paginationMeta?.last_page || 1;
 
   // Live stream card logic - Use the public upcoming workshop for everyone
   const liveStreamWorkshop = useMemo(() => {
@@ -305,7 +273,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
                 </div>
                 <div className="flex flex-col items-center gap-1">
                   <p className="text-slate-500 text-sm font-bold bg-white px-4 py-1.5 rounded-full border border-slate-100 shadow-inner">
-                    عرض {currentItems.length} من {totalItems} ورشة
+                    عرض {visibleWorkshops.length} من {totalItems} ورشة
                   </p>
                   <p className="text-[10px] text-slate-400 font-medium">الصفحة {currentPage} من {totalPages}</p>
                 </div>

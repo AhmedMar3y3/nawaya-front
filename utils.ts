@@ -1,4 +1,5 @@
 import { Workshop, User, CertificateTemplate } from './types';
+import { loadScripts } from './utils/scriptLoader';
 
 export const TIMEZONE_LABEL_AR = '(بتوقيت دولة الإمارات العربية المتحدة)';
 
@@ -179,9 +180,11 @@ export const timeSince = (dateString: string): string => {
  * @param orientation The page orientation.
  */
 export const downloadHtmlAsPdf = async (htmlContent: string, filename: string = 'report.pdf', orientation: 'portrait' | 'landscape' = 'landscape') => {
-  if (typeof jspdf === 'undefined' || typeof html2canvas === 'undefined') {
-    alert('مكتبات إنشاء الشهادة غير متاحة. يرجى المحاولة مرة أخرى أو تحديث الصفحة.');
-
+  try {
+    // Load required libraries on demand
+    await loadScripts(['jspdf', 'html2canvas']);
+  } catch (error) {
+    alert('حدث خطأ أثناء تحميل مكتبات إنشاء ملف PDF. يرجى التأكد من اتصال الإنترنت والمحاولة مرة أخرى.');
     return;
   }
 

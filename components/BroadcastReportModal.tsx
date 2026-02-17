@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { CloseIcon, DownloadIcon } from './icons';
 import { BroadcastCampaign, BroadcastRecipient } from '../types';
+import { loadScript } from '../utils/scriptLoader';
 
 declare const XLSX: any;
 
@@ -22,7 +23,13 @@ const BroadcastReportModal: React.FC<BroadcastReportModalProps> = ({ isOpen, onC
 
   if (!isOpen || !campaign) return null;
 
-  const handleExcelExport = () => {
+  const handleExcelExport = async () => {
+    try {
+      await loadScript('xlsx');
+    } catch (error) {
+      alert('حدث خطأ أثناء تحميل مكتبة Excel. يرجى المحاولة مرة أخرى.');
+      return;
+    }
     const dataToExport = filteredRecipients.map(r => ({
       'الاسم': r.fullName,
       'البريد الإلكتروني': r.email,
@@ -37,7 +44,7 @@ const BroadcastReportModal: React.FC<BroadcastReportModalProps> = ({ isOpen, onC
   };
 
   const filterButtonClasses = (f: typeof filter) => `px-3 py-1.5 text-xs font-bold rounded-md ${filter === f ? 'bg-yellow-500/50 text-white' : 'hover:bg-slate-700/50'}`;
-  
+
   return (
     <div className="fixed inset-0 bg-black/80 z-60 flex items-center justify-center p-4">
       <div className="bg-slate-900 border border-yellow-500/50 rounded-lg shadow-xl w-full max-w-4xl h-[90vh] flex flex-col">
@@ -56,7 +63,7 @@ const BroadcastReportModal: React.FC<BroadcastReportModalProps> = ({ isOpen, onC
             <button onClick={() => setFilter('Failed')} className={filterButtonClasses('Failed')}>الفاشلة ({campaign.recipients.filter(r => r.status !== 'Sent').length})</button>
           </div>
           <button onClick={handleExcelExport} className="flex items-center gap-x-2 bg-slate-700/70 hover:bg-slate-600/70 text-white font-bold py-2 px-3 rounded-lg text-sm">
-            <DownloadIcon className="w-5 h-5"/> <span>تصدير القائمة المحددة</span>
+            <DownloadIcon className="w-5 h-5" /> <span>تصدير القائمة المحددة</span>
           </button>
         </div>
 
@@ -81,7 +88,7 @@ const BroadcastReportModal: React.FC<BroadcastReportModalProps> = ({ isOpen, onC
           </table>
         </div>
       </div>
-       <style>{`.z-60 { z-index: 60; }`}</style>
+      <style>{`.z-60 { z-index: 60; }`}</style>
     </div>
   );
 };

@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { Workshop, User, CertificateTemplate, CertificateFieldConfig, Subscription } from '../types';
 import { formatArabicDate } from '../utils';
+import { loadScripts } from '../utils/scriptLoader';
 
 declare const jspdf: any;
 declare const html2canvas: any;
@@ -205,8 +206,11 @@ const DynamicCertificateRenderer: React.FC<DynamicCertificateRendererProps> = ({
 };
 
 export const generateCertificate = async (template: CertificateTemplate, workshop: Workshop, user: User, subscription?: Subscription) => {
-  if (typeof jspdf === 'undefined' || typeof html2canvas === 'undefined') {
-    alert('مكتبات إنشاء الشهادة غير متاحة. يرجى المحاولة مرة أخرى أو تحديث الصفحة.');
+  try {
+    // Load required libraries on demand
+    await loadScripts(['jspdf', 'html2canvas']);
+  } catch (error) {
+    alert('حدث خطأ أثناء تحميل مكتبات إنشاء الشهادة. يرجى التأكد من اتصال الإنترنت والمحاولة مرة أخرى.');
     return;
   }
 
@@ -262,11 +266,11 @@ export const generateUserWorkshopCertificate = async (user: User, workshop: Work
   const typeCheck = workshop.type_label || workshop.location || '';
 
   if (typeCheck.includes('أونلاين') || typeCheck.includes('مسجلة')) {
-    displayLocation = 'أونلاين';
+    displayLocation = 'أونلاين' as any;
   } else if (typeCheck.includes('حضوري')) {
-    displayLocation = [workshop.country, workshop.city].filter(Boolean).join(' - ');
+    displayLocation = ([workshop.country, workshop.city].filter(Boolean).join(' - ') || 'حضوري') as any;
     if (!displayLocation && workshop.address) {
-      displayLocation = workshop.address.split(',')[0].trim();
+      displayLocation = workshop.address.split(',')[0].trim() as any;
     }
   }
 

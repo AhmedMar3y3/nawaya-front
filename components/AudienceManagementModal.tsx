@@ -1,9 +1,9 @@
-```typescript
 import React, { useState, useMemo, useEffect, useRef, ChangeEvent } from 'react';
 import { CloseIcon, TrashIcon, UserAddIcon, UsersIcon, DownloadIcon, ArrowCircleUpIcon } from './icons';
 import { User, Workshop } from '../types';
 import { useUser } from '../context/UserContext';
 import { normalizePhoneNumber } from '../utils';
+import { loadScript } from '../utils/scriptLoader';
 
 declare const XLSX: any; // from sheetjs CDN
 
@@ -16,7 +16,7 @@ interface AudienceManagementModalProps {
 }
 
 const AudienceManagementModal: React.FC<AudienceManagementModalProps> = ({ isOpen, onClose, onSave, channel, showToast }) => {
-    const { users, workshops } = useUser();
+    const { users, workshops, countries } = useUser();
     const [activeTab, setActiveTab] = useState<'internal' | 'external'>('internal');
 
     const [internalFilter, setInternalFilter] = useState('all');
@@ -87,7 +87,13 @@ const AudienceManagementModal: React.FC<AudienceManagementModalProps> = ({ isOpe
         onClose();
     };
 
-    const handleDownloadTemplate = () => {
+    const handleDownloadTemplate = async () => {
+        try {
+            await loadScript('xlsx');
+        } catch (error) {
+            alert('حدث خطأ أثناء تحميل مكتبة Excel. يرجى المحاولة مرة أخرى.');
+            return;
+        }
         const data = channel === 'whatsapp'
             ? [['الاسم', 'رقم الهاتف']]
             : [['البريد الإلكتروني']];
@@ -102,9 +108,16 @@ const AudienceManagementModal: React.FC<AudienceManagementModalProps> = ({ isOpe
         XLSX.writeFile(workbook, 'Nawaya_External_List_Template.xlsx');
     };
 
-    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
+
+        try {
+            await loadScript('xlsx');
+        } catch (error) {
+            showToast('حدث خطأ أثناء تحميل مكتبة Excel. يرجى المحاولة مرة أخرى.', 'error');
+            return;
+        }
 
         const reader = new FileReader();
         reader.onload = (event) => {
@@ -138,7 +151,7 @@ const AudienceManagementModal: React.FC<AudienceManagementModalProps> = ({ isOpe
                         const name = row[nameIndex]?.toString().trim();
                         const phone = row[phoneIndex]?.toString().trim();
                         if (name && phone) {
-                            updatedExternalList += `${ name },${ phone } \n`;
+                            updatedExternalList += `${name},${phone}\n`;
                             return { id: -index, fullName: name, phone: normalizePhoneNumber(phone), email: '', subscriptions: [], orders: [], notifications: [] };
                         }
                         return null;
@@ -151,7 +164,7 @@ const AudienceManagementModal: React.FC<AudienceManagementModalProps> = ({ isOpe
                     newRecipients = jsonData.slice(1).map((row, index): User | null => {
                         const email = row[emailIndex]?.toString().trim();
                         if (email) {
-                            updatedExternalList += `${ email } \n`;
+                            updatedExternalList += `${email}\n`;
                             return { id: -index, fullName: email.split('@')[0], email, phone: '', subscriptions: [], orders: [], notifications: [] };
                         }
                         return null;
@@ -160,10 +173,10 @@ const AudienceManagementModal: React.FC<AudienceManagementModalProps> = ({ isOpe
 
                 setExternalList(updatedExternalList);
                 setRecipients(newRecipients);
-                showToast(`تم استيراد ${ newRecipients.length } من جهات الاتصال بنجاح.`, 'success');
+                showToast(`تم استيراد ${newRecipients.length} من جهات الاتصال بنجاح.`, 'success');
 
             } catch (err) {
-                
+
                 showToast('حدث خطأ أثناء قراءة ملف Excel.', 'error');
             } finally {
                 if (e.target) e.target.value = ''; // Reset file input
@@ -183,17 +196,17 @@ const AudienceManagementModal: React.FC<AudienceManagementModalProps> = ({ isOpe
                 <div className="flex-grow flex flex-col md:flex-row overflow-hidden">
                     <div className="w-full md:w-1/3 border-b md:border-b-0 md:border-l border-slate-700/50 p-4 space-y-4">
                         <div className="flex items-center gap-x-2 bg-slate-800/60 p-1 rounded-lg w-full">
-                            <button onClick={() => setActiveTab('internal')} className={`flex - 1 text - center px - 3 py - 1.5 text - xs font - bold rounded - md ${ activeTab === 'internal' ? 'bg-sky-500/50' : 'hover:bg-slate-700/50' } `}>الجمهور الداخلي</button>
-                            <button onClick={() => setActiveTab('external')} className={`flex - 1 text - center px - 3 py - 1.5 text - xs font - bold rounded - md ${ activeTab === 'external' ? 'bg-sky-500/50' : 'hover:bg-slate-700/50' } `}>قائمة خارجية</button>
+                            <button onClick={() => setActiveTab('internal')} className={`flex-1 text-center px-3 py-1.5 text-xs font-bold rounded-md ${activeTab === 'internal' ? 'bg-sky-500/50' : 'hover:bg-slate-700/50'}`}>الجمهور الداخلي</button>
+                            <button onClick={() => setActiveTab('external')} className={`flex-1 text-center px-3 py-1.5 text-xs font-bold rounded-md ${activeTab === 'external' ? 'bg-sky-500/50' : 'hover:bg-slate-700/50'}`}>قائمة خارجية</button>
                         </div>
                         {activeTab === 'internal' ? (
                             <div>
                                 <label className="text-sm font-bold text-white mb-2 block">تحديد حسب</label>
-                                    <select value={internalFilter} onChange={e => { setInternalFilter(e.target.value); }} className="w-full p-2 bg-slate-800/60 border border-slate-700 rounded-lg text-sm text-white">
-                                        <option value="all" className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>كل المستخدمين</option>
-                                        <optgroup label="مشتركي الورش">{workshops.filter(w => !w.isDeleted).map(w => <option key={w.id} value={w.id.toString()} className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>{w.title}</option>)}</optgroup>
-                                        <optgroup label="حسب الدولة">{allCountries.map(c => <option key={c.code} value={`country_${ c.code } `} className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>{c.name}</option>)}</optgroup>
-                                    </select>
+                                <select value={internalFilter} onChange={e => { setInternalFilter(e.target.value); }} className="w-full p-2 bg-slate-800/60 border border-slate-700 rounded-lg text-sm text-white">
+                                    <option value="all" style={{ color: 'black', backgroundColor: 'white' }}>كل المستخدمين</option>
+                                    <optgroup label="مشتركي الورش">{workshops.filter(w => !w.isDeleted).map(w => <option key={w.id} value={w.id.toString()} style={{ color: 'black', backgroundColor: 'white' }}>{w.title}</option>)}</optgroup>
+                                    <optgroup label="حسب الدولة">{allCountries.map(c => <option key={c.code} value={`country_${c.code}`} style={{ color: 'black', backgroundColor: 'white' }}>{c.name}</option>)}</optgroup>
+                                </select>
                             </div>
                         ) : (
                             <div>
@@ -253,7 +266,7 @@ const AudienceManagementModal: React.FC<AudienceManagementModalProps> = ({ isOpe
                     <button onClick={handleSave} className="py-2 px-6 rounded-md bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm">حفظ القائمة</button>
                 </footer>
             </div>
-            <style>{`.z - 60 { z - index: 60; } `}</style>
+            <style>{`.z-60 { z-index: 60; }`}</style>
         </div>
     );
 };

@@ -16,15 +16,15 @@ const BoutiqueModal: React.FC<BoutiqueModalProps> = ({
   isOpen, onClose, onCheckout, onRequestLogin, initialView = 'products'
 }) => {
   const [view, setView] = useState<'products' | 'cart'>(initialView);
-  const { products, cart, addToCart, updateCartItem, removeFromCart, currentUser, fetchDrHopeContent } = useUser();
-  const visibleProducts = products.filter(p => !p.isDeleted);
+  const { products, cart, addToCart, updateCartItem, removeFromCart, currentUser, fetchProducts } = useUser();
 
   React.useEffect(() => {
-    if (isOpen && visibleProducts.length === 0) {
-
-      fetchDrHopeContent();
+    if (isOpen) {
+      fetchProducts();
     }
-  }, [isOpen, visibleProducts.length, fetchDrHopeContent]);
+  }, [isOpen, fetchProducts]);
+
+  const visibleProducts = products.filter(p => !p.isDeleted);
 
   const cartItemCount = useMemo(() => {
     if (!cart || !cart.items) return 0;

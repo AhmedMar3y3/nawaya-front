@@ -82,8 +82,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onCardPaym
 
 
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
+    const handlePaymentClick = () => {
         setCardError('');
 
         if (!currentUser) {
@@ -136,7 +135,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onCardPaym
                     )}
                 </header>
 
-                <form onSubmit={handleSubmit} className="flex-grow overflow-y-auto p-6 space-y-6 custom-scrollbar">
+                <div className="flex-grow overflow-y-auto p-6 space-y-6 custom-scrollbar">
                     <div className="bg-white/5 p-6 rounded-2xl border border-white/10">
                         <h3 className="text-xs font-bold text-pink-300 uppercase tracking-wider mb-2">
                             {paymentType === 'payItForward' ? 'تفاصيل المساهمة' : 'ملخص الطلب'}
@@ -266,12 +265,12 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onCardPaym
                             </div>
                         ) : null}
                     </div>
-                </form>
+                </div>
 
                 <footer className="p-6 pt-2 flex-shrink-0 bg-black/20">
                     <button
-                        type="submit"
-                        onClick={handleSubmit}
+                        type="button"
+                        onClick={handlePaymentClick}
                         disabled={isProcessing || (amount > 0 && !selectedMethod)}
                         className="w-full flex items-center justify-center gap-x-3 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-4 px-8 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/40 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none border border-white/10"
                     >

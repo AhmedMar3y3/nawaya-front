@@ -3,6 +3,7 @@ import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useUser } from '../context/UserContext';
 import { CloseIcon, DownloadIcon, ChevronDownIcon, PrintIcon, TagIcon, CreditCardIcon } from './icons';
 import { SubscriptionStatus, Package } from '../types';
+import { loadScript } from '../utils/scriptLoader';
 
 declare const XLSX: any;
 
@@ -150,8 +151,15 @@ const DetailedStatsModal: React.FC<DetailedStatsModalProps> = ({ isOpen, onClose
         }
     };
 
-    const handleExcelExport = (filename: string) => {
+    const handleExcelExport = async (filename: string) => {
         if (!stats) return;
+
+        try {
+            await loadScript('xlsx');
+        } catch (error) {
+            alert('حدث خطأ أثناء تحميل مكتبة Excel. يرجى المحاولة مرة أخرى.');
+            return;
+        }
 
         const firstColName = activeTab === 'packages' ? 'الباقة' : 'طريقة الدفع';
 

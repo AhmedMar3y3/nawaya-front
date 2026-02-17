@@ -11,9 +11,15 @@ interface PartnersModalProps {
 }
 
 const PartnersModal: React.FC<PartnersModalProps> = ({ isOpen, onClose }) => {
-  const { partners } = useUser();
+  const { partners, fetchPartners } = useUser();
   const [selectedPartner, setSelectedPartner] = useState<Partner | null>(null);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      fetchPartners();
+    }
+  }, [isOpen, fetchPartners]);
   const [detailsError, setDetailsError] = useState<string | null>(null);
 
   React.useEffect(() => {

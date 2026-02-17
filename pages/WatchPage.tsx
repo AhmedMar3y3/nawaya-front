@@ -159,4 +159,4 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
   );
 };
 
-export default WatchPage;
+export default React.memo(WatchPage);

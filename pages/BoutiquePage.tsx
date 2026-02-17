@@ -13,15 +13,8 @@ interface BoutiquePageProps {
 }
 
 const BoutiquePage: React.FC<BoutiquePageProps> = ({ showToast, onLoginRequest, cart, onAddToCart, onOpenCart }) => {
-  const { products, fetchDrHopeContent } = useUser();
+  const { products } = useUser();
   const visibleProducts = products.filter(p => !p.isDeleted);
-
-  React.useEffect(() => {
-    if (visibleProducts.length === 0) {
-
-      fetchDrHopeContent();
-    }
-  }, [visibleProducts.length, fetchDrHopeContent]);
 
   const cartItemCount = (Array.from(cart.values()) as number[]).reduce((sum: number, qty: number) => sum + qty, 0);
 

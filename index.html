@@ -50,9 +50,73 @@
 
   <script>cdn = { env: { NODE_ENV: 'production' } }</script>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700;900&display=swap" rel="stylesheet">
+
+  <!-- Self-hosted fonts for better performance and privacy -->
+  <style>
+    @font-face {
+      font-family: 'Cairo';
+      src: url('/fonts/cairo-regular.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Cairo';
+      src: url('/fonts/cairo-bold.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Amiri';
+      src: url('/fonts/amiri-regular.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Amiri';
+      src: url('/fonts/amiri-bold.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Noto Sans Arabic';
+      src: url('/fonts/noto-sans-arabic-regular.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Noto Sans Arabic';
+      src: url('/fonts/noto-sans-arabic-bold.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Inter';
+      src: url('/fonts/inter-regular.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Inter';
+      src: url('/fonts/inter-bold.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+  </style>
   <style>
     :root {
       /* Luxury Dark Purple Palette */
@@ -78,7 +142,8 @@
     /* FIX: Ensure html/body take full height and cover background to prevent white bleeds */
     html {
       height: 100%;
-      height: 100dvh; /* Modern dynamic viewport height */
+      height: 100dvh;
+      /* Modern dynamic viewport height */
       background-color: var(--color-bg-primary);
     }
 
@@ -87,7 +152,8 @@
       min-height: 100dvh;
       margin: 0;
       padding: 0;
-      padding-bottom: env(safe-area-inset-bottom); /* Fix for iOS toolbar overlap */
+      padding-bottom: env(safe-area-inset-bottom);
+      /* Fix for iOS toolbar overlap */
       background-color: var(--color-bg-primary);
       color: #e2e8f0;
       /* نص فاتح للقراءة */
@@ -95,11 +161,14 @@
       overflow-x: hidden;
       /* Prevent horizontal scroll */
       -webkit-font-smoothing: antialiased;
-      -webkit-tap-highlight-color: transparent; /* Remove gray highlight on tap in Safari */
+      -webkit-tap-highlight-color: transparent;
+      /* Remove gray highlight on tap in Safari */
     }
 
     /* FIX: Safari Mobile Click Support on non-button elements */
-    [onClick], [onclick], .cursor-pointer {
+    [onClick],
+    [onclick],
+    .cursor-pointer {
       cursor: pointer !important;
     }
 
@@ -393,15 +462,35 @@
       }
     }
     </script>
-  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- Heavy scripts removed from initial load - will be loaded on demand -->
+  <!-- <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script> -->
+  <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script> -->
+  <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script> -->
 </head>
 
 <body>
   <div id="root"></div>
   <script type="module" src="/index.tsx"></script>
   <script>
+    // Defensive polyfill for Permissions API to prevent crashes in some mobile browsers
+    if (navigator.permissions && !navigator.permissions.query) {
+      navigator.permissions.query = function (permissionDesc) {
+        return Promise.resolve({
+          state: 'granted',
+          onchange: null
+        });
+      };
+    } else if (!navigator.permissions) {
+      navigator.permissions = {
+        query: function (permissionDesc) {
+          return Promise.resolve({
+            state: 'granted',
+            onchange: null
+          });
+        }
+      };
+    }
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (registrations) {
         for (let registration of registrations) {

@@ -3,12 +3,13 @@ import { useUser } from '../context/UserContext';
 import { CloseIcon, DownloadIcon, ChevronDownIcon, PrintIcon } from './icons';
 // FIX: Replaced non-existent 'printHtml' with 'downloadHtmlAsPdf' utility function.
 import { formatArabicDate, downloadHtmlAsPdf } from '../utils';
+import { loadScript } from '../utils/scriptLoader';
 
 declare const XLSX: any;
 
 interface CollectedTaxReportModalProps {
-  isOpen: boolean;
-  onClose: () => void;
+    isOpen: boolean;
+    onClose: () => void;
 }
 
 const CollectedTaxReportModal: React.FC<CollectedTaxReportModalProps> = ({ isOpen, onClose }) => {
@@ -64,7 +65,7 @@ const CollectedTaxReportModal: React.FC<CollectedTaxReportModalProps> = ({ isOpe
                 <tr><td colspan="4">الإجمالي</td><td>${calcTotals.totalAmount.toFixed(2)}</td><td>${calcTotals.totalTaxAmount.toFixed(2)}</td><td>${calcTotals.totalNetAmount.toFixed(2)}</td></tr>
             </tfoot>
         `;
-        
+
         const srcDoc = `
             <html>
                 <head>
@@ -107,14 +108,14 @@ const CollectedTaxReportModal: React.FC<CollectedTaxReportModalProps> = ({ isOpe
 
 
     if (!isOpen) return null;
-    
+
     const handlePrint = () => {
         // FIX: Replaced non-existent 'printHtml' with 'downloadHtmlAsPdf' and set a dynamic filename.
         downloadHtmlAsPdf(htmlSrcDoc, `Collected_Tax_Report_${new Date().toISOString().split('T')[0]}.pdf`);
     };
-    
+
     const inputClass = "w-full p-2 bg-indigo-900/40 border border-slate-600 rounded-md focus:ring-fuchsia-500 focus:border-fuchsia-500 text-sm text-white font-bold placeholder:text-white/70";
-    
+
     return (
         <div className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-70 p-4">
             <div className="bg-indigo-900/90 backdrop-blur-lg text-white rounded-lg shadow-2xl w-full max-w-4xl border border-fuchsia-500/80 max-h-[90vh] flex flex-col">
@@ -134,13 +135,13 @@ const CollectedTaxReportModal: React.FC<CollectedTaxReportModalProps> = ({ isOpe
                         <div><label className="block mb-1 text-sm font-bold text-fuchsia-300">إلى تاريخ</label><input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className={inputClass + " text-center"} min={startDate} /></div>
                     </div>
                 </div>
-                 <div className="p-6 pt-0 text-center bg-black/20 rounded-lg mx-6 mb-4">
+                <div className="p-6 pt-0 text-center bg-black/20 rounded-lg mx-6 mb-4">
                     <p className="text-sm font-bold text-fuchsia-300">اجمالي الضريبة المستردة للفترة المحددة</p>
                     <p className="text-3xl font-bold text-white">{totals.totalTaxAmount.toFixed(2)}</p>
                 </div>
                 <footer className="p-4 flex justify-end gap-4 border-t border-fuchsia-500/50 flex-shrink-0">
                     <button onClick={onClose} className="py-2 px-4 rounded-md bg-slate-600 hover:bg-slate-500 font-bold text-sm">إغلاق</button>
-                    <button onClick={handlePrint} className="py-2 px-4 rounded-md bg-purple-600 hover:bg-purple-500 font-bold text-sm flex items-center gap-x-2"><PrintIcon className="w-5 h-5"/> طباعة / حفظ PDF</button>
+                    <button onClick={handlePrint} className="py-2 px-4 rounded-md bg-purple-600 hover:bg-purple-500 font-bold text-sm flex items-center gap-x-2"><PrintIcon className="w-5 h-5" /> طباعة / حفظ PDF</button>
                 </footer>
             </div>
             <style>{`.z-70 { z-index: 70; }`}</style>

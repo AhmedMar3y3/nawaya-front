@@ -4,12 +4,13 @@ import { CloseIcon, DownloadIcon, ChevronDownIcon, PrintIcon } from './icons';
 // FIX: Replaced non-existent 'printHtml' with 'downloadHtmlAsPdf' utility function.
 import { formatArabicDate, downloadHtmlAsPdf } from '../utils';
 import { OrderStatus } from '../types';
+import { loadScript } from '../utils/scriptLoader';
 
 declare const XLSX: any;
 
 interface PaidTaxReportModalProps {
-  isOpen: boolean;
-  onClose: () => void;
+    isOpen: boolean;
+    onClose: () => void;
 }
 
 const PaidTaxReportModal: React.FC<PaidTaxReportModalProps> = ({ isOpen, onClose }) => {
@@ -29,7 +30,7 @@ const PaidTaxReportModal: React.FC<PaidTaxReportModalProps> = ({ isOpen, onClose
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
-    
+
 
     const { filteredData, totals } = useMemo(() => {
         const subscriptionData = users.flatMap(user =>
@@ -103,7 +104,7 @@ const PaidTaxReportModal: React.FC<PaidTaxReportModalProps> = ({ isOpen, onClose
         if (endDate) {
             combinedData = combinedData.filter(item => new Date(item.date) <= new Date(endDate));
         }
-        
+
         const calcTotals = combinedData.reduce((acc, item) => {
             acc.totalAmountPaid += item.amountPaid;
             acc.totalTaxAmount += item.taxAmount;
@@ -116,7 +117,7 @@ const PaidTaxReportModal: React.FC<PaidTaxReportModalProps> = ({ isOpen, onClose
 
 
     if (!isOpen) return null;
-    
+
     const handlePdfExport = () => {
         setIsExportMenuOpen(false);
         const tableRows = filteredData.map(item => `
@@ -141,7 +142,7 @@ const PaidTaxReportModal: React.FC<PaidTaxReportModalProps> = ({ isOpen, onClose
                 </tr>
             </tfoot>
         `;
-        
+
         const htmlContent = `
             <html>
                 <head>
@@ -182,8 +183,16 @@ const PaidTaxReportModal: React.FC<PaidTaxReportModalProps> = ({ isOpen, onClose
         downloadHtmlAsPdf(htmlContent, `Paid_Tax_Report_${new Date().toISOString().split('T')[0]}.pdf`);
     };
 
-    const handleExcelExport = () => {
+    const handleExcelExport = async () => {
         setIsExportMenuOpen(false);
+
+        try {
+            await loadScript('xlsx');
+        } catch (error) {
+            alert('حدث خطأ أثناء تحميل مكتبة Excel. يرجى المحاولة مرة أخرى.');
+            return;
+        }
+
         const dataToExport = filteredData.map(item => ({
             'اسم المشترك': item.userName,
             'النوع': item.type,
@@ -204,14 +213,14 @@ const PaidTaxReportModal: React.FC<PaidTaxReportModalProps> = ({ isOpen, onClose
         const worksheet = XLSX.utils.json_to_sheet(dataToExport);
         XLSX.utils.sheet_add_json(worksheet, [totalRow], { skipHeader: true, origin: -1 });
 
-        worksheet['!cols'] = [{wch: 25}, {wch: 15}, {wch: 40}, {wch: 20}, {wch: 15}, {wch: 15}, {wch: 15}];
+        worksheet['!cols'] = [{ wch: 25 }, { wch: 15 }, { wch: 40 }, { wch: 20 }, { wch: 15 }, { wch: 15 }, { wch: 15 }];
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Paid Tax Report');
         XLSX.writeFile(workbook, `Paid_Tax_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
     };
 
     const inputClass = "w-full p-2 bg-indigo-900/40 border border-slate-600 rounded-md focus:ring-fuchsia-500 focus:border-fuchsia-500 text-sm text-white font-bold placeholder:text-white/70";
-    
+
     return (
         <div className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-70 p-4">
             <div className="bg-indigo-900/90 backdrop-blur-lg text-white rounded-lg shadow-2xl w-full max-w-6xl border border-fuchsia-500/80 max-h-[90vh] flex flex-col">
@@ -250,7 +259,7 @@ const PaidTaxReportModal: React.FC<PaidTaxReportModalProps> = ({ isOpen, onClose
                     <button onClick={onClose} className="py-2 px-4 rounded-md bg-slate-600 hover:bg-slate-500 font-bold text-sm">إغلاق</button>
                     <div ref={exportMenuRef} className="relative">
                         <button onClick={() => setIsExportMenuOpen(p => !p)} className="py-2 px-4 rounded-md bg-purple-600 hover:bg-purple-500 font-bold text-sm flex items-center gap-x-2">
-                            <DownloadIcon className="w-5 h-5"/><span>تصدير</span><ChevronDownIcon className="w-4 h-4"/>
+                            <DownloadIcon className="w-5 h-5" /><span>تصدير</span><ChevronDownIcon className="w-4 h-4" />
                         </button>
                         {isExportMenuOpen && (
                             <div className="absolute bottom-full right-0 mb-2 w-48 bg-slate-800 border border-slate-600 rounded-lg shadow-lg z-20">

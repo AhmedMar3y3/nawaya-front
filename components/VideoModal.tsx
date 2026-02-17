@@ -15,11 +15,15 @@ const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose }) => {
 
   useEffect(() => {
     if (isOpen && drhopeData.videos && drhopeData.videos.length > 0) {
-      setSelectedVideoUrl(getEmbedUrl(drhopeData.videos[0].url));
-    } else {
+      // If we don't have a selection, or current selection is not in the list, pick the first one
+      const firstVideoEmbedUrl = getEmbedUrl(drhopeData.videos[0].url);
+      if (!selectedVideoUrl) {
+        setSelectedVideoUrl(firstVideoEmbedUrl);
+      }
+    } else if (!isOpen) {
       setSelectedVideoUrl(null);
     }
-  }, [isOpen, drhopeData.videos]);
+  }, [isOpen, drhopeData.videos, selectedVideoUrl]);
 
   if (!isOpen) return null;
 

@@ -106,9 +106,9 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                 <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-pink-100/50 rounded-full blur-[100px] animate-pulse" style={{ animationDelay: '2s' }}></div>
             </div>
 
-            <div className="container mx-auto px-4 relative">
-                <div className="max-w-lg mx-auto">
-                    <div className="bg-white/70 backdrop-blur-xl rounded-[40px] px-6 py-8 sm:px-10 sm:py-12 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-slate-200/50 relative overflow-hidden group">
+            <div className=" mx-auto px-4 relative">
+                <div className="max-w-xl mx-auto">
+                    <div className="bg-white/70 backdrop-blur-xl rounded-2xl px-6 py-8 sm:px-10 sm:py-12 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-slate-200/50 relative overflow-hidden group">
                         <div className="absolute inset-0 bg-gradient-to-br from-purple-500/[0.02] to-pink-500/[0.02]"></div>
 
                         <div className="relative text-center">
@@ -168,19 +168,24 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                             )}
                             {!displayWorkshop && (
                                 <>
-                                    <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mb-4 leading-tight tracking-tight">
-                                        قبس من نور ….
-                                        <br />
-                                        وكثيرا من حب وعافيه ….
-                                    </h1>
-                                    <p className="text-sm sm:text-base text-slate-600 mb-8 max-w-lg mx-auto leading-relaxed">
-                                        "ذَلِكَ فَضْلُ اللَّهِ يُؤْتِيهِ مَنْ يَشَاءُ وَاللَّهُ ذُو الْفَضْلِ الْعَظِيمِ"
+                                  <h1 className="text-2xl sm:text-3xl font-black mb-6 leading-relaxed tracking-tight 
+bg-gradient-to-br from-purple-500 to-pink-500 
+bg-clip-text text-transparent">
+  قبسْ من نور ...
+  <br />
+  وكثيرٌ من حبٍ و عافية ...
+</h1>
+                                    <p className="text-base sm:text-lg text-slate-700 mb-6 font-bold leading-relaxed">
+                                        انا هنا لأذكرك بما نسيت - لأطمنك بما تعلم - وتسعى معي فنصل
+                                    </p>
+                                    <p className="text-sm sm:text-base text-slate-600 mb-8 max-w-lg mx-auto leading-relaxed font-amiri">
+                                        "ذَٰلِكَ فَضْلُ اللَّهِ يُؤْتِيهِ مَن يَشَاءُ ۚ وَاللَّهُ ذُو الْفَضْلِ الْعَظِيمِ"
                                     </p>
                                     <button
                                         onClick={onExploreClick}
                                         className={btnClasses}
                                     >
-                                        <span>استكشفي عالمنا الآن</span>
+                                        <span>تصفحي الورش</span>
                                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 transform transition-transform group-hover:-translate-x-1" viewBox="0 0 20 20" fill="currentColor">
                                             <path fillRule="evenodd" d="M7.707 14.707a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l2.293 2.293a1 1 0 010 1.414z" clipRule="evenodd" />
                                         </svg>

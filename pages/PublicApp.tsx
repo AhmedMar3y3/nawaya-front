@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, lazy, memo } from 'react';
 import { useUser } from '../context/UserContext';
 import { Page, Workshop, Package, User, Subscription, ConsultationRequest, NoteResource, Recording, PaymentIntent, OrderStatus, SubscriptionStatus, SubscriptionCreateResponse, CharityCreateResponse, EarliestWorkshopData } from '../types';
 import Header from '../components/Header';
@@ -11,30 +11,41 @@ import WhatsAppButton from '../components/WhatsAppButton';
 import Chatbot from '../components/Chatbot';
 import MusicPlayer from '../components/MusicPlayer';
 import AuthModal from '../components/AuthModal';
-import PaymentModal from '../components/PaymentModal';
-import WorkshopDetailsModal from '../components/WorkshopDetailsModal';
-import UnifiedGiftModal from '../components/UnifiedGiftModal';
-import AttachmentViewerModal from '../components/AttachmentViewerModal';
-import VideoModal from '../components/VideoModal';
-import PhotoAlbumModal from '../components/PhotoAlbumModal';
-import InstagramModal from '../components/InstagramModal';
-import CvModal from '../components/CvModal';
-import NavigationHubModal from '../components/NavigationHubModal';
-import WorkshopsPage from '../pages/WorkshopsPage';
-import ProfilePage from '../pages/ProfilePage';
-import WatchPage from '../pages/WatchPage';
-import { InvoiceModal } from '../components/InvoiceModal';
-import { CertificateModal } from '../components/CertificateModal';
-import ConsultationRequestModal from '../components/ConsultationRequestModal';
-import ReviewsModal from '../components/ReviewsModal';
-import PartnersModal from '../components/PartnersModal';
-import BoutiqueModal from '../components/BoutiqueModal';
-import ProductCheckoutModal from '../components/ProductCheckoutModal';
-
-import LegalModal from '../components/LegalModal';
 import { PrivacyPolicyContent, TermsContent, ShippingPolicyContent, AboutContent } from '../components/LegalContent';
 import Custom404 from '../components/Custom404';
 import { isWorkshopExpired } from '../utils';
+
+// Code Splitting: Lazy load pages and modals for better performance
+const WorkshopsPage = lazy(() => import('../pages/WorkshopsPage'));
+const ProfilePage = lazy(() => import('../pages/ProfilePage'));
+const WatchPage = lazy(() => import('../pages/WatchPage'));
+const PaymentModal = lazy(() => import('../components/PaymentModal'));
+const WorkshopDetailsModal = lazy(() => import('../components/WorkshopDetailsModal'));
+const UnifiedGiftModal = lazy(() => import('../components/UnifiedGiftModal'));
+const AttachmentViewerModal = lazy(() => import('../components/AttachmentViewerModal'));
+const VideoModal = lazy(() => import('../components/VideoModal'));
+const PhotoAlbumModal = lazy(() => import('../components/PhotoAlbumModal'));
+const InstagramModal = lazy(() => import('../components/InstagramModal'));
+const CvModal = lazy(() => import('../components/CvModal'));
+const NavigationHubModal = lazy(() => import('../components/NavigationHubModal'));
+const InvoiceModal = lazy(() => import('../components/InvoiceModal').then(module => ({ default: module.InvoiceModal })));
+const CertificateModal = lazy(() => import('../components/CertificateModal').then(module => ({ default: module.CertificateModal })));
+const ConsultationRequestModal = lazy(() => import('../components/ConsultationRequestModal'));
+const ReviewsModal = lazy(() => import('../components/ReviewsModal'));
+const PartnersModal = lazy(() => import('../components/PartnersModal'));
+const BoutiqueModal = lazy(() => import('../components/BoutiqueModal'));
+const ProductCheckoutModal = lazy(() => import('../components/ProductCheckoutModal'));
+const LegalModal = lazy(() => import('../components/LegalModal'));
+
+// Loading fallback component
+const LoadingFallback = () => (
+    <div className="flex items-center justify-center min-h-screen bg-theme-gradient">
+        <div className="text-center">
+            <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-fuchsia-500 mx-auto mb-4"></div>
+            <p className="text-white text-lg font-bold">جاري التحميل...</p>
+        </div>
+    </div>
+);
 
 const PublicApp: React.FC = () => {
     const {
@@ -241,7 +252,7 @@ const PublicApp: React.FC = () => {
     // Ref to track the opened payment window
     const paymentWindowRef = useRef<Window | null>(null);
 
-    const handleOpenPayment = (url?: string) => {
+    const handleOpenPayment = useCallback((url?: string) => {
         if (url) {
             // If we have a pending window open, redirect it
             if (paymentWindowRef.current && !paymentWindowRef.current.closed) {
@@ -279,7 +290,15 @@ const PublicApp: React.FC = () => {
                 `);
             }
         }
-    };
+    }, []);
+
+    const handleAttachmentView = useCallback((note: NoteResource) => {
+        setAttachmentToView(note);
+    }, []);
+
+    const handleAttachmentClose = useCallback(() => {
+        setAttachmentToView(null);
+    }, []);
 
     // Helper to process Live Stream Access Logic
     const processLiveStreamAccess = (user: User, freshEarliest?: EarliestWorkshopData | null) => {
@@ -341,7 +360,7 @@ const PublicApp: React.FC = () => {
     };
 
     // Handles Auth Modal Closing (X button)
-    const handleAuthModalClose = () => {
+    const handleAuthModalClose = useCallback(() => {
         setIsAuthModalOpen(false);
         // If the user came from Navigation Hub and closed without logging in
         if (returnToHub) {
@@ -353,35 +372,34 @@ const PublicApp: React.FC = () => {
             // If simply closing modal and had a pending action (like from Card), clear it
             setPendingHubAction(null);
         }
-    };
+    }, [returnToHub]);
 
     // Handles Auth Modal Success (Login/Register)
-    const handleAuthModalSuccess = async (user: User, message?: string) => {
+    const handleAuthModalSuccess = useCallback(async (user: User, message?: string) => {
         setIsAuthModalOpen(false);
         showToast(message || `مرحباً ${user.fullName}`);
 
         // IMPORTANT: Refresh earliest workshop and profile data immediately after login 
-        // to ensure accurate subscription checks for live stream access.
-        // We capture the returned values to avoid using stale state (closure issues).
+        // We use Promise.all to fetch fresh data to avoid closure issues with state
         const [freshEarliest] = await Promise.all([
             fetchEarliestWorkshop(),
             fetchProfile()
         ]);
 
-        // Check for pending actions (Shared between Hub and Card)
-        if (pendingHubAction === 'profile') {
-            setIsProfileOpen(true);
-        } else if (pendingHubAction === 'live') {
-            // Pass the fresh EARLIEST WORKSHOP data to ensure it has the correct 'is_subscribed' flag
-            processLiveStreamAccess(user, freshEarliest);
-        }
+        // Small delay to ensure state and DOM are ready
+        setTimeout(() => {
+            if (pendingHubAction === 'profile') {
+                setIsProfileOpen(true);
+            } else if (pendingHubAction === 'live') {
+                processLiveStreamAccess(user, freshEarliest);
+            }
+            // Cleanup intents
+            setReturnToHub(false);
+            setPendingHubAction(null);
+        }, 100);
+    }, [fetchEarliestWorkshop, fetchProfile, pendingHubAction, processLiveStreamAccess, showToast]);
 
-        // Cleanup
-        setReturnToHub(false);
-        setPendingHubAction(null);
-    };
-
-    const handleNavigate = (target: Page | string) => {
+    const handleNavigate = useCallback((target: Page | string) => {
         setIsMobileMenuOpen(false);
         if (target === Page.PROFILE) {
             if (currentUser) {
@@ -396,18 +414,29 @@ const PublicApp: React.FC = () => {
         else if (target === Page.BOUTIQUE) { setBoutiqueInitialView('products'); setIsBoutiqueModalOpen(true); }
         else if (target === 'cart') { setBoutiqueInitialView('cart'); setIsBoutiqueModalOpen(true); }
         else if (target === Page.WORKSHOPS) setCurrentPage(Page.WORKSHOPS);
-    };
+    }, [currentUser, fetchProfile, handleLoginClick]);
 
-    const handleScrollToSection = (sectionId: string) => {
-        if (currentPage !== Page.WORKSHOPS) { setCurrentPage(Page.WORKSHOPS); setTimeout(() => { const element = document.getElementById(sectionId); if (element) element.scrollIntoView({ behavior: 'smooth' }); }, 100); }
-        else { const element = document.getElementById(sectionId); if (element) element.scrollIntoView({ behavior: 'smooth' }); }
-    };
+    const handleScrollToSection = useCallback((sectionId: string) => {
+        if (currentPage !== Page.WORKSHOPS) {
+            setCurrentPage(Page.WORKSHOPS);
+            // Wait for WorkshopsPage to mount if it was lazy-loaded or not active
+            setTimeout(() => {
+                const element = document.getElementById(sectionId);
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth' });
+                }
+            }, 150);
+        } else {
+            const element = document.getElementById(sectionId);
+            if (element) element.scrollIntoView({ behavior: 'smooth' });
+        }
+    }, [currentPage]);
 
 
 
-    const handleCheckout = () => { if (currentUser) { setIsBoutiqueModalOpen(false); setIsProductCheckoutOpen(true); } else { setIsBoutiqueModalOpen(false); handleLoginClick(false); } };
+    const handleCheckout = useCallback(() => { if (currentUser) { setIsBoutiqueModalOpen(false); setIsProductCheckoutOpen(true); } else { setIsBoutiqueModalOpen(false); handleLoginClick(false); } }, [currentUser, handleLoginClick]);
 
-    const handleProductOrderConfirm = (isCard: boolean) => {
+    const handleProductOrderConfirm = useCallback((isCard: boolean) => {
         if (!currentUser || !cart || !cart.items) return;
         const cartItems = cart.items.map(item => ({ productId: item.product.id || item.product_id, quantity: item.quantity, price: item.price || item.product.price }));
         const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
@@ -419,9 +448,9 @@ const PublicApp: React.FC = () => {
         // Cart clearing is handled by server or context refresh usually, but placeOrder mock might need update or we rely on backend.
         // For now assuming placeOrder handles it or we manually refresh cart.
         // Actually API placeOrder should clear cart on backend.
-    };
+    }, [currentUser, cart, placeOrder, showToast]);
 
-    const handleEnrollRequest = async (workshop: Workshop, selectedPackage: Package | null) => {
+    const handleEnrollRequest = useCallback(async (workshop: Workshop, selectedPackage: Package | null) => {
         if (!selectedPackage) return;
         setOpenedWorkshopId(null);
 
@@ -476,13 +505,17 @@ const PublicApp: React.FC = () => {
         } else {
             showToast('فشل إنشاء طلب الاشتراك، يرجى المحاولة لاحقاً.', 'error');
         }
-    };
+    }, [currentUser, createSubscription, fetchProfile, handleLoginClick, showToast]);
 
-    const handleGiftRequest = (workshop: Workshop, selectedPackage: Package | null) => {
+    const handleGiftRequest = useCallback((workshop: Workshop, selectedPackage: Package | null) => {
         setOpenedWorkshopId(null);
         setGiftModalIntent({ workshop, pkg: selectedPackage });
         setIsGiftModalOpen(true);
-    };
+    }, []);
+
+    const handleWatchBack = useCallback(() => {
+        setWatchData(null);
+    }, []);
 
     const handlePaymentSubmit = async (method: 'CARD' | 'BANK_TRANSFER') => {
         if (!paymentModalIntent || !currentUser || !subscriptionApiResponse) return;
@@ -741,17 +774,19 @@ const PublicApp: React.FC = () => {
             />
 
             <main className="min-h-screen pt-24 pb-12">
-                {currentPage === Page.WORKSHOPS && (
-                    <WorkshopsPage
-                        onLiveStreamLoginRequest={handleLiveStreamCardLogin}
-                        onScrollToSection={handleScrollToSection}
-                        onOpenWorkshopDetails={(id) => setOpenedWorkshopId(id)}
-                        onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })}
-                        showToast={showToast}
-                        onShowSubscriptionAlert={() => setShowSubscriptionAlert(true)}
-                        onShowLinkSoonAlert={() => setShowLinkSoonAlert(true)}
-                    />
-                )}
+                <Suspense fallback={<LoadingFallback />}>
+                    {currentPage === Page.WORKSHOPS && (
+                        <WorkshopsPage
+                            onLiveStreamLoginRequest={handleLiveStreamCardLogin}
+                            onScrollToSection={handleScrollToSection}
+                            onOpenWorkshopDetails={(id) => setOpenedWorkshopId(id)}
+                            onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })}
+                            showToast={showToast}
+                            onShowSubscriptionAlert={() => setShowSubscriptionAlert(true)}
+                            onShowLinkSoonAlert={() => setShowLinkSoonAlert(true)}
+                        />
+                    )}
+                </Suspense>
             </main>
 
             <Footer
@@ -768,84 +803,90 @@ const PublicApp: React.FC = () => {
                 initialView={authModalInitialView}
                 showRegisterView={!authModalHideRegister}
             />
-            {openedWorkshopId && <WorkshopDetailsModal workshop={workshops.find(w => w.id === openedWorkshopId)!} onClose={() => setOpenedWorkshopId(null)} onEnrollRequest={handleEnrollRequest} onGiftRequest={handleGiftRequest} showToast={showToast} />}
+            {openedWorkshopId && <Suspense fallback={null}><WorkshopDetailsModal workshop={workshops.find(w => w.id === openedWorkshopId)!} onClose={() => setOpenedWorkshopId(null)} onEnrollRequest={handleEnrollRequest} onGiftRequest={handleGiftRequest} showToast={showToast} /></Suspense>}
             {isPaymentModalOpen && paymentModalIntent && (
-                <PaymentModal
-                    isOpen={isPaymentModalOpen}
-                    onClose={() => { setIsPaymentModalOpen(false); setSubscriptionApiResponse(null); setCharityApiResponse(null); }}
-                    onCardPaymentSubmit={() => paymentModalIntent.type === 'payItForward' ? handleCharityPaymentSubmit('CARD') : handlePaymentSubmit('CARD')}
-                    onBankPaymentSubmit={() => paymentModalIntent.type === 'payItForward' ? handleCharityPaymentSubmit('BANK_TRANSFER') : handlePaymentSubmit('BANK_TRANSFER')}
-                    itemTitle={paymentModalIntent.item.title || paymentModalIntent.item.subject}
-                    itemPackageName={paymentModalIntent.pkg?.name}
-                    amount={paymentModalIntent.amount || 0}
-                    currentUser={currentUser}
-                    onRequestLogin={() => { setIsPaymentModalOpen(false); handleLoginClick(false); setPostLoginPaymentIntent(paymentModalIntent); }}
-                    paymentType={paymentModalIntent.type}
-                    paymentOptions={paymentModalIntent.type === 'payItForward' ? charityApiResponse?.payment_options : subscriptionApiResponse?.payment_options}
-                    bankAccount={paymentModalIntent.type === 'payItForward' ? charityApiResponse?.bank_account : subscriptionApiResponse?.bank_account}
-                    recipientDetails={paymentModalIntent.recipientDetails}
-                    onBack={() => {
-                        // Close payment modal
-                        setIsPaymentModalOpen(false);
-                        // Re-open previous modal based on paymentType
-                        if (paymentModalIntent.type === 'workshop') {
-                            setOpenedWorkshopId(paymentModalIntent.item.id);
-                        } else if (paymentModalIntent.type === 'gift' || paymentModalIntent.type === 'payItForward') {
-                            setGiftModalIntent({
-                                workshop: paymentModalIntent.item as Workshop,
-                                pkg: paymentModalIntent.pkg || (paymentModalIntent.item as Workshop).packages?.[0] || null
-                            });
-                            setIsGiftModalOpen(true);
-                        }
-                    }}
-                />
+                <Suspense fallback={null}>
+                    <PaymentModal
+                        isOpen={isPaymentModalOpen}
+                        onClose={() => { setIsPaymentModalOpen(false); setSubscriptionApiResponse(null); setCharityApiResponse(null); }}
+                        onCardPaymentSubmit={() => paymentModalIntent.type === 'payItForward' ? handleCharityPaymentSubmit('CARD') : handlePaymentSubmit('CARD')}
+                        onBankPaymentSubmit={() => paymentModalIntent.type === 'payItForward' ? handleCharityPaymentSubmit('BANK_TRANSFER') : handlePaymentSubmit('BANK_TRANSFER')}
+                        itemTitle={paymentModalIntent.item.title || paymentModalIntent.item.subject}
+                        itemPackageName={paymentModalIntent.pkg?.name}
+                        amount={paymentModalIntent.amount || 0}
+                        currentUser={currentUser}
+                        onRequestLogin={() => { setIsPaymentModalOpen(false); handleLoginClick(false); setPostLoginPaymentIntent(paymentModalIntent); }}
+                        paymentType={paymentModalIntent.type}
+                        paymentOptions={paymentModalIntent.type === 'payItForward' ? charityApiResponse?.payment_options : subscriptionApiResponse?.payment_options}
+                        bankAccount={paymentModalIntent.type === 'payItForward' ? charityApiResponse?.bank_account : subscriptionApiResponse?.bank_account}
+                        recipientDetails={paymentModalIntent.recipientDetails}
+                        onBack={() => {
+                            // Close payment modal
+                            setIsPaymentModalOpen(false);
+                            // Re-open previous modal based on paymentType
+                            if (paymentModalIntent.type === 'workshop') {
+                                setOpenedWorkshopId(paymentModalIntent.item.id);
+                            } else if (paymentModalIntent.type === 'gift' || paymentModalIntent.type === 'payItForward') {
+                                setGiftModalIntent({
+                                    workshop: paymentModalIntent.item as Workshop,
+                                    pkg: paymentModalIntent.pkg || (paymentModalIntent.item as Workshop).packages?.[0] || null
+                                });
+                                setIsGiftModalOpen(true);
+                            }
+                        }}
+                    />
+                </Suspense>
             )}
             {isGiftModalOpen && giftModalIntent && (
-                <UnifiedGiftModal
-                    workshop={giftModalIntent.workshop}
-                    selectedPackage={giftModalIntent.pkg}
-                    onClose={() => setIsGiftModalOpen(false)}
-                    onBack={() => {
-                        setIsGiftModalOpen(false);
-                        setOpenedWorkshopId(giftModalIntent.workshop.id);
-                    }}
-                    onProceed={handleGiftProceed}
-                    initialData={giftModalIntent.initialData}
-                />
+                <Suspense fallback={null}>
+                    <UnifiedGiftModal
+                        workshop={giftModalIntent.workshop}
+                        selectedPackage={giftModalIntent.pkg}
+                        onClose={() => setIsGiftModalOpen(false)}
+                        onBack={() => {
+                            setIsGiftModalOpen(false);
+                            setOpenedWorkshopId(giftModalIntent.workshop.id);
+                        }}
+                        onProceed={handleGiftProceed}
+                        initialData={giftModalIntent.initialData}
+                    />
+                </Suspense>
             )}
-            {isBoutiqueModalOpen && <BoutiqueModal isOpen={isBoutiqueModalOpen} onClose={() => setIsBoutiqueModalOpen(false)} onCheckout={handleCheckout} onRequestLogin={() => handleLoginClick(false)} initialView={boutiqueInitialView} />}
+            {isBoutiqueModalOpen && <Suspense fallback={null}><BoutiqueModal isOpen={isBoutiqueModalOpen} onClose={() => setIsBoutiqueModalOpen(false)} onCheckout={handleCheckout} onRequestLogin={() => handleLoginClick(false)} initialView={boutiqueInitialView} /></Suspense>}
             {isProductCheckoutOpen && (
-                <ProductCheckoutModal
-                    isOpen={isProductCheckoutOpen}
-                    onClose={() => setIsProductCheckoutOpen(false)}
-                    onBack={() => {
-                        setIsProductCheckoutOpen(false);
-                        setBoutiqueInitialView('cart');
-                        setIsBoutiqueModalOpen(true);
-                    }}
-                    onConfirm={() => handleProductOrderConfirm(false)}
-                    onCardPaymentConfirm={() => handleProductOrderConfirm(true)}
-                    onRequestLogin={() => { setIsProductCheckoutOpen(false); handleLoginClick(false); }}
-                    currentUser={currentUser}
-                    onOpenPayment={handleOpenPayment}
-                    showToast={showToast}
-                />
+                <Suspense fallback={null}>
+                    <ProductCheckoutModal
+                        isOpen={isProductCheckoutOpen}
+                        onClose={() => setIsProductCheckoutOpen(false)}
+                        onBack={() => {
+                            setIsProductCheckoutOpen(false);
+                            setBoutiqueInitialView('cart');
+                            setIsBoutiqueModalOpen(true);
+                        }}
+                        onConfirm={() => handleProductOrderConfirm(false)}
+                        onCardPaymentConfirm={() => handleProductOrderConfirm(true)}
+                        onRequestLogin={() => { setIsProductCheckoutOpen(false); handleLoginClick(false); }}
+                        currentUser={currentUser}
+                        onOpenPayment={handleOpenPayment}
+                        showToast={showToast}
+                    />
+                </Suspense>
             )}
-            {isProfileOpen && <ProfilePage isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} user={currentUser} onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })} onViewAttachment={(note) => setAttachmentToView(note)} onViewRecommendedWorkshop={(id) => { setIsProfileOpen(false); setOpenedWorkshopId(id); }} showToast={showToast} onPayForConsultation={() => { }} onViewInvoice={(details) => setInvoiceToView(details)} onViewCertificate={(details) => setCertificateToView(details)} onOpenPayment={handleOpenPayment} />}
+            {isProfileOpen && <Suspense fallback={null}><ProfilePage isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} user={currentUser} onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })} onViewAttachment={handleAttachmentView} onViewRecommendedWorkshop={(id) => { setIsProfileOpen(false); setOpenedWorkshopId(id); }} showToast={showToast} onPayForConsultation={() => { }} onViewInvoice={(details) => setInvoiceToView(details)} onViewCertificate={(details) => setCertificateToView(details)} onOpenPayment={handleOpenPayment} /></Suspense>}
 
 
-            {isVideoModalOpen && <VideoModal isOpen={isVideoModalOpen} onClose={() => setIsVideoModalOpen(false)} />}
-            {isPhotoAlbumModalOpen && <PhotoAlbumModal isOpen={isPhotoAlbumModalOpen} onClose={() => setIsPhotoAlbumModalOpen(false)} />}
-            {isInstagramModalOpen && <InstagramModal isOpen={isInstagramModalOpen} onClose={() => setIsInstagramModalOpen(false)} />}
-            {isConsultationRequestModalOpen && <ConsultationRequestModal isOpen={isConsultationRequestModalOpen} onClose={() => setIsConsultationRequestModalOpen(false)} onSuccess={() => showToast('تم إرسال طلبك بنجاح', 'success')} />}
-            {isReviewsModalOpen && <ReviewsModal isOpen={isReviewsModalOpen} onClose={() => setIsReviewsModalOpen(false)} />}
-            {isPartnersModalOpen && <PartnersModal isOpen={isPartnersModalOpen} onClose={() => setIsPartnersModalOpen(false)} />}
-            {attachmentToView && <AttachmentViewerModal note={attachmentToView} onClose={() => setAttachmentToView(null)} />}
+            {isVideoModalOpen && <Suspense fallback={null}><VideoModal isOpen={isVideoModalOpen} onClose={() => setIsVideoModalOpen(false)} /></Suspense>}
+            {isPhotoAlbumModalOpen && <Suspense fallback={null}><PhotoAlbumModal isOpen={isPhotoAlbumModalOpen} onClose={() => setIsPhotoAlbumModalOpen(false)} /></Suspense>}
+            {isInstagramModalOpen && <Suspense fallback={null}><InstagramModal isOpen={isInstagramModalOpen} onClose={() => setIsInstagramModalOpen(false)} /></Suspense>}
+            {isConsultationRequestModalOpen && <Suspense fallback={null}><ConsultationRequestModal isOpen={isConsultationRequestModalOpen} onClose={() => setIsConsultationRequestModalOpen(false)} onSuccess={() => showToast('تم إرسال طلبك بنجاح', 'success')} /></Suspense>}
+            {isReviewsModalOpen && <Suspense fallback={null}><ReviewsModal isOpen={isReviewsModalOpen} onClose={() => setIsReviewsModalOpen(false)} /></Suspense>}
+            {isPartnersModalOpen && <Suspense fallback={null}><PartnersModal isOpen={isPartnersModalOpen} onClose={() => setIsPartnersModalOpen(false)} /></Suspense>}
+            {attachmentToView && <Suspense fallback={null}><AttachmentViewerModal note={attachmentToView} onClose={handleAttachmentClose} /></Suspense>}
             {/* Removed ZoomRedirectModal in favor of in-app player */}
-            {invoiceToView && <InvoiceModal isOpen={!!invoiceToView} onClose={() => setInvoiceToView(null)} user={invoiceToView.user} subscription={invoiceToView.subscription} workshop={workshops.find(w => Number(w.id) === Number(invoiceToView.subscription.workshopId))!} />}
-            {certificateToView && currentUser && <CertificateModal isOpen={!!certificateToView} onClose={() => setCertificateToView(null)} user={currentUser} subscription={certificateToView.subscription} workshop={certificateToView.workshop} />}
-            {isCvModalOpen && <CvModal isOpen={isCvModalOpen} onClose={() => setIsCvModalOpen(false)} />}
-            {isNavigationHubOpen && <NavigationHubModal
+            {invoiceToView && <Suspense fallback={null}><InvoiceModal isOpen={!!invoiceToView} onClose={() => setInvoiceToView(null)} user={invoiceToView.user} subscription={invoiceToView.subscription} workshop={workshops.find(w => Number(w.id) === Number(invoiceToView.subscription.workshopId))!} /></Suspense>}
+            {certificateToView && currentUser && <Suspense fallback={null}><CertificateModal isOpen={!!certificateToView} onClose={() => setCertificateToView(null)} user={currentUser} subscription={certificateToView.subscription} workshop={certificateToView.workshop} /></Suspense>}
+            {isCvModalOpen && <Suspense fallback={null}><CvModal isOpen={isCvModalOpen} onClose={() => setIsCvModalOpen(false)} /></Suspense>}
+            {isNavigationHubOpen && <Suspense fallback={null}><NavigationHubModal
                 isOpen={isNavigationHubOpen}
                 userFullName={currentUser?.fullName}
                 onNavigate={(target) => {
@@ -872,17 +913,19 @@ const PublicApp: React.FC = () => {
                     }
                 }}
                 hasActiveLiveStream={isLiveStreamActive}
-            />}
-            {legalModalContent && <LegalModal isOpen={!!legalModalContent} onClose={() => setLegalModalContent(null)} title={legalModalContent.title} content={legalModalContent.content} />}
+            /></Suspense>}
+            {legalModalContent && <Suspense fallback={null}><LegalModal isOpen={!!legalModalContent} onClose={() => setLegalModalContent(null)} title={legalModalContent.title} content={legalModalContent.content} /></Suspense>}
             <Chatbot />
             <WhatsAppButton />
             <MusicPlayer />
             {watchData && (
-                <WatchPage
-                    workshop={watchData.workshop}
-                    recording={watchData.recording}
-                    onBack={() => setWatchData(null)}
-                />
+                <Suspense fallback={<LoadingFallback />}>
+                    <WatchPage
+                        workshop={watchData.workshop}
+                        recording={watchData.recording}
+                        onBack={handleWatchBack}
+                    />
+                </Suspense>
             )}
             {toasts.map(t => <Toast key={t.id} message={t.message} type={t.type} onClose={() => setToasts(prev => prev.filter(item => item.id !== t.id))} />)}
         </div>

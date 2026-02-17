@@ -4,6 +4,7 @@ import { useUser } from '../context/UserContext';
 import { User, Workshop, Package, SubscriptionStatus } from '../types';
 import { CloseIcon, ArrowCircleUpIcon, DownloadIcon, CheckCircleIcon, ExclamationCircleIcon } from '../components/icons';
 import { normalizePhoneNumber } from '../utils';
+import { loadScript } from '../utils/scriptLoader';
 
 declare const XLSX: any;
 
@@ -20,8 +21,8 @@ interface ParsedRow {
   rowNumber: number;
 }
 
-type ValidationStatus = 
-  | 'valid_new' 
+type ValidationStatus =
+  | 'valid_new'
   | 'valid_existing'
   | 'error_missing_data'
   | 'error_invalid_email'
@@ -40,25 +41,25 @@ interface ValidatedRow {
   isSelected: boolean;
 }
 
-const getStatusInfo = (status: ValidationStatus): { text: string; color: string; icon: React.FC<{className?:string}> } => {
-    switch(status) {
-        case 'valid_new': return { text: 'صالح (مستخدم جديد)', color: 'text-sky-400', icon: CheckCircleIcon };
-        case 'valid_existing': return { text: 'صالح (مستخدم حالي)', color: 'text-green-400', icon: CheckCircleIcon };
-        case 'error_missing_data': return { text: 'خطأ: بيانات ناقصة', color: 'text-red-400', icon: ExclamationCircleIcon };
-        case 'error_invalid_email': return { text: 'خطأ: بريد إلكتروني غير صالح', color: 'text-red-400', icon: ExclamationCircleIcon };
-        case 'error_invalid_phone': return { text: 'خطأ: رقم هاتف غير صالح', color: 'text-red-400', icon: ExclamationCircleIcon };
-        case 'error_duplicate_in_file': return { text: 'خطأ: بيانات مكررة في الملف', color: 'text-red-400', icon: ExclamationCircleIcon };
-        case 'error_email_exists': return { text: 'خطأ: البريد الإلكتروني مسجل لمستخدم آخر', color: 'text-red-400', icon: ExclamationCircleIcon };
-        case 'error_phone_exists': return { text: 'خطأ: الهاتف مسجل لمستخدم آخر', color: 'text-red-400', icon: ExclamationCircleIcon };
-        case 'error_conflict': return { text: 'خطأ: البريد والهاتف مسجلان لمستخدمين مختلفين', color: 'text-red-400', icon: ExclamationCircleIcon };
-        case 'error_already_subscribed': return { text: 'خطأ: مشترك بالفعل في هذه الورشة', color: 'text-red-400', icon: ExclamationCircleIcon };
-        default: return { text: 'غير معروف', color: 'text-slate-400', icon: ExclamationCircleIcon };
-    }
+const getStatusInfo = (status: ValidationStatus): { text: string; color: string; icon: React.FC<{ className?: string }> } => {
+  switch (status) {
+    case 'valid_new': return { text: 'صالح (مستخدم جديد)', color: 'text-sky-400', icon: CheckCircleIcon };
+    case 'valid_existing': return { text: 'صالح (مستخدم حالي)', color: 'text-green-400', icon: CheckCircleIcon };
+    case 'error_missing_data': return { text: 'خطأ: بيانات ناقصة', color: 'text-red-400', icon: ExclamationCircleIcon };
+    case 'error_invalid_email': return { text: 'خطأ: بريد إلكتروني غير صالح', color: 'text-red-400', icon: ExclamationCircleIcon };
+    case 'error_invalid_phone': return { text: 'خطأ: رقم هاتف غير صالح', color: 'text-red-400', icon: ExclamationCircleIcon };
+    case 'error_duplicate_in_file': return { text: 'خطأ: بيانات مكررة في الملف', color: 'text-red-400', icon: ExclamationCircleIcon };
+    case 'error_email_exists': return { text: 'خطأ: البريد الإلكتروني مسجل لمستخدم آخر', color: 'text-red-400', icon: ExclamationCircleIcon };
+    case 'error_phone_exists': return { text: 'خطأ: الهاتف مسجل لمستخدم آخر', color: 'text-red-400', icon: ExclamationCircleIcon };
+    case 'error_conflict': return { text: 'خطأ: البريد والهاتف مسجلان لمستخدمين مختلفين', color: 'text-red-400', icon: ExclamationCircleIcon };
+    case 'error_already_subscribed': return { text: 'خطأ: مشترك بالفعل في هذه الورشة', color: 'text-red-400', icon: ExclamationCircleIcon };
+    default: return { text: 'غير معروف', color: 'text-slate-400', icon: ExclamationCircleIcon };
+  }
 };
 
 const ExcelImportModal: React.FC<ExcelImportModalProps> = ({ isOpen, onClose, onSuccess }) => {
   const { workshops, addUser, addSubscription, checkRegistrationAvailability } = useUser();
-  
+
   const [file, setFile] = useState<File | null>(null);
   const [parsedRows, setParsedRows] = useState<ParsedRow[]>([]);
   const [validatedRows, setValidatedRows] = useState<ValidatedRow[]>([]);
@@ -87,99 +88,108 @@ const ExcelImportModal: React.FC<ExcelImportModalProps> = ({ isOpen, onClose, on
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
-        setFile(selectedFile);
-        parseAndValidateFile(selectedFile);
+      setFile(selectedFile);
+      parseAndValidateFile(selectedFile);
     }
   };
 
-  const parseAndValidateFile = (fileToParse: File) => {
+  const parseAndValidateFile = async (fileToParse: File) => {
     setIsProcessing(true);
     setError('');
+
+    try {
+      await loadScript('xlsx');
+    } catch (err) {
+      setError('حدث خطأ أثناء تحميل مكتبة Excel. يرجى المحاولة مرة أخرى.');
+      setIsProcessing(false);
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = async (e) => {
-        try {
-            const data = new Uint8Array(e.target?.result as ArrayBuffer);
-            const workbook = XLSX.read(data, { type: 'array' });
-            const sheetName = workbook.SheetNames[0];
-            const worksheet = workbook.Sheets[sheetName];
-            const jsonData: any[] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
-            
-            const header = jsonData[0].map((h:any) => h.toString().trim());
-            const nameIndex = header.findIndex((h:string) => h.includes('اسم المستخدم'));
-            const emailIndex = header.findIndex((h:string) => h.includes('البريد الإلكتروني'));
-            const phoneIndex = header.findIndex((h:string) => h.includes('رقم الهاتف'));
+      try {
+        const data = new Uint8Array(e.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const jsonData: any[] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
 
-            if (nameIndex === -1 || emailIndex === -1 || phoneIndex === -1) {
-                setError('الملف يجب أن يحتوي على أعمدة "اسم المستخدم", "البريد الإلكتروني", و "رقم الهاتف".');
-                setIsProcessing(false);
-                return;
-            }
+        const header = jsonData[0].map((h: any) => h.toString().trim());
+        const nameIndex = header.findIndex((h: string) => h.includes('اسم المستخدم'));
+        const emailIndex = header.findIndex((h: string) => h.includes('البريد الإلكتروني'));
+        const phoneIndex = header.findIndex((h: string) => h.includes('رقم الهاتف'));
 
-            const rows: ParsedRow[] = jsonData.slice(1).map((row, index) => ({
-                name: row[nameIndex]?.toString().trim() || '',
-                email: row[emailIndex]?.toString().trim() || '',
-                phone: normalizePhoneNumber(row[phoneIndex]?.toString().trim() || ''),
-                rowNumber: index + 2,
-            })).filter(r => r.name || r.email || r.phone);
-
-            setParsedRows(rows);
-        } catch (err) {
-            setError('حدث خطأ أثناء قراءة الملف. تأكد من أنه ملف Excel صالح.');
-        } finally {
-            setIsProcessing(false);
+        if (nameIndex === -1 || emailIndex === -1 || phoneIndex === -1) {
+          setError('الملف يجب أن يحتوي على أعمدة "اسم المستخدم", "البريد الإلكتروني", و "رقم الهاتف".');
+          setIsProcessing(false);
+          return;
         }
+
+        const rows: ParsedRow[] = jsonData.slice(1).map((row, index) => ({
+          name: row[nameIndex]?.toString().trim() || '',
+          email: row[emailIndex]?.toString().trim() || '',
+          phone: normalizePhoneNumber(row[phoneIndex]?.toString().trim() || ''),
+          rowNumber: index + 2,
+        })).filter(r => r.name || r.email || r.phone);
+
+        setParsedRows(rows);
+      } catch (err) {
+        setError('حدث خطأ أثناء قراءة الملف. تأكد من أنه ملف Excel صالح.');
+      } finally {
+        setIsProcessing(false);
+      }
     };
     reader.readAsArrayBuffer(fileToParse);
   };
-  
+
   useEffect(() => {
     if (parsedRows.length > 0) {
-        const validate = async () => {
-            setIsProcessing(true);
-            const newValidatedRows: ValidatedRow[] = [];
-            const seenEmails = new Set<string>();
-            const seenPhones = new Set<string>();
-            
-            for (const row of parsedRows) {
-                let status: ValidationStatus = 'valid_new';
-                let message = '';
-                let user: User | undefined;
+      const validate = async () => {
+        setIsProcessing(true);
+        const newValidatedRows: ValidatedRow[] = [];
+        const seenEmails = new Set<string>();
+        const seenPhones = new Set<string>();
 
-                if (!row.name || !row.email || !row.phone) {
-                    status = 'error_missing_data';
-                } else if (!/\S+@\S+\.\S+/.test(row.email)) {
-                    status = 'error_invalid_email';
-                } else if (!/^\d{8,}$/.test(row.phone)) {
-                    status = 'error_invalid_phone';
-                } else if (seenEmails.has(row.email.toLowerCase()) || seenPhones.has(row.phone)) {
-                    status = 'error_duplicate_in_file';
-                } else {
-                    seenEmails.add(row.email.toLowerCase());
-                    seenPhones.add(row.phone);
+        for (const row of parsedRows) {
+          let status: ValidationStatus = 'valid_new';
+          let message = '';
+          let user: User | undefined;
 
-                    const { emailUser, phoneUser } = checkRegistrationAvailability(row.email, row.phone);
-                    
-                    if (emailUser && phoneUser) {
-                        if (emailUser.id !== phoneUser.id) status = 'error_conflict';
-                        else { status = 'valid_existing'; user = emailUser; }
-                    } else if (emailUser) {
-                        status = 'error_email_exists';
-                    } else if (phoneUser) {
-                        status = 'error_phone_exists';
-                    }
+          if (!row.name || !row.email || !row.phone) {
+            status = 'error_missing_data';
+          } else if (!/\S+@\S+\.\S+/.test(row.email)) {
+            status = 'error_invalid_email';
+          } else if (!/^\d{8,}$/.test(row.phone)) {
+            status = 'error_invalid_phone';
+          } else if (seenEmails.has(row.email.toLowerCase()) || seenPhones.has(row.phone)) {
+            status = 'error_duplicate_in_file';
+          } else {
+            seenEmails.add(row.email.toLowerCase());
+            seenPhones.add(row.phone);
 
-                    if (user && selectedWorkshopId) {
-                        const isSubscribed = user.subscriptions.some(s => s.workshopId === parseInt(selectedWorkshopId) && s.status !== SubscriptionStatus.REFUNDED);
-                        if (isSubscribed) status = 'error_already_subscribed';
-                    }
-                }
-                
-                newValidatedRows.push({ data: row, status, message, user, isSelected: status.startsWith('valid') });
+            const { emailUser, phoneUser } = checkRegistrationAvailability(row.email, row.phone);
+
+            if (emailUser && phoneUser) {
+              if (emailUser.id !== phoneUser.id) status = 'error_conflict';
+              else { status = 'valid_existing'; user = emailUser; }
+            } else if (emailUser) {
+              status = 'error_email_exists';
+            } else if (phoneUser) {
+              status = 'error_phone_exists';
             }
-            setValidatedRows(newValidatedRows);
-            setIsProcessing(false);
-        };
-        validate();
+
+            if (user && selectedWorkshopId) {
+              const isSubscribed = user.subscriptions.some(s => s.workshopId === parseInt(selectedWorkshopId) && s.status !== SubscriptionStatus.REFUNDED);
+              if (isSubscribed) status = 'error_already_subscribed';
+            }
+          }
+
+          newValidatedRows.push({ data: row, status, message, user, isSelected: status.startsWith('valid') });
+        }
+        setValidatedRows(newValidatedRows);
+        setIsProcessing(false);
+      };
+      validate();
     }
   }, [parsedRows, selectedWorkshopId, checkRegistrationAvailability]);
 
@@ -197,49 +207,55 @@ const ExcelImportModal: React.FC<ExcelImportModalProps> = ({ isOpen, onClose, on
     const isChecked = e.target.checked;
     setValidatedRows(prev => prev.map(r => r.status.startsWith('valid') ? { ...r, isSelected: isChecked } : r));
   };
-  
+
   const handleImport = () => {
-      if (!selectedWorkshopId || !pricePaid || !paymentMethod) {
-          setError('يرجى تحديد الورشة، المبلغ المدفوع، وطريقة الدفع.');
-          return;
-      }
-      
-      const rowsToImport = validatedRows.filter(r => r.isSelected && r.status.startsWith('valid'));
-      if (rowsToImport.length === 0) {
-          setError('لم يتم تحديد أي مستخدمين صالحين للاستيراد.');
-          return;
+    if (!selectedWorkshopId || !pricePaid || !paymentMethod) {
+      setError('يرجى تحديد الورشة، المبلغ المدفوع، وطريقة الدفع.');
+      return;
+    }
+
+    const rowsToImport = validatedRows.filter(r => r.isSelected && r.status.startsWith('valid'));
+    if (rowsToImport.length === 0) {
+      setError('لم يتم تحديد أي مستخدمين صالحين للاستيراد.');
+      return;
+    }
+
+    setIsProcessing(true);
+
+    rowsToImport.forEach(row => {
+      let userToSubscribe: User;
+      if (row.status === 'valid_new') {
+        userToSubscribe = addUser(row.data.name, row.data.email, row.data.phone);
+      } else {
+        userToSubscribe = row.user!;
       }
 
-      setIsProcessing(true);
-      
-      rowsToImport.forEach(row => {
-          let userToSubscribe: User;
-          if (row.status === 'valid_new') {
-              userToSubscribe = addUser(row.data.name, row.data.email, row.data.phone);
-          } else {
-              userToSubscribe = row.user!;
-          }
+      addSubscription(
+        userToSubscribe.id,
+        {
+          workshopId: parseInt(selectedWorkshopId),
+          packageId: selectedPackageId ? parseInt(selectedPackageId) : undefined,
+          pricePaid: parseFloat(pricePaid),
+          paymentMethod: paymentMethod,
+          notes: 'Imported via Excel (Advanced)',
+        },
+        true, // Auto-approve
+        false // Don't send WhatsApp
+      );
+    });
 
-          addSubscription(
-              userToSubscribe.id,
-              {
-                  workshopId: parseInt(selectedWorkshopId),
-                  packageId: selectedPackageId ? parseInt(selectedPackageId) : undefined,
-                  pricePaid: parseFloat(pricePaid),
-                  paymentMethod: paymentMethod,
-                  notes: 'Imported via Excel (Advanced)',
-              },
-              true, // Auto-approve
-              false // Don't send WhatsApp
-          );
-      });
-      
-      onSuccess();
-      onClose();
-      resetState();
+    onSuccess();
+    onClose();
+    resetState();
   };
-  
-  const handleDownloadTemplate = () => {
+
+  const handleDownloadTemplate = async () => {
+    try {
+      await loadScript('xlsx');
+    } catch (err) {
+      alert('حدث خطأ أثناء تحميل مكتبة Excel. يرجى المحاولة مرة أخرى.');
+      return;
+    }
     const data = [['اسم المستخدم', 'البريد الإلكتروني', 'رقم الهاتف']];
     const worksheet = XLSX.utils.aoa_to_sheet(data);
     worksheet['!cols'] = [{ wch: 30 }, { wch: 30 }, { wch: 20 }];
@@ -255,7 +271,7 @@ const ExcelImportModal: React.FC<ExcelImportModalProps> = ({ isOpen, onClose, on
 
   return (
     <div className="fixed inset-0 bg-black/70 z-80 flex items-center justify-center p-4" onClick={onClose}>
-      <div 
+      <div
         className="bg-slate-900 text-white border border-fuchsia-500/50 rounded-lg shadow-xl w-full max-w-5xl h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
@@ -267,27 +283,27 @@ const ExcelImportModal: React.FC<ExcelImportModalProps> = ({ isOpen, onClose, on
         <div className="p-6 overflow-y-auto space-y-6">
           <div className="bg-black/20 p-4 rounded-lg border border-slate-700 space-y-4">
             <div>
-                <h4 className="font-bold text-white mb-2">1. تحميل قائمة المستخدمين</h4>
-                <p className="text-sm text-slate-400 mb-2">ارفع ملف Excel يحتوي على أعمدة "اسم المستخدم", "البريد الإلكتروني", و "رقم الهاتف".</p>
-                <div className="flex items-center gap-x-4">
-                    <input type="file" id="excel-upload-users" onChange={handleFileChange} accept=".xlsx" className="hidden" />
-                    <label htmlFor="excel-upload-users" className="cursor-pointer flex items-center gap-x-2 bg-sky-600 hover:bg-sky-500 text-white font-bold py-2 px-4 rounded-lg text-sm">
-                        <ArrowCircleUpIcon className="w-5 h-5"/> <span>اختر ملف...</span>
-                    </label>
-                    <button type="button" onClick={handleDownloadTemplate} className="text-sm text-slate-300 hover:underline">تحميل القالب</button>
-                    {file && <span className="text-sm text-slate-300 font-semibold">{file.name}</span>}
-                </div>
+              <h4 className="font-bold text-white mb-2">1. تحميل قائمة المستخدمين</h4>
+              <p className="text-sm text-slate-400 mb-2">ارفع ملف Excel يحتوي على أعمدة "اسم المستخدم", "البريد الإلكتروني", و "رقم الهاتف".</p>
+              <div className="flex items-center gap-x-4">
+                <input type="file" id="excel-upload-users" onChange={handleFileChange} accept=".xlsx" className="hidden" />
+                <label htmlFor="excel-upload-users" className="cursor-pointer flex items-center gap-x-2 bg-sky-600 hover:bg-sky-500 text-white font-bold py-2 px-4 rounded-lg text-sm">
+                  <ArrowCircleUpIcon className="w-5 h-5" /> <span>اختر ملف...</span>
+                </label>
+                <button type="button" onClick={handleDownloadTemplate} className="text-sm text-slate-300 hover:underline">تحميل القالب</button>
+                {file && <span className="text-sm text-slate-300 font-semibold">{file.name}</span>}
+              </div>
             </div>
           </div>
-          
+
           {(parsedRows.length > 0 || isProcessing) && (
             <div className="bg-black/20 p-4 rounded-lg border border-slate-700 space-y-4">
               <h4 className="font-bold text-white mb-2">2. تحديد تفاصيل الاشتراك</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div><label className="text-xs text-fuchsia-300">الورشة</label><select value={selectedWorkshopId} onChange={e => setSelectedWorkshopId(e.target.value)} className="w-full p-2 bg-slate-800/60 border border-slate-700 rounded-md text-sm"><option value="" disabled>اختر ورشة</option>{workshops.map(w => <option key={w.id} value={w.id}>{w.title}</option>)}</select></div>
-                  <div><label className="text-xs text-fuchsia-300">الباقة (اختياري)</label><select value={selectedPackageId} onChange={e => setSelectedPackageId(e.target.value)} className="w-full p-2 bg-slate-800/60 border border-slate-700 rounded-md text-sm" disabled={!selectedWorkshop?.packages?.length}><option value="">بدون باقة</option>{selectedWorkshop?.packages?.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-                  <div><label className="text-xs text-fuchsia-300">المبلغ المدفوع</label><input type="number" value={pricePaid} onChange={e => setPricePaid(e.target.value)} className="w-full p-2 bg-slate-800/60 border border-slate-700 rounded-md text-sm"/></div>
-                  <div><label className="text-xs text-fuchsia-300">طريقة الدفع</label><select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value as any)} className="w-full p-2 bg-slate-800/60 border border-slate-700 rounded-md text-sm"><option value="" disabled>اختر طريقة</option><option value="BANK">تحويل بنكي</option><option value="LINK">رابط دفع</option><option value="GIFT">هدية</option><option value="CREDIT">ائتمان</option></select></div>
+                <div><label className="text-xs text-fuchsia-300">الورشة</label><select value={selectedWorkshopId} onChange={e => setSelectedWorkshopId(e.target.value)} className="w-full p-2 bg-slate-800/60 border border-slate-700 rounded-md text-sm"><option value="" disabled>اختر ورشة</option>{workshops.map(w => <option key={w.id} value={w.id}>{w.title}</option>)}</select></div>
+                <div><label className="text-xs text-fuchsia-300">الباقة (اختياري)</label><select value={selectedPackageId} onChange={e => setSelectedPackageId(e.target.value)} className="w-full p-2 bg-slate-800/60 border border-slate-700 rounded-md text-sm" disabled={!selectedWorkshop?.packages?.length}><option value="">بدون باقة</option>{selectedWorkshop?.packages?.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+                <div><label className="text-xs text-fuchsia-300">المبلغ المدفوع</label><input type="number" value={pricePaid} onChange={e => setPricePaid(e.target.value)} className="w-full p-2 bg-slate-800/60 border border-slate-700 rounded-md text-sm" /></div>
+                <div><label className="text-xs text-fuchsia-300">طريقة الدفع</label><select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value as any)} className="w-full p-2 bg-slate-800/60 border border-slate-700 rounded-md text-sm"><option value="" disabled>اختر طريقة</option><option value="BANK">تحويل بنكي</option><option value="LINK">رابط دفع</option><option value="GIFT">هدية</option><option value="CREDIT">ائتمان</option></select></div>
               </div>
             </div>
           )}
@@ -311,7 +327,7 @@ const ExcelImportModal: React.FC<ExcelImportModalProps> = ({ isOpen, onClose, on
                           <td className="p-2">{row.data.name}</td>
                           <td className="p-2">{row.data.email}</td>
                           <td className="p-2 font-mono">{row.data.phone}</td>
-                          <td className={`p-2 font-semibold ${color} flex items-center gap-x-1`}><Icon className="w-4 h-4"/> {text}</td>
+                          <td className={`p-2 font-semibold ${color} flex items-center gap-x-1`}><Icon className="w-4 h-4" /> {text}</td>
                         </tr>
                       );
                     })}
@@ -320,11 +336,11 @@ const ExcelImportModal: React.FC<ExcelImportModalProps> = ({ isOpen, onClose, on
               </div>
             </div>
           )}
-          
+
           {(isProcessing && parsedRows.length === 0) && <div className="text-center text-slate-300">جاري معالجة الملف...</div>}
           {error && <p className="text-red-400 text-sm text-center font-bold">{error}</p>}
         </div>
-        
+
         <footer className="p-4 flex justify-between items-center border-t border-fuchsia-500/50">
           <p className="text-sm text-slate-300">سيتم استيراد {selectedCount} من أصل {validatedRows.length} مستخدم.</p>
           <button onClick={handleImport} disabled={isProcessing || selectedCount === 0} className="py-2 px-6 rounded-md bg-green-600 hover:bg-green-500 text-white font-bold text-sm disabled:opacity-50">
@@ -332,7 +348,7 @@ const ExcelImportModal: React.FC<ExcelImportModalProps> = ({ isOpen, onClose, on
           </button>
         </footer>
       </div>
-       <style>{`.z-80 { z-index: 80; }`}</style>
+      <style>{`.z-80 { z-index: 80; }`}</style>
     </div>
   );
 };

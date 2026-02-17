@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
-import { CloseIcon, PrintIcon, DownloadIcon } from '../../components/icons';
-import { formatArabicDate, downloadHtmlAsPdf } from '../../utils';
+import { CloseIcon, PrintIcon, DownloadIcon } from './icons';
+import { formatArabicDate, downloadHtmlAsPdf } from '../utils';
+import { loadScript } from '../utils/scriptLoader';
 
 declare const XLSX: any;
 
@@ -19,7 +20,13 @@ const AnnualTaxReportModal: React.FC<AnnualTaxReportModalProps> = ({ isOpen, onC
     const taxRate = 0.09;
     const totalTaxDue = totalNetProfit * taxRate;
 
-    const handleExcelExport = () => {
+    const handleExcelExport = async () => {
+        try {
+            await loadScript('xlsx');
+        } catch (error) {
+            alert('حدث خطأ أثناء تحميل مكتبة Excel. يرجى المحاولة مرة أخرى.');
+            return;
+        }
         const dataToExport = [
             { Item: 'صافي أرباح الورش', Amount: workshopProfit.toFixed(2) },
             { Item: 'صافي إيرادات الاستشارات', Amount: consultationProfit.toFixed(2) },
@@ -28,7 +35,7 @@ const AnnualTaxReportModal: React.FC<AnnualTaxReportModalProps> = ({ isOpen, onC
             { Item: 'نسبة الضريبة', Amount: `${(taxRate * 100).toFixed(0)}%` },
             { Item: 'إجمالي الضريبة السنوية المستحقة', Amount: totalTaxDue.toFixed(2) },
         ];
-        
+
         const worksheet = XLSX.utils.json_to_sheet(dataToExport, { skipHeader: true });
         XLSX.utils.sheet_add_aoa(worksheet, [['البند', 'المبلغ']], { origin: 'A1' });
         worksheet['!cols'] = [{ wch: 40 }, { wch: 20 }];
@@ -44,7 +51,7 @@ const AnnualTaxReportModal: React.FC<AnnualTaxReportModalProps> = ({ isOpen, onC
             <tr><td>صافي أرباح البوتيك</td><td>${boutiqueProfit.toFixed(2)}</td></tr>
             <tr style="font-weight: bold; background-color: #f3e8ff;"><td>إجمالي صافي الربح</td><td>${totalNetProfit.toFixed(2)}</td></tr>
         `;
-        
+
         return `
             <html>
                 <head>
@@ -119,8 +126,8 @@ const AnnualTaxReportModal: React.FC<AnnualTaxReportModalProps> = ({ isOpen, onC
                 <footer className="p-4 flex justify-between items-center border-t border-teal-500/50 flex-shrink-0">
                     <button onClick={onClose} className="py-2 px-4 rounded-md bg-slate-600 hover:bg-slate-500 font-bold text-sm">إغلاق</button>
                     <div className="flex items-center gap-x-2">
-                        <button onClick={handleExcelExport} className="py-2 px-4 rounded-md bg-teal-700 hover:bg-teal-600 font-bold text-sm flex items-center gap-x-2"><DownloadIcon className="w-5 h-5"/> تصدير Excel</button>
-                        <button onClick={handlePrint} className="py-2 px-4 rounded-md bg-purple-600 hover:bg-purple-500 font-bold text-sm flex items-center gap-x-2"><PrintIcon className="w-5 h-5"/> طباعة / حفظ PDF</button>
+                        <button onClick={handleExcelExport} className="py-2 px-4 rounded-md bg-teal-700 hover:bg-teal-600 font-bold text-sm flex items-center gap-x-2"><DownloadIcon className="w-5 h-5" /> تصدير Excel</button>
+                        <button onClick={handlePrint} className="py-2 px-4 rounded-md bg-purple-600 hover:bg-purple-500 font-bold text-sm flex items-center gap-x-2"><PrintIcon className="w-5 h-5" /> طباعة / حفظ PDF</button>
                     </div>
                 </footer>
             </div>

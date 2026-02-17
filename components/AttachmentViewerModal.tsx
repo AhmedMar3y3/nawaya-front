@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { CloseIcon, DownloadIcon, EyeIcon, ExternalLinkIcon } from './icons';
 import { NoteResource } from '../types';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
@@ -25,6 +25,10 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [isExplicitPdf, setIsExplicitPdf] = useState(false);
 
+  // Cache the blob to avoid redundant downloads
+  const fetchedBlobRef = useRef<Blob | null>(null);
+  const lastFetchedUrlRef = useRef<string | null>(null);
+
   // Construct the download URL - prioritize the proxy API if we have IDs
   let displayUrl = note.value;
   if (note.id && note.subId) {
@@ -36,8 +40,32 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   const isPreviewing = showPreview;
 
   const [isDownloading, setIsDownloading] = useState(false);
-  const handleDownload = async () => {
+
+  // Reusable download function that can use cached blob
+  const triggerDownload = (blob: Blob, name: string) => {
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.style.display = 'none';
+    link.href = url;
+    link.setAttribute('download', name);
+    document.body.appendChild(link);
+    link.click();
+
+    setTimeout(() => {
+      if (document.body.contains(link)) document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    }, 3000);
+  };
+
+  const handleDownload = useCallback(async () => {
     if (!displayUrl || isDownloading) return;
+
+    // Use cached blob if available to avoid redundant network request
+    if (fetchedBlobRef.current) {
+      triggerDownload(fetchedBlobRef.current, fileName);
+      return;
+    }
+
     setIsDownloading(true);
 
     const token = localStorage.getItem('auth_token');
@@ -61,11 +89,10 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
         const fileNameMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
         if (fileNameMatch && fileNameMatch[1]) {
           downloadFileName = fileNameMatch[1];
-          setDisplayName(downloadFileName); // Update UI to match server name
+          setDisplayName(downloadFileName);
         }
       }
 
-      // Detect MIME type and ensure correct extension
       const contentType = response.data.type || response.headers['content-type'];
       const isActuallyPdf = contentType === 'application/pdf' || downloadFileName.toLowerCase().endsWith('.pdf');
 
@@ -73,24 +100,16 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
         downloadFileName += '.pdf';
       }
 
-      // Use the actual MIME type from response instead of forcing octet-stream
       const downloadBlob = new Blob([response.data], { type: contentType || 'application/octet-stream' });
-      const url = window.URL.createObjectURL(downloadBlob);
-      const link = document.createElement('a');
-      link.style.display = 'none';
-      link.href = url;
-      link.setAttribute('download', downloadFileName);
-      document.body.appendChild(link);
-      link.click();
 
-      setTimeout(() => {
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(url);
-      }, 3000);
+      // Store in ref for future use (like if user toggles preview then clicks download)
+      fetchedBlobRef.current = downloadBlob;
+
+      triggerDownload(downloadBlob, downloadFileName);
     } catch (error) {
       if (onDownloadError) onDownloadError('تعذر التحميل المباشر. جاري المحاولة بطريقة بديلة...');
 
-      // Fallback: Try to use a hidden iframe to force download
+      // Fallback
       const iframe = document.createElement('iframe');
       iframe.style.display = 'none';
 
@@ -112,83 +131,80 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
     } finally {
       setIsDownloading(false);
     }
-  };
+  }, [displayUrl, isDownloading, fileName, onDownloadError]);
 
   // When forced preview or viewable state changes, fetch the blob if needed
   useEffect(() => {
-    if (isPreviewing && displayUrl && displayUrl.startsWith('http')) {
-      const fetchBlob = async () => {
-        setLoading(true);
-        try {
-          const token = localStorage.getItem('auth_token');
-          const isApiUrl = displayUrl.toLowerCase().includes('/api/') || displayUrl.toLowerCase().includes('api.');
+    // Already fetched or not in preview
+    if (!isPreviewing || !displayUrl || !displayUrl.startsWith('http')) return;
+    if (lastFetchedUrlRef.current === displayUrl && fetchedBlobRef.current) return;
 
-          const response = await axios.get(displayUrl, {
-            responseType: 'blob',
-            headers: {
-              ...(token && isApiUrl ? { 'Authorization': `Bearer ${token}` } : {}),
-              'Pragma': 'no-cache',
-              'Cache-Control': 'no-cache',
-              'Expires': '0'
-            }
-          });
+    const fetchBlob = async () => {
+      setLoading(true);
+      try {
+        const token = localStorage.getItem('auth_token');
+        const isApiUrl = displayUrl.toLowerCase().includes('/api/') || displayUrl.toLowerCase().includes('api.');
 
-          // Check for PDF type explicitly
-          const isPdfBlob = response.data.type === 'application/pdf';
-          if (isPdfBlob) {
-            setIsExplicitPdf(true);
+        const response = await axios.get(displayUrl, {
+          responseType: 'blob',
+          headers: {
+            ...(token && isApiUrl ? { 'Authorization': `Bearer ${token}` } : {}),
+            'Pragma': 'no-cache',
+            'Cache-Control': 'no-cache',
+            'Expires': '0'
           }
+        });
 
-          // Check for filename in response
-          const contentDisposition = response.headers['content-disposition'];
-          let finalName = displayName;
-          if (contentDisposition) {
-            const fileNameMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
-            if (fileNameMatch && fileNameMatch[1]) {
-              finalName = fileNameMatch[1];
-            }
-          }
+        // Store the blob for both preview and future download
+        const blobData = response.data;
+        fetchedBlobRef.current = blobData;
+        lastFetchedUrlRef.current = displayUrl;
 
-          // Ensure .pdf extension if it's a PDF
-          if ((isPdfBlob || finalName.toLowerCase().endsWith('.pdf')) && !finalName.toLowerCase().endsWith('.pdf')) {
-            finalName += '.pdf';
-          }
-          setDisplayName(finalName);
-
-          const url = window.URL.createObjectURL(response.data);
-          setBlobUrl(url);
-        } catch (error) {
-          if (onDownloadError) onDownloadError('تعذر تحميل الملف بكامل صلاحيات الدخول.');
-        } finally {
-          setLoading(false);
+        const isPdfBlob = blobData.type === 'application/pdf';
+        if (isPdfBlob) {
+          setIsExplicitPdf(true);
         }
-      };
 
-      fetchBlob();
-    }
+        const contentDisposition = response.headers['content-disposition'];
+        let finalName = displayName;
+        if (contentDisposition) {
+          const fileNameMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
+          if (fileNameMatch && fileNameMatch[1]) {
+            finalName = fileNameMatch[1];
+          }
+        }
 
+        if ((isPdfBlob || finalName.toLowerCase().endsWith('.pdf')) && !finalName.toLowerCase().endsWith('.pdf')) {
+          finalName += '.pdf';
+        }
+        setDisplayName(finalName);
+
+        const url = window.URL.createObjectURL(blobData);
+        setBlobUrl(url);
+      } catch (error) {
+        if (onDownloadError) onDownloadError('تعذر تحميل الملف بكامل صلاحيات الدخول.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBlob();
+
+    return () => {
+      // We don't revoke local blobUrl here if we want to keep it while the modal is open
+    };
+  }, [displayUrl, isPreviewing, displayName, onDownloadError]);
+
+  // Cleanup on unmount
+  useEffect(() => {
     return () => {
       if (blobUrl) {
         window.URL.revokeObjectURL(blobUrl);
-        setBlobUrl(null);
       }
     };
-  }, [displayUrl, isPreviewing]);
+  }, [blobUrl]);
 
   const finalDisplayUrl = blobUrl || displayUrl;
-
-  const handlePrint = () => {
-    if (isViewable || isPreviewing) {
-      const printWindow = window.open(finalDisplayUrl, '_blank');
-      if (printWindow) {
-        printWindow.onload = () => {
-          printWindow.print();
-        };
-      }
-    } else {
-      handleDownload();
-    }
-  };
 
   return (
     <div className="fixed inset-0 bg-black/95 z-[100] flex flex-col items-center justify-center p-2 sm:p-4 md:p-10 backdrop-blur-md cursor-pointer" onClick={onClose}>
@@ -257,12 +273,19 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
               ) : (
                 <div className="w-full flex-grow flex flex-col items-center justify-center bg-white/5 rounded-lg overflow-hidden border border-white/10">
                   {/* Simplifed Iframe Viewer for better cross-browser (especially Safari) blob support */}
-                  <iframe
-                    src={finalDisplayUrl}
-                    className="w-full flex-grow border-none pdf-viewer-container"
-                    style={{ minHeight: '60dvh' }}
-                    title={fileName}
-                  />
+                  {(blobUrl || !displayUrl.toLowerCase().includes('api')) ? (
+                    <iframe
+                      src={finalDisplayUrl}
+                      className="w-full flex-grow border-none pdf-viewer-container"
+                      style={{ minHeight: '60dvh' }}
+                      title={fileName}
+                    />
+                  ) : (
+                    <div className="flex-grow flex flex-col items-center justify-center p-12 text-slate-400 bg-slate-900/50">
+                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-fuchsia-500 mb-4"></div>
+                      <p className="font-bold">جاري تجهيز استعراض الملف...</p>
+                    </div>
+                  )}
                   {!isPdf && !isImage && (
                     <p className="mt-2 text-[10px] text-yellow-400/70 p-2" dir="rtl">
                       * ملاحظة: إذا لم يظهر الملف، قد يكون نوعه غير مدعوم للمعاينة المباشرة. يمكنك استخدام زر "الفتح في نافذة جديدة" بالأعلى.
@@ -370,4 +393,4 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   );
 };
 
-export default AttachmentViewerModal;
+export default React.memo(AttachmentViewerModal);
