@@ -96,6 +96,7 @@ interface UserContextType {
     login: (email: string, phone: string) => Promise<{ user?: User; error?: string; message?: string }>;
     adminLogin: (userData: any) => void;
     logout: () => void;
+    fetchNotifications: (force?: boolean) => Promise<void>;
     register: (fullName: string, email: string, phone: string, countryId: number) => Promise<{ user?: User; error?: string; message?: string }>;
     checkRegistrationAvailability: (email: string, phone: string) => RegistrationAvailability;
     findUserByCredential: (type: 'email' | 'phone', value: string) => User | null;
@@ -159,6 +160,8 @@ interface UserContextType {
     deletePartner: (id: string) => void;
     addBroadcastToHistory: (campaign: Omit<BroadcastCampaign, 'id' | 'timestamp'>) => BroadcastCampaign;
     fetchDrHopeContent: () => Promise<void>;
+    fetchProducts: () => Promise<void>;
+    fetchPartners: () => Promise<void>;
 
     // Expenses
     addExpense: (expense: Omit<Expense, 'id'>) => void;
@@ -234,9 +237,32 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [countries, setCountries] = useState<Country[]>([]);
     const [countriesDebugInfo, setCountriesDebugInfo] = useState<string>('');
 
+    // Request Deduplication: Prevent concurrent API calls
+    const fetchWorkshopsInProgress = React.useRef(false);
+    const fetchDrHopeContentInProgress = React.useRef(false);
+    const fetchProductsInProgress = React.useRef(false);
+    const fetchPartnersInProgress = React.useRef(false);
+    const fetchProfileRequest = React.useRef<Promise<any> | null>(null);
+    const fetchEarliestWorkshopRequest = React.useRef<Promise<EarliestWorkshopData | null> | null>(null);
+    const sessionCheckInProgress = React.useRef(false);
+    const lastDrHopeContentFetch = React.useRef<number>(0);
+    const lastProductsFetch = React.useRef<number>(0);
+    const lastPartnersFetch = React.useRef<number>(0);
+    const lastSessionCheck = React.useRef<number>(0);
+    const hasFetchedEarliestWorkshop = React.useRef(false);
+    const hasFetchedNotifications = React.useRef(false);
+    const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
     // Moved useEffects to bottom to fix hosting issues
 
-    const fetchWorkshops = async (options?: { page?: number; type?: string; search?: string }) => {
+    const fetchWorkshops = React.useCallback(async (options?: { page?: number; type?: string; search?: string }) => {
+        // Prevent concurrent calls
+        if (fetchWorkshopsInProgress.current) {
+            console.log('[fetchWorkshops] Request already in progress, skipping...');
+            return;
+        }
+
+        fetchWorkshopsInProgress.current = true;
         try {
             const queryParams = new URLSearchParams();
             queryParams.append('per_page', '10');
@@ -306,10 +332,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } catch (error) {
             setWorkshops([]);
             setPaginationMeta(null);
+        } finally {
+            fetchWorkshopsInProgress.current = false;
         }
-    };
+    }, []);
 
-    const fetchWorkshopDetails = async (id: number): Promise<Workshop | null> => {
+    const fetchWorkshopDetails = React.useCallback(async (id: number): Promise<Workshop | null> => {
         try {
             const url = `${API_BASE_URL}${API_ENDPOINTS.GENERAL.WORKSHOPS}/${id}`;
             const response = await fetch(url);
@@ -362,54 +390,85 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             return null;
         }
-    };
+    }, [workshops]);
 
-    const fetchEarliestWorkshop = async (): Promise<EarliestWorkshopData | null> => {
-        try {
-            const token = localStorage.getItem('auth_token');
-            const headers: HeadersInit = {
-                'Accept': 'application/json',
-                'Content-Type': 'application/json'
-            };
-            if (token) headers['Authorization'] = `Bearer ${token}`;
+    const fetchEarliestWorkshop = React.useCallback(async (force = false): Promise<EarliestWorkshopData | null> => {
+        if (!force && hasFetchedEarliestWorkshop.current) {
+            return earliestWorkshop;
+        }
 
-            const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.GENERAL.EARLIEST_WORKSHOP}`, { headers });
-            if (!response.ok) {
-                return null;
-            }
+        if (fetchEarliestWorkshopRequest.current) {
+            console.log('[fetchEarliestWorkshop] Returning existing promise...');
+            return fetchEarliestWorkshopRequest.current;
+        }
 
-            const data: EarliestWorkshopResponse = await response.json();
-
-            if (data.key === 'success' && data.data) {
-                const w = data.data as any;
-
-                // Normalize data to avoid static fallbacks in UI
-                const normalized: EarliestWorkshopData = {
-                    id: w.id,
-                    title: w.title,
-                    type: w.type || 'online',
-                    online_link: w.online_link || w.zoomLink || null,
-                    start_date: w.start_date || w.startDate || w.date || "",
-                    start_time: w.start_time || w.startTime || w.time || "00:00",
-                    is_subscribed: w.is_subscribed ?? w.isSubscribed ?? false,
-                    requires_authentication: w.requires_authentication ?? w.requiresAuthentication ?? false,
-                    instructor: w.instructor || w.teacher || w.teacher_name || "",
-                    package_type: w.package_type,
+        fetchEarliestWorkshopRequest.current = (async () => {
+            try {
+                const token = localStorage.getItem('auth_token');
+                const headers: HeadersInit = {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
                 };
+                if (token) headers['Authorization'] = `Bearer ${token}`;
 
-                setEarliestWorkshop(normalized);
-                return normalized;
-            } else {
+                const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.GENERAL.EARLIEST_WORKSHOP}`, { headers });
+                if (!response.ok) {
+                    return null;
+                }
+
+                const data: EarliestWorkshopResponse = await response.json();
+
+                if (data.key === 'success' && data.data) {
+                    const w = data.data as any;
+
+                    const normalized: EarliestWorkshopData = {
+                        id: w.id,
+                        title: w.title,
+                        type: w.type || 'online',
+                        online_link: w.online_link || w.zoomLink || null,
+                        start_date: w.start_date || w.startDate || w.date || "",
+                        start_time: w.start_time || w.startTime || w.time || "00:00",
+                        is_subscribed: w.is_subscribed ?? w.isSubscribed ?? false,
+                        requires_authentication: w.requires_authentication ?? w.requiresAuthentication ?? false,
+                        instructor: w.instructor || w.teacher || w.teacher_name || "",
+                        package_type: w.package_type,
+                    };
+                    hasFetchedEarliestWorkshop.current = true;
+
+                    setEarliestWorkshop(prev => {
+                        if (JSON.stringify(prev) === JSON.stringify(normalized)) return prev;
+                        return normalized;
+                    });
+                    return normalized;
+                    setEarliestWorkshop(null);
+                    return null;
+                }
+            } catch (error) {
                 setEarliestWorkshop(null);
                 return null;
+            } finally {
+                fetchEarliestWorkshopRequest.current = null;
             }
-        } catch (error) {
-            setEarliestWorkshop(null);
-            return null;
-        }
-    };
+        })();
 
-    const fetchDrHopeContent = async () => {
+        return fetchEarliestWorkshopRequest.current;
+    }, []);
+
+    const fetchDrHopeContent = React.useCallback(async () => {
+        // Prevent concurrent calls
+        if (fetchDrHopeContentInProgress.current) {
+            console.log('[fetchDrHopeContent] Request already in progress, skipping...');
+            return;
+        }
+
+        // Check cache (5 minutes) - Only if we already have some data
+        const now = Date.now();
+        if (now - lastDrHopeContentFetch.current < CACHE_DURATION && drhopeData.videos.length > 0) {
+            console.log('[fetchDrHopeContent] Using cached data, skipping...');
+            return;
+        }
+
+        fetchDrHopeContentInProgress.current = true;
         try {
             const token = localStorage.getItem('auth_token');
             const headers: HeadersInit = {
@@ -425,45 +484,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 return res.json();
             };
 
-            // 1. Fetch Products (Boutique)
-            try {
-                const productData = await fetchData(API_ENDPOINTS.DRHOPE.PRODUCTS);
-
-                if (productData.key === 'success' && Array.isArray(productData.data)) {
-                    const mappedProducts: Product[] = productData.data.map((p: any) => ({
-                        id: p.id,
-                        name: p.title,
-                        price: Number(p.price),
-                        imageUrl: p.image, // Map 'image' to 'imageUrl'
-                        description: p.description
-                    }));
-                    setProducts(mappedProducts);
-
-                } else {
-
-                }
-            } catch (e) {
-
-            }
-
-            // 2. Fetch Partners
-            try {
-                const partnerData = await fetchData(API_ENDPOINTS.DRHOPE.PARTNERS);
-                if (partnerData.key === 'success' && Array.isArray(partnerData.data)) {
-                    const mappedPartners: Partner[] = partnerData.data.map((p: any) => ({
-                        id: p.id,
-                        name: p.title || p.name, // Map 'title' (from API) to 'name'
-                        logo: p.image || p.logo, // Map 'image' (from API) to 'logo'
-                        description: p.description,
-                        websiteUrl: p.website_url,
-                        instagramUrl: p.instagram_url,
-                        twitterUrl: p.twitter_url
-                    }));
-                    setPartners(mappedPartners);
-                }
-            } catch (e) { }
-
-            // 3. Fetch Dr Hope Specifics (Videos, Gallery, Insta, Reviews)
+            // Fetch Dr Hope Specifics (Videos, Gallery, Insta, Reviews)
             const results = await Promise.allSettled([
                 fetchData(API_ENDPOINTS.DRHOPE.VIDEOS),
                 fetchData(API_ENDPOINTS.DRHOPE.GALLERY),
@@ -472,54 +493,122 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             ]);
 
             setDrhopeData(prev => {
-                let newData = { ...prev };
+                const newData = { ...prev };
 
-                const videosData = results[0];
-                const galleryData = results[1];
-                const instaData = results[2];
+                const [videosRes, galleryRes, instaRes, reviewsRes] = results;
 
                 // Videos
-                if (videosData.status === 'fulfilled' && videosData.value.key === 'success') {
-                    newData.videos = videosData.value.data.map((v: any) => ({
-                        id: v.id,
+                if (videosRes.status === 'fulfilled' && videosRes.value.key === 'success') {
+                    newData.videos = (videosRes.value.data as any[]).map((v: any) => ({
+                        id: String(v.id),
                         title: v.title,
-                        url: v.link || v.url // Prioritize 'link' as per API response
+                        url: v.link || v.url
                     }));
                 }
 
                 // Photos (Gallery)
-                if (galleryData.status === 'fulfilled' && galleryData.value.key === 'success') {
-                    // Assuming gallery returns objects with 'image' property
-                    // If it returns strings directly, adjust. Based on products, likely objects.
-                    // Let's assume structure: [{id, image}, ...]
-                    newData.photos = galleryData.value.data.map((item: any) => item.image || item.url || item);
+                if (galleryRes.status === 'fulfilled' && galleryRes.value.key === 'success') {
+                    newData.photos = (galleryRes.value.data as any[]).map((item: any) => item.image || item.url || item);
                 }
 
                 // Instagram Lives
-                if (instaData.status === 'fulfilled' && instaData.value.key === 'success') {
-                    newData.instagramLinks = instaData.value.data.map((l: any) => ({
-                        id: l.id,
+                if (instaRes.status === 'fulfilled' && instaRes.value.key === 'success') {
+                    newData.instagramLinks = (instaRes.value.data as any[]).map((l: any) => ({
+                        id: String(l.id),
                         title: l.title,
-                        url: l.link || l.url // Prioritize 'link' as per API response
+                        url: l.link || l.url
                     }));
                 }
 
                 // Reviews
-                // Note: reviewsData is now the 4th element in the promise array (index 3)
-                const reviewsData = results[3];
-                if (reviewsData.status === 'fulfilled' && reviewsData.value.key === 'success') {
-                    newData.reviews = reviewsData.value.data;
+                if (reviewsRes.status === 'fulfilled' && reviewsRes.value.key === 'success') {
+                    newData.reviews = reviewsRes.value.data;
                 }
 
                 return newData;
             });
 
+            // Update cache timestamp
+            lastDrHopeContentFetch.current = Date.now();
+
         } catch (error) {
-
+            console.error('[fetchDrHopeContent] Main fetch failed:', error);
+        } finally {
+            fetchDrHopeContentInProgress.current = false;
         }
-    };
+    }, []);
 
-    const fetchSettings = async () => {
+    const fetchProducts = React.useCallback(async () => {
+        if (fetchProductsInProgress.current) return;
+
+        const now = Date.now();
+        if (now - lastProductsFetch.current < CACHE_DURATION && products.length > 0) return;
+
+        fetchProductsInProgress.current = true;
+        try {
+            const token = localStorage.getItem('auth_token');
+            const headers: HeadersInit = { 'Accept': 'application/json', 'Content-Type': 'application/json' };
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+
+            const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.DRHOPE.PRODUCTS}`, { headers });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const productData = await res.json();
+
+            if (productData.key === 'success' && Array.isArray(productData.data)) {
+                const mappedProducts: Product[] = productData.data.map((p: any) => ({
+                    id: p.id,
+                    name: p.title,
+                    price: Number(p.price),
+                    imageUrl: p.image,
+                    description: p.description
+                }));
+                setProducts(mappedProducts);
+                lastProductsFetch.current = Date.now();
+            }
+        } catch (e) {
+            console.error('[fetchProducts] failed:', e);
+        } finally {
+            fetchProductsInProgress.current = false;
+        }
+    }, []);
+
+    const fetchPartners = React.useCallback(async () => {
+        if (fetchPartnersInProgress.current) return;
+
+        const now = Date.now();
+        if (now - lastPartnersFetch.current < CACHE_DURATION && partners.length > 0) return;
+
+        fetchPartnersInProgress.current = true;
+        try {
+            const token = localStorage.getItem('auth_token');
+            const headers: HeadersInit = { 'Accept': 'application/json', 'Content-Type': 'application/json' };
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+
+            const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.DRHOPE.PARTNERS}`, { headers });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const partnerData = await res.json();
+
+            if (partnerData.key === 'success' && Array.isArray(partnerData.data)) {
+                const mappedPartners: Partner[] = partnerData.data.map((p: any) => ({
+                    id: p.id,
+                    name: p.title || p.name,
+                    logo: p.image || p.logo,
+                    description: p.description,
+                    websiteUrl: p.website_url,
+                    instagramUrl: p.instagram_url,
+                    twitterUrl: p.twitter_url
+                }));
+                setPartners(mappedPartners);
+                lastPartnersFetch.current = Date.now();
+            }
+        } catch (e) {
+            console.error('[fetchPartners] failed:', e);
+        } finally {
+            fetchPartnersInProgress.current = false;
+        }
+    }, []);
+
+    const fetchSettings = React.useCallback(async () => {
         try {
             const url = `${API_BASE_URL}${API_ENDPOINTS.GENERAL.SETTINGS}`;
 
@@ -557,17 +646,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
         } catch (error) {
         }
-    };
+    }, []);
 
     // Removed synchronizing effect that cleared currentUser on refresh
 
-    // Fetch profile data when user logs in
-    useEffect(() => {
-        if (currentUser && currentUser.token) {
-
-            fetchProfile();
-        }
-    }, [currentUser?.id]); // Only trigger when user ID changes (login/logout)
+    // Removed redundant fetchProfile useEffect - it's now called only from ProfilePage when needed
+    // The session check below will handle token validation
 
     // Fetch Cart when user logs in
     useEffect(() => {
@@ -578,7 +662,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     }, [currentUser?.id]);
 
-    const fetchCart = async () => {
+    const fetchCart = React.useCallback(async () => {
         try {
             const token = localStorage.getItem('auth_token');
             if (!token) return;
@@ -596,9 +680,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } catch (error) {
 
         }
-    };
+    }, []);
 
-    const addToCart = async (productId: number, quantity: number = 1) => {
+    const addToCart = React.useCallback(async (productId: number, quantity: number = 1) => {
         if (!currentUser) return false;
         try {
             const token = localStorage.getItem('auth_token');
@@ -621,9 +705,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             return false;
         }
-    };
+    }, [currentUser]);
 
-    const updateCartItem = async (cartItemId: number, quantity: number) => {
+    const updateCartItem = React.useCallback(async (cartItemId: number, quantity: number) => {
 
 
         // Optimistic Update
@@ -675,9 +759,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (previousCart) setCart(previousCart);
             return false;
         }
-    };
+    }, [cart, fetchCart]);
 
-    const removeFromCart = async (cartItemId: number) => {
+    const removeFromCart = React.useCallback(async (cartItemId: number) => {
 
 
         // Optimistic Update
@@ -720,9 +804,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (previousCart) setCart(previousCart);
             return false;
         }
-    };
+    }, [cart, fetchCart]);
 
-    const fetchOrderSummary = async (): Promise<OrderSummaryResponse | null> => {
+    const fetchOrderSummary = React.useCallback(async (): Promise<OrderSummaryResponse | null> => {
         try {
             const token = localStorage.getItem('auth_token');
             if (!token) return null;
@@ -740,9 +824,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             return null;
         }
-    };
+    }, []);
 
-    const createOrder = async (paymentMethod: 'online' | 'bank_transfer'): Promise<CreateOrderResponse> => {
+    const createOrder = React.useCallback(async (paymentMethod: 'online' | 'bank_transfer'): Promise<CreateOrderResponse> => {
         try {
             const token = localStorage.getItem('auth_token');
             if (!token) throw new Error('No auth token');
@@ -774,7 +858,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 data: []
             };
         }
-    };
+    }, [fetchCart]);
 
 
 
@@ -1225,7 +1309,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     // --- Helpers ---
-    const login = async (email: string, phone: string): Promise<{ user?: User; error?: string; message?: string }> => {
+    const login = React.useCallback(async (email: string, phone: string): Promise<{ user?: User; error?: string; message?: string }> => {
         try {
             const formData = new FormData();
             formData.append('email', email);
@@ -1286,6 +1370,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 }
 
                 trackEvent('login', { method: 'api' }, user);
+                // Force refresh on login
+                hasFetchedNotifications.current = false;
+                hasFetchedEarliestWorkshop.current = false;
+                fetchEarliestWorkshop(true);
                 return { user: user, message: data.msg || data.message };
             } else {
                 // Handle API errors
@@ -1296,9 +1384,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             return { error: 'حدث خطأ في الاتصال بالخادم' };
         }
-    };
+    }, [users]);
 
-    const adminLogin = (userData: any) => {
+    const adminLogin = React.useCallback((userData: any) => {
         const { token, user } = userData;
         if (!token || !user) return;
 
@@ -1327,7 +1415,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         trackEvent('login', { method: 'admin_link' }, newUser);
-    };
+    }, [users]);
 
     const findUserByCredential = (type: 'email' | 'phone', value: string) => {
         const normalizedValue = type === 'phone' ? normalizePhoneNumber(value) : value.toLowerCase();
@@ -1343,7 +1431,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
     };
 
-    const register = async (fullName: string, email: string, phone: string, countryId: number): Promise<{ user?: User; error?: string; message?: string }> => {
+    const register = React.useCallback(async (fullName: string, email: string, phone: string, countryId: number): Promise<{ user?: User; error?: string; message?: string }> => {
         try {
             const formData = new FormData();
             formData.append('full_name', fullName);
@@ -1392,166 +1480,14 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             return { error: 'حدث خطأ في الاتصال بالخادم' };
         }
-    };
+    }, []);
 
-    const fetchProfile = async (): Promise<any> => {
-        try {
-            const token = localStorage.getItem('auth_token');
-
-            if (!token) {
-                return null;
-            }
-
-
-            const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.PROFILE.DETAILS}`, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                }
-            });
-
-            const data = await response.json();
-
-
-            if (response.ok && data.key === 'success' && data.data) {
-                const profileData = data.data;
-
-
-                // Extract workshops from API subscriptions and add to workshops state
-                const apiWorkshops: Workshop[] = (profileData.active_subscriptions || [])
-                    .map((sub: any) => {
-                        if (!sub || !sub.workshop) {
-                            // If workshop object is missing, try to find it in existing workshops
-                            const workshopId = Number(sub?.workshop_id || sub?.workshop?.id);
-                            const existing = workshops.find(w => Number(w.id) === workshopId);
-                            if (existing) {
-                                return { ...existing, zoomLink: sub.online_link || existing.zoomLink };
-                            }
-                            return null;
-                        }
-
-                        // Parse date_range if available
-                        const { startDate, endDate } = parseArabicDateRange(sub.workshop.date_range);
-
-                        return {
-                            id: Number(sub.workshop.id),
-                            title: sub.workshop.title,
-                            instructor: sub.workshop.teacher || 'غير محدد',
-                            startDate: startDate,
-                            endDate: endDate,
-                            startTime: sub.workshop.start_time || '09:00',
-                            endTime: sub.workshop.end_time || '17:00',
-                            location: sub.workshop.type_label === 'أونلاين' ? 'أونلاين' :
-                                sub.workshop.type_label === 'حضوري' ? 'حضوري' :
-                                    sub.workshop.type_label === 'مسجلة' ? 'مسجلة' : 'أونلاين وحضوري',
-                            isRecorded: sub.workshop.type_label === 'مسجلة',
-                            zoomLink: sub.online_link || undefined,
-                            city: sub.workshop.address || undefined,
-                            notes: sub.files?.map((f: any) => ({ id: f.id, type: 'file' as const, name: f.title, value: f.file })) || [],
-                            recordings: sub.recordings?.filter((r: any) => r.is_available).map((r: any) => ({
-                                name: r.title,
-                                url: r.link,
-                                accessStartDate: undefined,
-                                accessEndDate: undefined,
-                                availability: r.availability
-                            })) || [],
-                            mediaFiles: sub.attachments?.map((a: any) => ({
-                                type: a.type as 'audio' | 'video',
-                                name: a.title,
-                                value: a.file
-                            })) || [],
-                            certificatesIssued: sub.can_install_certificate || false,
-                            isVisible: true,
-                            isDeleted: false,
-                            topics: [],
-                            reviews: []
-                        };
-                    })
-                    .filter(Boolean) as Workshop[];
-
-
-
-                // Removed merging profile workshops into global workshops state to separate subscribed vs public catalog
-
-                // Map API subscriptions to our Subscription type
-                const subscriptions: Subscription[] = (profileData.active_subscriptions || [])
-                    .filter((sub: any) => sub && sub.workshop) // Filter out incomplete subscriptions
-                    .map((sub: any) => ({
-                        id: `sub-${sub.id}`,
-                        workshopId: sub.workshop.id,
-                        activationDate: new Date().toISOString(),
-                        expiryDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-                        isApproved: true,
-                        status: SubscriptionStatus.ACTIVE,
-                        paymentMethod: 'LINK' as const,
-                        isPayItForwardDonation: false,
-                        isExpired: sub.is_expired,
-                    }));
-
-
-
-                // Extract and map consultations from support_messages
-                const consultations: ConsultationRequest[] = (profileData.support_messages || []).map((msg: any) => ({
-                    id: msg.id,
-                    userId: currentUser.id, // Ensure userId is set for filtering in ProfilePage
-                    message: msg.message,
-                    status: msg.status,
-                    price: msg.price,
-                    date: msg.date,
-                    time: msg.time,
-                    duration_minutes: msg.duration_minutes,
-                    created_at: msg.created_at,
-                    // Map to legacy fields for backward compatibility
-                    subject: msg.message,
-                    requestedAt: msg.created_at,
-                    consultationDate: msg.date !== 'غير محدد' ? msg.date : undefined,
-                    consultationTime: msg.time !== 'غير محدد' ? msg.time : undefined,
-                    durationMinutes: typeof msg.duration_minutes === 'number' ? msg.duration_minutes : undefined,
-                    fee: typeof msg.price === 'number' ? msg.price : undefined,
-                }));
-
-
-
-                // Update consultation requests state
-                setConsultationRequests(consultations);
-
-                // Update current user with fetched data from profile
-                setCurrentUser(prev => {
-                    if (!prev) return null;
-                    const name = profileData.name || profileData.full_name || profileData.fullName;
-                    const email = profileData.email;
-                    const phone = profileData.mobile || profileData.phone || profileData.phone_number;
-
-                    return {
-                        ...prev,
-                        fullName: name || prev.fullName,
-                        email: email || prev.email,
-                        phone: phone || prev.phone,
-                        subscriptions: subscriptions
-                    };
-                });
-
-
-
-                // Fetch notifications after profile is loaded
-                fetchNotifications();
-
-                return profileData;
-            } else {
-
-                return null;
-            }
-        } catch (error) {
-
-            return null;
-        }
-    };
-
-    const fetchNotifications = async () => {
+    const fetchNotifications = React.useCallback(async (force = false) => {
         try {
             const token = localStorage.getItem('auth_token');
             if (!token || !currentUser) return;
+
+            if (!force && hasFetchedNotifications.current) return;
 
             const response = await fetch(`${API_BASE_URL}/api/notifications`, {
                 method: 'GET',
@@ -1589,13 +1525,154 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         notifications: mappedNotifications
                     };
                 });
+                hasFetchedNotifications.current = true;
             }
         } catch (error) {
 
         }
-    };
+    }, [currentUser?.id]);
 
-    const markNotificationAsRead = async (notificationId: string | number): Promise<boolean> => {
+    const fetchProfile = React.useCallback(async (): Promise<any> => {
+        if (fetchProfileRequest.current) {
+            console.log('[fetchProfile] Returning existing promise...');
+            return fetchProfileRequest.current;
+        }
+
+        fetchProfileRequest.current = (async () => {
+            try {
+                const token = localStorage.getItem('auth_token');
+                if (!token) return null;
+
+                const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.PROFILE.DETAILS}`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.key === 'success' && data.data) {
+                    const profileData = data.data;
+
+                    const apiWorkshops: Workshop[] = (profileData.active_subscriptions || [])
+                        .map((sub: any) => {
+                            if (!sub || !sub.workshop) {
+                                const workshopId = Number(sub?.workshop_id || sub?.workshop?.id);
+                                const existing = workshops.find(w => Number(w.id) === workshopId);
+                                if (existing) return { ...existing, zoomLink: sub.online_link || existing.zoomLink };
+                                return null;
+                            }
+
+                            const { startDate, endDate } = parseArabicDateRange(sub.workshop.date_range);
+
+                            return {
+                                id: Number(sub.workshop.id),
+                                title: sub.workshop.title,
+                                instructor: sub.workshop.teacher || 'غير محدد',
+                                startDate: startDate,
+                                endDate: endDate,
+                                startTime: sub.workshop.start_time || '09:00',
+                                endTime: sub.workshop.end_time || '17:00',
+                                location: sub.workshop.type_label === 'أونلاين' ? 'أونلاين' :
+                                    sub.workshop.type_label === 'حضوري' ? 'حضوري' :
+                                        sub.workshop.type_label === 'مسجلة' ? 'مسجلة' : 'أونلاين وحضوري',
+                                isRecorded: sub.workshop.type_label === 'مسجلة',
+                                zoomLink: sub.online_link || undefined,
+                                city: sub.workshop.city || sub.workshop.address || undefined,
+                                country: sub.workshop.country || undefined,
+                                notes: sub.files?.map((f: any) => ({ id: f.id, subId: sub.id, type: 'file' as const, name: f.title, value: f.file })) || [],
+                                recordings: sub.recordings?.filter((r: any) => r.is_available).map((r: any) => ({
+                                    name: r.title,
+                                    url: r.link,
+                                    accessStartDate: undefined,
+                                    accessEndDate: undefined,
+                                    availability: r.availability
+                                })) || [],
+                                mediaFiles: sub.attachments?.map((a: any) => ({
+                                    type: a.type as 'audio' | 'video',
+                                    name: a.title,
+                                    value: a.file
+                                })) || [],
+                                certificatesIssued: sub.can_install_certificate || false,
+                                isVisible: true,
+                                isDeleted: false,
+                                topics: [],
+                                reviews: []
+                            };
+                        })
+                        .filter(Boolean) as Workshop[];
+
+                    const subscriptions: Subscription[] = (profileData.active_subscriptions || [])
+                        .filter((sub: any) => sub && sub.workshop)
+                        .map((sub: any) => ({
+                            id: `sub-${sub.id}`,
+                            workshopId: sub.workshop.id,
+                            activationDate: new Date().toISOString(),
+                            expiryDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+                            isApproved: true,
+                            status: SubscriptionStatus.ACTIVE,
+                            paymentMethod: 'LINK' as const,
+                            isPayItForwardDonation: false,
+                            isExpired: sub.is_expired,
+                        }));
+
+                    const consultations: ConsultationRequest[] = (profileData.support_messages || []).map((msg: any) => ({
+                        id: msg.id,
+                        userId: currentUser.id,
+                        message: msg.message,
+                        status: msg.status,
+                        price: msg.price,
+                        date: msg.date,
+                        time: msg.time,
+                        duration_minutes: msg.duration_minutes,
+                        created_at: msg.created_at,
+                        subject: msg.message,
+                        requestedAt: msg.created_at,
+                        consultationDate: msg.date !== 'غير محدد' ? msg.date : undefined,
+                        consultationTime: msg.time !== 'غير محدد' ? msg.time : undefined,
+                        durationMinutes: typeof msg.duration_minutes === 'number' ? msg.duration_minutes : undefined,
+                        fee: typeof msg.price === 'number' ? msg.price : undefined,
+                    }));
+
+                    setConsultationRequests(consultations);
+
+                    setCurrentUser(prev => {
+                        if (!prev) return null;
+                        const name = profileData.name || profileData.full_name || profileData.fullName;
+                        const email = profileData.email;
+                        const phone = profileData.mobile || profileData.phone || profileData.phone_number;
+
+                        const updatedUser = {
+                            ...prev,
+                            fullName: name || prev.fullName,
+                            email: email || prev.email,
+                            phone: phone || prev.phone,
+                            subscriptions: subscriptions
+                        };
+
+                        if (JSON.stringify(prev) === JSON.stringify(updatedUser)) return prev;
+                        return updatedUser;
+                    });
+
+                    return profileData;
+                } else {
+                    return null;
+                }
+            } catch (error) {
+                return null;
+            } finally {
+                fetchProfileRequest.current = null;
+            }
+        })();
+
+        return fetchProfileRequest.current;
+    }, [currentUser?.id, fetchNotifications, workshops]);
+
+
+
+    const markNotificationAsRead = React.useCallback(async (notificationId: string | number): Promise<boolean> => {
         try {
             const token = localStorage.getItem('auth_token');
             if (!token || !currentUser) return false;
@@ -1637,9 +1714,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             return false;
         }
-    };
+    }, [currentUser?.id]);
 
-    const deleteNotification = async (notificationId: string | number): Promise<boolean> => {
+    const deleteNotification = React.useCallback(async (notificationId: string | number): Promise<boolean> => {
         try {
             const token = localStorage.getItem('auth_token');
             if (!token || !currentUser) return false;
@@ -1681,7 +1758,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             await fetchProfile();
             return false;
         }
-    };
+    }, [currentUser?.id, fetchProfile]);
 
 
     const payForConsultation = async (consultationId: number): Promise<{ success: boolean; invoiceUrl?: string; message?: string }> => {
@@ -1727,7 +1804,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     };
 
-    const logout = async () => {
+    const logout = React.useCallback(async () => {
         try {
             const token = localStorage.getItem('auth_token');
             if (token) {
@@ -1747,8 +1824,11 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             localStorage.removeItem('auth_token');
             // Remove currentUser from localStorage as well since we set it in useEffect
             localStorage.removeItem('currentUser');
+            // Reset fetch flags on logout
+            hasFetchedNotifications.current = false;
+            hasFetchedEarliestWorkshop.current = false;
         }
-    };
+    }, [currentUser]);
 
     const createSubscription = async (input: SubscriptionCreateInput): Promise<SubscriptionCreateResponse | null> => {
         try {
@@ -1916,16 +1996,31 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }, []);
 
     // Re-fetch earliest workshop when auth state might have changed
-    useEffect(() => {
-        fetchEarliestWorkshop();
-    }, [currentUser]);
+    // useEffect(() => {
+    //     fetchEarliestWorkshop();
+    // }, [currentUser]);
 
     // Session Security: Monitor active session
     useEffect(() => {
         const checkSession = async () => {
+            // Prevent concurrent session checks
+            if (sessionCheckInProgress.current) {
+                console.log('[checkSession] Already in progress, skipping...');
+                return;
+            }
+
+            // Throttle: Don't check more than once every 2 minutes
+            const now = Date.now();
+            if (now - lastSessionCheck.current < 2 * 60 * 1000) {
+                return;
+            }
+
             const token = localStorage.getItem('auth_token');
+            // If we have a token but NO currentUser, we should probably trigger a profile fetch rather than return
+            // But if we have NEITHER, we definitely return.
             if (!token || !currentUser) return;
 
+            sessionCheckInProgress.current = true;
             try {
                 // Verify token validity by calling a lightweight protected endpoint (e.g., profile or notifications)
                 const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.PROFILE.DETAILS}`, {
@@ -1933,17 +2028,20 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 });
 
                 if (response.status === 401) {
+                    console.warn('[checkSession] 401 Unauthorized, logging out...');
                     await logout();
-                    // window.location.href = '/'; // Commented out to prevent flash/reload on new server
                 }
             } catch (error) {
-
+                console.error('[checkSession] Session verification failed:', error);
+            } finally {
+                sessionCheckInProgress.current = false;
+                lastSessionCheck.current = Date.now();
             }
         };
 
-        // Check on mount, then every 60 seconds, and on window focus
+        // Check on mount, then every 5 MINUTES, and on window focus
         checkSession();
-        const interval = setInterval(checkSession, 60000);
+        const interval = setInterval(checkSession, 5 * 60 * 1000);
 
         const handleFocus = () => checkSession();
         window.addEventListener('focus', handleFocus);
@@ -1952,7 +2050,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             clearInterval(interval);
             window.removeEventListener('focus', handleFocus);
         };
-    }, [currentUser, logout]); // Dependencies ensure it runs when user logs in
+    }, [currentUser?.id, logout]); // Optimized dependencies
 
     const value: UserContextType = useMemo(() => ({
         currentUser, users, workshops, products, partners, drhopeData, activeTheme, notifications, consultationRequests, pendingGifts, expenses,
@@ -1975,7 +2073,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         addPendingGift, checkAndClaimPendingGifts, donateToPayItForward, grantPayItForwardSeat, updatePendingGift, deletePendingGift, restorePendingGift, permanentlyDeletePendingGift, adminManualClaimGift,
 
-        markNotificationAsRead, deleteNotification, addNotificationForMultipleUsers, updateDrhopeData, addPartner, updatePartner, deletePartner, addBroadcastToHistory, fetchDrHopeContent,
+        markNotificationAsRead, deleteNotification, addNotificationForMultipleUsers, updateDrhopeData, addPartner, updatePartner, deletePartner, addBroadcastToHistory, fetchDrHopeContent, fetchProducts, fetchPartners,
 
         addExpense, updateExpense, deleteExpense, restoreExpense, permanentlyDeleteExpense,
 
@@ -2000,7 +2098,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         buyCharitySeats,
         processCharityPayment,
         isInitialLoading
-    }), [currentUser, users, workshops, products, partners, drhopeData, activeTheme, notifications, consultationRequests, pendingGifts, expenses, broadcastHistory, cart, paginationMeta, countries, countriesDebugInfo, createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop, fetchEarliestWorkshop, fetchDrHopeContent, isInitialLoading]);
+    }), [
+        currentUser, users, workshops, products, partners, drhopeData, activeTheme, notifications, consultationRequests, pendingGifts, expenses, broadcastHistory, cart, paginationMeta, countries, countriesDebugInfo,
+        createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop, fetchEarliestWorkshop, fetchDrHopeContent, isInitialLoading,
+        login, logout, register, fetchProfile, payForConsultation, adminLogin, fetchWorkshops, fetchWorkshopDetails, fetchCart, addToCart, updateCartItem, removeFromCart, fetchOrderSummary, createOrder,
+        markNotificationAsRead, deleteNotification, fetchNotifications, addConsultationRequest // Added critical memoized functions
+    ]);
 
     return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 };
