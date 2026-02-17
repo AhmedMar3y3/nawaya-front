@@ -228,8 +228,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
     const [isPaying, setIsPaying] = useState<number | null>(null);
 
     // Fetch suggested workshops from API
-    const fetchSuggestions = async () => {
-        if (hasAttemptedFetchSuggestionsRef.current) return;
+    const fetchSuggestions = async (force: boolean = false) => {
+        if (!force && hasAttemptedFetchSuggestionsRef.current) return;
         const token = localStorage.getItem('auth_token');
         if (!token) return;
 
@@ -323,7 +323,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
     // Fetch suggestions only when tab is active
     useEffect(() => {
         if (isOpen && activeView === 'recommendations' && recommendations.length === 0 && !isLoadingRecs && !hasAttemptedFetchSuggestionsRef.current) {
-            fetchSuggestions();
+            fetchSuggestions(false);
         }
     }, [isOpen, activeView, recommendations.length, isLoadingRecs]);
 
@@ -1118,7 +1118,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                     <div className="flex justify-between items-center mb-2">
                                         <h3 className="text-lg font-bold text-white">اقترحات ذكية مخصصة</h3>
                                         <button
-                                            onClick={fetchSuggestions}
+                                            onClick={() => fetchSuggestions(true)}
                                             disabled={isLoadingRecs}
                                             className="text-xs bg-white/5 hover:bg-white/10 px-3 py-1 rounded-full border border-white/10 transition-colors text-slate-300"
                                         >
@@ -1153,7 +1153,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                         </div>
                                     ))}
                                 </div>
-                            ) : isSubscribedToAll ? (
+                            ) : (
                                 <div className="text-center p-12 bg-gradient-to-br from-fuchsia-900/40 to-purple-900/40 rounded-2xl border border-fuchsia-500/30 shadow-xl shadow-fuchsia-500/10 relative overflow-hidden">
                                     <div className="absolute top-0 right-0 w-32 h-32 bg-fuchsia-500/10 rounded-full blur-3xl -z-10"></div>
                                     <div className="w-20 h-20 bg-theme-gradient-btn rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-fuchsia-500/40">
@@ -1168,22 +1168,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                             ترقّب الورش القادمة قريباً
                                         </span>
                                     </div>
-                                </div>
-                            ) : (
-                                <div className="text-center p-12 bg-black/20 rounded-2xl border border-dashed border-slate-700/50">
-                                    <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
-                                        <LightBulbIcon className="w-8 h-8 text-fuchsia-400/50" />
-                                    </div>
-                                    <h3 className="text-lg font-bold text-white">ورشات مقترحة لك</h3>
-                                    <p className="text-sm text-slate-400 my-4 max-w-xs mx-auto">لم نجد حالياً أي ورشات مقترحة لك من النظام. هل تود استخدام الذكاء الاصطناعي لتوليد اقتراحات مخصصة؟</p>
-                                    <button
-                                        onClick={handleGenerateRecs}
-                                        disabled={isLoadingRecs}
-                                        className="bg-theme-gradient-btn text-white font-bold py-2.5 px-8 rounded-xl shadow-xl shadow-fuchsia-500/30 transform hover:scale-105 transition-all flex items-center gap-2 mx-auto"
-                                    >
-                                        <LightBulbIcon className="w-5 h-5" />
-                                        توليد اقتراحات ذكية الآن
-                                    </button>
                                 </div>
                             )}
                         </section>
