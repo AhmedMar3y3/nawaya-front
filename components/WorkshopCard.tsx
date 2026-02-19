@@ -72,7 +72,7 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
           100% { left: 150%; }
         }
         .shine-effect {
-          animation: shine 2s infinite linear;
+          animation: shine 2.5s infinite linear;
         }
       `}</style>
 
