@@ -64,7 +64,8 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
 
   return (
     <div
-      className="bg-white rounded-2xl border border-slate-200 flex flex-col h-full transition-all duration-500 transform hover:-translate-y-2 hover:shadow-[0_0_20px_rgba(219,39,119,0.4)] hover:border-pink-400 group overflow-hidden shadow-[0_0_10px_rgba(0,0,0,0.05)] relative"
+      className="bg-white rounded-2xl border border-slate-200 flex flex-col h-full transition-all duration-500 transform hover:-translate-y-2 hover:scale-[1.01] hover:shadow-[0_0_30px_rgba(219,39,119,0.5)] hover:border-pink-500 active:scale-[0.99] active:shadow-[0_0_40px_rgba(219,39,119,0.7)] group overflow-hidden shadow-[0_0_10px_rgba(0,0,0,0.05)] relative cursor-pointer"
+      onClick={handleOpenDetails}
     >
       <style>{`
         @keyframes shine {
@@ -72,7 +73,11 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
           100% { left: 150%; }
         }
         .shine-effect {
-          animation: shine 2.5s infinite linear;
+          display: none;
+        }
+        .group:hover .shine-effect, .group:active .shine-effect {
+          display: block;
+          animation: shine 1.5s infinite linear;
         }
       `}</style>
 

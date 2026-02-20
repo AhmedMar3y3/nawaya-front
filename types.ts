@@ -229,6 +229,8 @@ export interface Subscription {
     recordingAccessOverrides?: { [recordingUrl: string]: { accessStartDate?: string; accessEndDate?: string } };
     isGift?: boolean;
     isExpired?: boolean;
+    isDebt?: boolean;
+    debt?: number;
     isPayItForwardDonation?: boolean; // True if this subscription is just a donation record
     donationRemaining?: number; // Track how much of this donation is left to be used
     gifterName?: string;

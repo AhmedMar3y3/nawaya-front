@@ -344,12 +344,19 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                     paymentMethod: 'LINK' as const,
                     package_type: sub.package_type,
                     isExpired: sub.is_expired,
+                    isDebt: sub.is_debt,
+                    debt: sub.debt,
                     // Store API data for later use
                     apiData: sub
                 };
             })
             .filter(Boolean) as Subscription[];
     }, [profileData]);
+
+    // Calculate total debt from all subscriptions
+    const totalDebt = useMemo(() => {
+        return subscriptions.reduce((sum, sub) => sum + (sub.isDebt ? (sub.debt || 0) : 0), 0);
+    }, [subscriptions]);
 
     // Create workshops from API data
     const apiWorkshops = useMemo(() => {
@@ -615,23 +622,40 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                     <button onClick={onClose} className="p-2 rounded-full hover:bg-white/10"><CloseIcon className="w-6 h-6" /></button>
                 </header>
 
-                <div className="p-4 flex items-center gap-x-4 bg-black/10">
-                    <UserCircleIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
-                    <div>
-                        <h3 className="text-lg font-bold text-white">{user.fullName}</h3>
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-x-6 mt-1 text-sm text-slate-300">
-                            <div className="flex items-center gap-x-2">
-                                <EnvelopeIcon className="w-4 h-4 text-slate-400" />
-                                <span>{user.email}</span>
-                            </div>
-                            {user.phone && (
+                <div className="px-10 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-black/10">
+                    <div className="flex items-center gap-x-4">
+                        <UserCircleIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
+                        <div>
+                            <h3 className="text-lg font-bold text-white">{user.fullName}</h3>
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:gap-x-6 mt-1 text-sm text-slate-300">
                                 <div className="flex items-center gap-x-2">
-                                    <PhoneIcon className="w-4 h-4 text-slate-400" />
-                                    <span>{user.phone}</span>
+                                    <EnvelopeIcon className="w-4 h-4 text-slate-400" />
+                                    <span>{user.email}</span>
                                 </div>
-                            )}
+                                {user.phone && (
+                                    <div className="flex items-center gap-x-2">
+                                        <PhoneIcon className="w-4 h-4 text-slate-400" />
+                                        <span>{user.phone}</span>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </div>
+
+                    {totalDebt > 0 && (
+                        <div className="flex items-center gap-3 bg-gradient-to-r from-amber-500/20 to-amber-600/10 border border-amber-500/40 p-3 rounded-2xl shadow-[0_0_20px_rgba(245,158,11,0.15)] backdrop-blur-md">
+                            <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center border border-amber-500/30 flex-shrink-0">
+                                <InformationCircleIcon className="w-6 h-6 text-amber-400" />
+                            </div>
+                            <div className="flex flex-col">
+                                <span className="text-amber-500/80 text-[10px] font-black uppercase tracking-wider mb-0.5">إجمالي المديونية</span>
+                                <div className="flex items-baseline gap-1">
+                                    <span className="text-white text-xl font-black tracking-tight">{totalDebt}</span>
+                                    <span className="text-amber-400 text-[10px] font-bold">AED</span>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 <div className="border-b border-slate-700/50 flex-shrink-0">
@@ -785,7 +809,18 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                 {sub.isExpired && (
                                                                     <span className="inline-flex items-center gap-1 bg-slate-500/80 text-white text-[10px] px-2 py-0.5 rounded-full border border-white/20">انتهى الاشتراك</span>
                                                                 )}
+                                                                {sub.isDebt && (
+                                                                    <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/50 px-3 py-1 rounded-full shadow-lg shadow-amber-900/20">
+                                                                        <InformationCircleIcon className="w-3.5 h-3.5 text-amber-400" />
+                                                                        <span className="text-amber-400 text-[10px] font-black uppercase">مبلغ متبقي: AED {sub.debt}</span>
+                                                                    </div>
+                                                                )}
                                                             </div>
+                                                            {sub.isDebt && (
+                                                                <p className="text-[10px] text-amber-500/80 font-bold italic">
+                                                                    * يرجى استكمال السداد لضمان استمرارية الوصول
+                                                                </p>
+                                                            )}
                                                             <div className="flex items-center gap-2 text-xs text-slate-400">
                                                                 <CalendarIcon className="w-3 h-3" />
                                                                 <span>
@@ -850,6 +885,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                                 <span className="text-emerald-400 font-black text-sm">سارٍ فعال</span>
                                                                             )}
                                                                         </div>
+                                                                        {sub.isDebt && (
+                                                                            <div className="flex items-center gap-x-2 bg-amber-500/10 p-2 rounded mt-2 border border-amber-500/30">
+                                                                                <InformationCircleIcon className="w-4 h-4 text-amber-500" />
+                                                                                <span className="text-amber-500 text-sm font-bold">مبلغ متبقي:</span>
+                                                                                <span className="text-white font-black text-sm">{sub.debt} AED</span>
+                                                                            </div>
+                                                                        )}
                                                                     </div>
                                                                 </div>
                                                             </div>

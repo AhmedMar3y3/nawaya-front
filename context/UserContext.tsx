@@ -1616,6 +1616,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                             paymentMethod: 'LINK' as const,
                             isPayItForwardDonation: false,
                             isExpired: sub.is_expired,
+                            isDebt: sub.is_debt,
+                            debt: sub.debt,
                         }));
 
                     const consultations: ConsultationRequest[] = (profileData.support_messages || []).map((msg: any) => ({

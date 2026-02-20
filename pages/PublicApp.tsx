@@ -111,6 +111,7 @@ const PublicApp: React.FC = () => {
     // New state to handle Navigation Hub logic
     const [returnToHub, setReturnToHub] = useState(false);
     const [pendingHubAction, setPendingHubAction] = useState<'profile' | 'live' | null>(null);
+    const [isPaymentSuccess, setIsPaymentSuccess] = useState(false);
 
     const initialHubOpenRef = useRef(false);
 
@@ -256,11 +257,20 @@ const PublicApp: React.FC = () => {
         if (url) {
             // If we have a pending window open, redirect it
             if (paymentWindowRef.current && !paymentWindowRef.current.closed) {
-                paymentWindowRef.current.location.href = url;
-                paymentWindowRef.current = null; // Clear ref after use
+                try {
+                    paymentWindowRef.current.location.href = url;
+                    paymentWindowRef.current = null; // Clear ref after use
+                } catch (e) {
+                    // If window was closed or disconnected in between
+                    window.location.href = url;
+                }
             } else {
                 // Fallback: Open new window if no pending window exists
-                window.open(url, '_blank');
+                // If it fails (blocked), we redirect the current window
+                const newWin = window.open(url, '_blank');
+                if (!newWin || newWin.closed || typeof newWin.closed === 'undefined') {
+                    window.location.href = url;
+                }
             }
         } else {
             // Open a loading window immediately (triggered by user click)
@@ -274,20 +284,23 @@ const PublicApp: React.FC = () => {
                             <meta charset="UTF-8">
                             <meta name="viewport" content="width=device-width, initial-scale=1.0">
                             <style>
-                                body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #f8fafc; color: #334155; }
+                                body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #f8fafc; color: #334155; text-align: center; padding: 20px; }
                                 .loader { width: 48px; height: 48px; border: 5px solid #e2e8f0; border-bottom-color: #d946ef; border-radius: 50%; display: inline-block; box-sizing: border-box; animation: rotation 1s linear infinite; margin-bottom: 20px; }
                                 @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-                                h2 { margin: 0 0 10px; color: #4a1d64; }
-                                p { font-size: 14px; margin: 0; opacity: 0.8; }
+                                h2 { margin: 0 0 10px; color: #4a1d64; font-size: 20px; }
+                                p { font-size: 14px; margin: 0; opacity: 0.8; line-height: 1.5; }
                             </style>
                         </head>
                         <body>
                             <span class="loader"></span>
-                            <h2>جاري تحويلك لبوابة الدفع</h2>
-                            <p>يرجى الانتظار وعدم إغلاق الصفحة...</p>
+                            <h2>جاري تحويلك لبوابة الدفع الإلكتروني</h2>
+                            <p>يرجى الانتظار ولا تغلق هذه الصفحة، سيتم توجيهك الآن لإتمام العملية بأمان...</p>
                         </body>
                     </html>
                 `);
+            } else {
+                // Pop-up blocked? We'll handle it when the URL comes back by using location.href
+                console.warn('Pop-up blocked or not supported');
             }
         }
     }, []);
@@ -488,12 +501,20 @@ const PublicApp: React.FC = () => {
             const finalPrice = (isApiFree || isPackageFree || isWorkshopFree) ? 0 : packagePrice;
 
             if (finalPrice === 0) {
-                showToast('تم الاشتراك في الورشة بنجاح!', 'success');
-                // Ideally refresh user data here to reflect subscription
-                fetchProfile();
+                // For free workshops, we now open the modal with 0 amount to show internal success
+                setIsPaymentSuccess(false);
+                const intent: PaymentIntent = {
+                    type: 'workshop',
+                    item: workshop,
+                    pkg: selectedPackage,
+                    amount: 0
+                };
+                setPaymentModalIntent(intent);
+                setIsPaymentModalOpen(true);
                 return;
             }
 
+            setIsPaymentSuccess(false);
             const intent: PaymentIntent = {
                 type: 'workshop',
                 item: workshop,
@@ -545,11 +566,14 @@ const PublicApp: React.FC = () => {
             }
 
             showToast(paymentResult.data?.message || paymentResult.msg || 'تم الاشتراك بنجاح!', 'success');
-            setIsPaymentModalOpen(false);
-            setPaymentModalIntent(null);
-            setSubscriptionApiResponse(null);
+            setIsPaymentSuccess(true);
+            fetchProfile(); // Refresh profile in background
         } else {
             showToast(paymentResult?.msg || 'فشل إتمام العملية لبدء الدفع.', 'error');
+            if (method === 'CARD' && paymentWindowRef.current) {
+                paymentWindowRef.current.close();
+                paymentWindowRef.current = null;
+            }
         }
     };
 
@@ -576,11 +600,14 @@ const PublicApp: React.FC = () => {
             }
 
             showToast(paymentResult.data?.message || paymentResult.msg || 'تمت المساهمة بنجاح!', 'success');
-            setIsPaymentModalOpen(false);
-            setPaymentModalIntent(null);
-            setCharityApiResponse(null);
+            setIsPaymentSuccess(true);
+            fetchProfile();
         } else {
             showToast(paymentResult?.msg || 'فشل إتمام العملية.', 'error');
+            if (method === 'CARD' && paymentWindowRef.current) {
+                paymentWindowRef.current.close();
+                paymentWindowRef.current = null;
+            }
         }
     };
 
@@ -808,7 +835,15 @@ const PublicApp: React.FC = () => {
                 <Suspense fallback={null}>
                     <PaymentModal
                         isOpen={isPaymentModalOpen}
-                        onClose={() => { setIsPaymentModalOpen(false); setSubscriptionApiResponse(null); setCharityApiResponse(null); }}
+                        onClose={() => {
+                            setIsPaymentModalOpen(false);
+                            if (isPaymentSuccess) {
+                                setPaymentModalIntent(null);
+                                setSubscriptionApiResponse(null);
+                                setCharityApiResponse(null);
+                                setIsPaymentSuccess(false);
+                            }
+                        }}
                         onCardPaymentSubmit={() => paymentModalIntent.type === 'payItForward' ? handleCharityPaymentSubmit('CARD') : handlePaymentSubmit('CARD')}
                         onBankPaymentSubmit={() => paymentModalIntent.type === 'payItForward' ? handleCharityPaymentSubmit('BANK_TRANSFER') : handlePaymentSubmit('BANK_TRANSFER')}
                         itemTitle={paymentModalIntent.item.title || paymentModalIntent.item.subject}
@@ -820,6 +855,7 @@ const PublicApp: React.FC = () => {
                         paymentOptions={paymentModalIntent.type === 'payItForward' ? charityApiResponse?.payment_options : subscriptionApiResponse?.payment_options}
                         bankAccount={paymentModalIntent.type === 'payItForward' ? charityApiResponse?.bank_account : subscriptionApiResponse?.bank_account}
                         recipientDetails={paymentModalIntent.recipientDetails}
+                        externalSuccess={isPaymentSuccess}
                         onBack={() => {
                             // Close payment modal
                             setIsPaymentModalOpen(false);

@@ -168,13 +168,13 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                             )}
                             {!displayWorkshop && (
                                 <>
-                                  <h1 className="text-2xl sm:text-3xl font-black mb-6 leading-relaxed tracking-tight 
+                                    <h1 className="text-2xl sm:text-3xl font-black mb-6 leading-relaxed tracking-tight 
 bg-gradient-to-br from-purple-500 to-pink-500 
 bg-clip-text text-transparent">
-  قبسْ من نور ...
-  <br />
-  وكثيرٌ من حبٍ و عافية ...
-</h1>
+                                        قبسْ من نور ...
+                                        <br />
+                                        وكثيرٌ من حبٍ و عافية ...
+                                    </h1>
                                     <p className="text-base sm:text-lg text-slate-700 mb-6 font-bold leading-relaxed">
                                         انا هنا لأذكرك بما نسيت - لأطمنك بما تعلم - وتسعى معي فنصل
                                     </p>
