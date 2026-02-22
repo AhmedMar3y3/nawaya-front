@@ -1020,9 +1020,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                                     <span className="text-fuchsia-300 text-sm font-bold">مبلغ متبقي:</span>
                                                                                     <span className="text-white font-black text-sm">{sub.debt} AED</span>
                                                                                 </div>
-                                                                                <span className="text-fuchsia-400/80 text-[10px] sm:text-xs font-bold italic">
-                                                                                    * يرجى استكمال السداد لضمان استمرارية الوصول
-                                                                                </span>
                                                                             </div>
                                                                         )}
                                                                     </div>
