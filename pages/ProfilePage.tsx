@@ -207,7 +207,7 @@ const AddReviewForm: React.FC<{ workshopId: number; subscriptionId: string; onRe
 
 const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoomRedirect, onPlayRecording, onViewAttachment, onViewRecommendedWorkshop, showToast, onPayForConsultation, onViewInvoice, onViewCertificate, onOpenPayment }) => {
     // REMOVED updateSubscription from destructuring as it's no longer available in UserContextType
-    const { workshops, currentUser: loggedInUser, addReview, consultationRequests, fetchProfile, fetchNotifications, payForConsultation } = useUser();
+    const { workshops, currentUser: loggedInUser, addReview, consultationRequests, fetchProfile, fetchNotifications, payForConsultation, countries, updateProfile } = useUser();
 
     const [activeView, setActiveView] = useState<ProfileView>('my_workshops');
     const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
@@ -226,6 +226,66 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
     const [profileData, setProfileData] = useState<any>(null);
     const [isLoadingProfile, setIsLoadingProfile] = useState(false);
     const [isPaying, setIsPaying] = useState<number | null>(null);
+
+    // Edit Profile State
+    const [isEditing, setIsEditing] = useState(false);
+    const [editName, setEditName] = useState('');
+    const [editEmail, setEditEmail] = useState('');
+    const [editPhone, setEditPhone] = useState('');
+    const [editCountryCode, setEditCountryCode] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
+
+    const handleStartEditing = () => {
+        if (!user) return;
+        setEditName(user.fullName);
+        setEditEmail(user.email);
+
+        // Try to split phone into code and number
+        let phoneNum = user.phone || '';
+        let foundCode = '';
+
+        // Sort countries by code length descending to match longest prefix first
+        const sortedCountries = [...countries].sort((a, b) => b.code.length - a.code.length);
+        const cleanPhone = phoneNum.replace('+', '');
+
+        for (const country of sortedCountries) {
+            const cleanCode = country.code.replace('+', '');
+            if (cleanPhone.startsWith(cleanCode)) {
+                foundCode = country.code;
+                phoneNum = cleanPhone.substring(cleanCode.length);
+                break;
+            }
+        }
+
+        setEditCountryCode(foundCode);
+        setEditPhone(phoneNum);
+        setIsEditing(true);
+    };
+
+    const handleSaveProfile = async () => {
+        if (!editName.trim() || !editEmail.trim() || !editPhone.trim() || !editCountryCode) {
+            showToast('جميع الحقول مطلوبة', 'error');
+            return;
+        }
+
+        const selectedCountry = countries.find(c => c.code === editCountryCode);
+        if (!selectedCountry) {
+            showToast('کود الدولة غير صحيح', 'error');
+            return;
+        }
+
+        setIsSaving(true);
+        const fullPhone = editCountryCode + editPhone;
+        const result = await updateProfile(editName, editEmail, fullPhone, selectedCountry.id);
+
+        if (result.success) {
+            showToast(result.message, 'success');
+            setIsEditing(false);
+        } else {
+            showToast(result.message, 'error');
+        }
+        setIsSaving(false);
+    };
 
     // Fetch suggested workshops from API
     const fetchSuggestions = async (force: boolean = false) => {
@@ -622,40 +682,122 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                     <button onClick={onClose} className="p-2 rounded-full hover:bg-white/10"><CloseIcon className="w-6 h-6" /></button>
                 </header>
 
-                <div className="px-10 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-black/10">
-                    <div className="flex items-center gap-x-4">
-                        <UserCircleIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
-                        <div>
-                            <h3 className="text-lg font-bold text-white">{user.fullName}</h3>
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:gap-x-6 mt-1 text-sm text-slate-300">
-                                <div className="flex items-center gap-x-2">
-                                    <EnvelopeIcon className="w-4 h-4 text-slate-400" />
-                                    <span>{user.email}</span>
-                                </div>
-                                {user.phone && (
-                                    <div className="flex items-center gap-x-2">
-                                        <PhoneIcon className="w-4 h-4 text-slate-400" />
-                                        <span>{user.phone}</span>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
+                <div className="px-10 py-6 bg-black/10 border-b border-violet-500/10">
+                    <div className="flex flex-col md:flex-row gap-6 items-start">
+                        <UserCircleIcon className="w-16 h-16 text-fuchsia-400 flex-shrink-0" />
 
-                    {totalDebt > 0 && (
-                        <div className="flex items-center gap-3 bg-gradient-to-r from-amber-500/20 to-amber-600/10 border border-amber-500/40 p-3 rounded-2xl shadow-[0_0_20px_rgba(245,158,11,0.15)] backdrop-blur-md">
-                            <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center border border-amber-500/30 flex-shrink-0">
-                                <InformationCircleIcon className="w-6 h-6 text-amber-400" />
-                            </div>
-                            <div className="flex flex-col">
-                                <span className="text-amber-500/80 text-[10px] font-black uppercase tracking-wider mb-0.5">إجمالي المديونية</span>
-                                <div className="flex items-baseline gap-1">
-                                    <span className="text-white text-xl font-black tracking-tight">{totalDebt}</span>
-                                    <span className="text-amber-400 text-[10px] font-bold">AED</span>
+                        <div className="flex-grow w-full">
+                            {isEditing ? (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="flex flex-col gap-1">
+                                        <label className="text-xs text-slate-400 font-bold mb-1">الاسم الكامل</label>
+                                        <input
+                                            type="text"
+                                            value={editName}
+                                            onChange={e => setEditName(e.target.value)}
+                                            className="bg-black/40 border border-violet-500/30 rounded-lg px-3 py-2 text-white focus:border-fuchsia-500 outline-none transition-colors w-full"
+                                            placeholder="الاسم الكامل"
+                                        />
+                                    </div>
+                                    <div className="flex flex-col gap-1">
+                                        <label className="text-xs text-slate-400 font-bold mb-1">البريد الإلكتروني</label>
+                                        <input
+                                            type="email"
+                                            value={editEmail}
+                                            onChange={e => setEditEmail(e.target.value)}
+                                            className="bg-black/40 border border-violet-500/30 rounded-lg px-3 py-2 text-white ltr-input focus:border-fuchsia-500 outline-none transition-colors w-full"
+                                            placeholder="email@example.com"
+                                        />
+                                    </div>
+                                    <div className="flex flex-col gap-1">
+                                        <label className="text-xs text-slate-400 font-bold mb-1">كود الدولة</label>
+                                        <select
+                                            value={editCountryCode}
+                                            onChange={e => setEditCountryCode(e.target.value)}
+                                            className="bg-black/40 border border-violet-500/30 rounded-lg px-3 py-2 text-white focus:border-fuchsia-500 outline-none transition-colors w-full appearance-none cursor-pointer"
+                                            style={{ color: 'white', backgroundColor: '#1a1a1a' }}
+                                        >
+                                            <option value="" disabled>اختر الدولة</option>
+                                            {countries.map(c => (
+                                                <option key={c.id} value={c.code} style={{ color: 'white', backgroundColor: '#1a1a1a' }}>
+                                                    {c.name} (+{c.code})
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div className="flex flex-col gap-1">
+                                        <label className="text-xs text-slate-400 font-bold mb-1">رقم الهاتف</label>
+                                        <input
+                                            type="tel"
+                                            value={editPhone}
+                                            onChange={e => setEditPhone(e.target.value.replace(/\D/g, ''))}
+                                            className="bg-black/40 border border-violet-500/30 rounded-lg px-3 py-2 text-white ltr-input focus:border-fuchsia-500 outline-none transition-colors w-full"
+                                            placeholder="50XXXXXXX"
+                                        />
+                                    </div>
+                                    <div className="sm:col-span-2 flex justify-end gap-3 mt-4">
+                                        <button
+                                            onClick={() => setIsEditing(false)}
+                                            disabled={isSaving}
+                                            className="px-4 py-2 rounded-xl text-sm font-bold text-slate-400 hover:text-white hover:bg-white/5 transition-all outline-none"
+                                        >
+                                            إلغاء
+                                        </button>
+                                        <button
+                                            onClick={handleSaveProfile}
+                                            disabled={isSaving}
+                                            className="px-6 py-2 bg-theme-gradient-btn rounded-xl text-sm font-bold text-white shadow-lg shadow-fuchsia-500/20 hover:scale-105 active:scale-95 transition-all disabled:opacity-50 flex items-center gap-2"
+                                        >
+                                            {isSaving ? (
+                                                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                            ) : (
+                                                <CheckCircleIcon className="w-4 h-4" />
+                                            )}
+                                            حفظ التغييرات
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <>
+                                    <h3 className="text-xl font-bold text-white tracking-wide">{user.fullName}</h3>
+                                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-2 text-sm text-slate-300">
+                                        <div className="flex items-center gap-x-2 bg-white/5 px-3 py-1.5 rounded-lg border border-white/5">
+                                            <EnvelopeIcon className="w-4 h-4 text-fuchsia-400/80" />
+                                            <span className="font-medium opacity-90">{user.email}</span>
+                                        </div>
+                                        {user.phone && (
+                                            <div className="flex items-center gap-x-2 bg-white/5 px-3 py-1.5 rounded-lg border border-white/5">
+                                                <PhoneIcon className="w-4 h-4 text-fuchsia-400/80" />
+                                                <span className="font-medium opacity-90 ltr-input">{user.phone}</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <button
+                                        onClick={handleStartEditing}
+                                        className="mt-6 flex items-center gap-x-2 px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-sm font-bold text-slate-200 transition-all hover:text-white group w-fit shadow-sm"
+                                    >
+                                        <PencilIcon className="w-4 h-4 text-fuchsia-400 group-hover:scale-110 transition-transform" />
+                                        <span>تعديل الملف</span>
+                                    </button>
+                                </>
+                            )}
+                        </div>
+
+                        {totalDebt > 0 && (
+                            <div className="flex items-center gap-3 bg-gradient-to-r from-fuchsia-500/20 to-purple-600/10 border border-fuchsia-500/40 p-4 rounded-2xl shadow-[0_0_20px_rgba(192,38,211,0.15)] backdrop-blur-md flex-shrink-0 self-center md:self-start">
+                                <div className="w-12 h-12 rounded-xl bg-fuchsia-500/20 flex items-center justify-center border border-fuchsia-500/30 flex-shrink-0">
+                                    <InformationCircleIcon className="w-7 h-7 text-fuchsia-400" />
+                                </div>
+                                <div className="flex flex-col">
+                                    <span className="text-fuchsia-200/80 text-[10px] font-black uppercase tracking-wider mb-0.5">إجمالي المديونية</span>
+                                    <div className="flex items-baseline gap-1">
+                                        <span className="text-white text-2xl font-black tracking-tight">{totalDebt}</span>
+                                        <span className="text-fuchsia-400 text-[10px] font-bold">AED</span>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </div>
 
                 <div className="border-b border-slate-700/50 flex-shrink-0">
@@ -806,21 +948,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                 {showLiveStreamButton && !sub.isExpired && (
                                                                     <span className="inline-flex items-center gap-1 bg-red-600 text-white text-[10px] px-2 py-0.5 rounded-full animate-pulse">LIVE</span>
                                                                 )}
-                                                                {sub.isExpired && (
-                                                                    <span className="inline-flex items-center gap-1 bg-slate-500/80 text-white text-[10px] px-2 py-0.5 rounded-full border border-white/20">انتهى الاشتراك</span>
-                                                                )}
-                                                                {sub.isDebt && (
-                                                                    <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/50 px-3 py-1 rounded-full shadow-lg shadow-amber-900/20">
-                                                                        <InformationCircleIcon className="w-3.5 h-3.5 text-amber-400" />
-                                                                        <span className="text-amber-400 text-[10px] font-black uppercase">مبلغ متبقي: AED {sub.debt}</span>
-                                                                    </div>
-                                                                )}
                                                             </div>
-                                                            {sub.isDebt && (
-                                                                <p className="text-[10px] text-amber-500/80 font-bold italic">
-                                                                    * يرجى استكمال السداد لضمان استمرارية الوصول
-                                                                </p>
-                                                            )}
                                                             <div className="flex items-center gap-2 text-xs text-slate-400">
                                                                 <CalendarIcon className="w-3 h-3" />
                                                                 <span>
@@ -886,10 +1014,15 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                             )}
                                                                         </div>
                                                                         {sub.isDebt && (
-                                                                            <div className="flex items-center gap-x-2 bg-amber-500/10 p-2 rounded mt-2 border border-amber-500/30">
-                                                                                <InformationCircleIcon className="w-4 h-4 text-amber-500" />
-                                                                                <span className="text-amber-500 text-sm font-bold">مبلغ متبقي:</span>
-                                                                                <span className="text-white font-black text-sm">{sub.debt} AED</span>
+                                                                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-fuchsia-500/10 p-3 rounded-xl mt-2 border border-fuchsia-500/30">
+                                                                                <div className="flex items-center gap-x-2">
+                                                                                    <InformationCircleIcon className="w-4 h-4 text-fuchsia-400" />
+                                                                                    <span className="text-fuchsia-300 text-sm font-bold">مبلغ متبقي:</span>
+                                                                                    <span className="text-white font-black text-sm">{sub.debt} AED</span>
+                                                                                </div>
+                                                                                <span className="text-fuchsia-400/80 text-[10px] sm:text-xs font-bold italic">
+                                                                                    * يرجى استكمال السداد لضمان استمرارية الوصول
+                                                                                </span>
                                                                             </div>
                                                                         )}
                                                                     </div>
@@ -901,7 +1034,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                 {sub.isExpired && (
                                                                     <div className="mb-6 p-4 bg-fuchsia-500/10 border-2 border-fuchsia-400 rounded-xl text-center animate-scale-pulse shadow-lg shadow-fuchsia-500/20">
                                                                         <p className="text-sm sm:text-base text-white font-bold text-center">
-                                                                            اشتراكك بالورشة انتهى... جددي اشتراكك                                                                    </p>
+                                                                            اشتراكك بالورشة انتهى... جددي اشتراكك
+                                                                        </p>
                                                                     </div>
                                                                 )}
                                                                 <div className="space-y-4">

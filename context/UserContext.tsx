@@ -102,6 +102,7 @@ interface UserContextType {
     findUserByCredential: (type: 'email' | 'phone', value: string) => User | null;
     addUser: (fullName: string, email: string, phone: string) => User;
     updateUser: (userId: number, updates: Partial<User>) => void;
+    updateProfile: (fullName: string, email: string, phone: string, countryId: number) => Promise<{ success: boolean; message: string }>;
     deleteUser: (userId: number) => void;
     restoreUser: (userId: number) => void;
     permanentlyDeleteUser: (userId: number) => void;
@@ -1672,6 +1673,42 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return fetchProfileRequest.current;
     }, [currentUser?.id, fetchNotifications, workshops]);
 
+    const updateProfile = React.useCallback(async (fullName: string, email: string, phone: string, countryId: number): Promise<{ success: boolean; message: string }> => {
+        try {
+            const token = localStorage.getItem('auth_token');
+            if (!token) return { success: false, message: 'يرجى تسجيل الدخول أولاً' };
+
+            const body = new URLSearchParams();
+            body.append('full_name', fullName);
+            body.append('email', email);
+            body.append('phone', phone.replace('+', ''));
+            body.append('country_id', countryId.toString());
+
+            const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.PROFILE.UPDATE}`, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'Accept': 'application/json'
+                },
+                body: body.toString()
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.key === 'success') {
+                // Update local state by forcing a profile refresh
+                await fetchProfile();
+                return { success: true, message: data.msg || 'تم تحديث الملف الشخصي بنجاح' };
+            }
+
+            return { success: false, message: data.msg || 'فشل تحديث الملف الشخصي' };
+        } catch (error) {
+            console.error('[updateProfile] error:', error);
+            return { success: false, message: 'حدث خطأ في الاتصال بالخادم' };
+        }
+    }, [fetchProfile]);
+
 
 
     const markNotificationAsRead = React.useCallback(async (notificationId: string | number): Promise<boolean> => {
@@ -2061,7 +2098,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         countriesDebugInfo,
 
         // Auth & User Actions
-        login, logout, register, fetchProfile, payForConsultation, adminLogin,
+        login, logout, register, fetchProfile, updateProfile, payForConsultation, adminLogin, fetchNotifications,
         addUser, updateUser, deleteUser, restoreUser, permanentlyDeleteUser, convertToInternalCredit,
         findUserByCredential, checkRegistrationAvailability,
 
@@ -2103,7 +2140,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }), [
         currentUser, users, workshops, products, partners, drhopeData, activeTheme, notifications, consultationRequests, pendingGifts, expenses, broadcastHistory, cart, paginationMeta, countries, countriesDebugInfo,
         createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop, fetchEarliestWorkshop, fetchDrHopeContent, isInitialLoading,
-        login, logout, register, fetchProfile, payForConsultation, adminLogin, fetchWorkshops, fetchWorkshopDetails, fetchCart, addToCart, updateCartItem, removeFromCart, fetchOrderSummary, createOrder,
+        login, logout, register, fetchProfile, updateProfile, payForConsultation, adminLogin, fetchWorkshops, fetchWorkshopDetails, fetchCart, addToCart, updateCartItem, removeFromCart, fetchOrderSummary, createOrder,
         markNotificationAsRead, deleteNotification, fetchNotifications, addConsultationRequest // Added critical memoized functions
     ]);
 

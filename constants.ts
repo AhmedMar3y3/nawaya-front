@@ -8,6 +8,7 @@ export const API_ENDPOINTS = {
     },
     PROFILE: {
         DETAILS: '/api/profile/details',
+        UPDATE: '/api/profile/update',
         SUGGEST_WORKSHOPS: '/api/profile/suggest-workshops',
         ADD_REVIEW: '/api/profile/review',
         CERTIFICATE: (id: string | number) => `/api/profile/subscription/${id}/certificate`,
