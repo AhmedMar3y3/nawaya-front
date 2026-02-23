@@ -797,7 +797,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                     {totalDebt > 0 && (
                                         <div className="mt-3 inline-flex items-center gap-2 bg-gradient-to-r from-fuchsia-500/20 to-purple-600/10 border border-fuchsia-500/40 px-3 py-1.5 rounded-xl shadow-sm backdrop-blur-md sm:hidden">
                                             <InformationCircleIcon className="w-4 h-4 text-fuchsia-400 flex-shrink-0" />
-                                            <span className="text-fuchsia-200/80 text-[10px] font-black uppercase tracking-wider">مديونية:</span>
+                                            <span className="text-fuchsia-200/80 text-[10px] font-black uppercase tracking-wider">متبقى :</span>
                                             <span className="text-white text-sm font-black">{totalDebt}</span>
                                             <span className="text-fuchsia-400 text-[10px] font-bold">AED</span>
                                         </div>
