@@ -638,8 +638,25 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
         }
     };
 
-    const handleLiveStreamClick = (workshop: Workshop, e?: React.MouseEvent) => {
+    // Notify backend when user opens an online/recording link
+    const notifyLinkOpened = async (subscriptionId: string | number) => {
+        const token = localStorage.getItem('auth_token');
+        if (!token || !subscriptionId) return;
+        try {
+            await fetch(`${API_BASE_URL}${API_ENDPOINTS.PROFILE.OPEN_ONLINE_LINK(subscriptionId)}`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+            });
+        } catch {
+            // silent – don't block the user
+        }
+    };
+
+    const handleLiveStreamClick = (workshop: Workshop, sub: Subscription, e?: React.MouseEvent) => {
         e?.stopPropagation(); // Prevent toggling accordion
+        // Notify backend – raw subscription ID lives in apiData.id
+        const rawSubId = sub.apiData?.id ?? String(sub.id).replace('sub-', '');
+        notifyLinkOpened(rawSubId);
         if (workshop.zoomLink) {
             onPlayRecording(workshop, { name: 'بث مباشر', url: workshop.zoomLink } as Recording);
         } else {
@@ -864,7 +881,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
 
                                         {nextLiveWorkshop && (nextLiveWorkshop.location === 'أونلاين' || nextLiveWorkshop.location === 'أونلاين وحضوري') ? (
                                             <button
-                                                onClick={(e) => handleLiveStreamClick(nextLiveWorkshop, e)}
+                                                onClick={(e) => nextLiveSub && handleLiveStreamClick(nextLiveWorkshop, nextLiveSub, e)}
                                                 className="w-full md:w-auto bg-white text-fuchsia-800 font-black py-3 px-8 rounded-xl hover:bg-fuchsia-50 transition-all transform hover:scale-105 shadow-xl flex items-center justify-center gap-2"
                                             >
                                                 <VideoIcon className="w-6 h-6" />
@@ -1066,7 +1083,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                     {showLiveStreamButton && !sub.isExpired && (
                                                                         <div>
                                                                             <button
-                                                                                onClick={(e) => handleLiveStreamClick(workshop, e)}
+                                                                                onClick={(e) => handleLiveStreamClick(workshop, sub, e)}
                                                                                 className="w-full flex items-center gap-x-4 p-4 text-right rounded-lg bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-800 hover:to-slate-800 border border-fuchsia-500/30 hover:border-fuchsia-500 transition-all duration-300 transform hover:scale-[1.01] group shadow-lg"
                                                                             >
                                                                                 <div className="w-12 h-12 flex items-center justify-center rounded-full bg-red-500/20 text-red-400 flex-shrink-0 group-hover:bg-red-500/30 transition-colors animate-pulse">
@@ -1107,6 +1124,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                                 <button
                                                                                     onClick={(e) => {
                                                                                         e.stopPropagation();
+                                                                                        // Notify backend – raw subscription ID lives in apiData.id
+                                                                                        const rawSubId = sub.apiData?.id ?? String(sub.id).replace('sub-', '');
+                                                                                        notifyLinkOpened(rawSubId);
                                                                                         setPendingRecording({ workshop, recording: rec, index });
                                                                                     }}
                                                                                     disabled={disabled}

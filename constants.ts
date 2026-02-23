@@ -15,6 +15,7 @@ export const API_ENDPOINTS = {
         INVOICE: (id: string | number) => `/api/profile/subscription/${id}/invoice`,
         PAY_CONSULTATION: (id: string | number) => `/api/profile/support-message/${id}/pay`,
         DOWNLOAD_FILE: (subId: string | number, fileId: string | number) => `/api/profile/subscriptions/${subId}/files/${fileId}/download`,
+        OPEN_ONLINE_LINK: (subscriptionId: string | number) => `/api/profile/open-online-link/${subscriptionId}`,
     },
     GENERAL: {
         COUNTRIES: '/api/countries',
