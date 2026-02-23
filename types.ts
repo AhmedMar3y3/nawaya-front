@@ -161,6 +161,7 @@ export interface Workshop {
     startDate: string;
     endDate?: string;
     date_range?: string; // API field
+    created_at?: string; // API field - date workshop was created/recorded
     startTime: string;
     start_time?: string; // API field
     endTime?: string;

@@ -99,9 +99,13 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
             sub.isExpired
     );
 
-    const dateDisplay = activeWorkshop.date_range || (activeWorkshop.endDate
-        ? `من ${formatArabicDate(activeWorkshop.startDate)} إلى ${formatArabicDate(activeWorkshop.endDate)}`
-        : activeWorkshop.startDate ? formatArabicDate(activeWorkshop.startDate) : null);
+    const dateDisplay = activeWorkshop.isRecorded
+        ? (activeWorkshop.created_at ? activeWorkshop.created_at : null)
+        : (activeWorkshop.date_range || (activeWorkshop.endDate
+            ? `من ${formatArabicDate(activeWorkshop.startDate)} إلى ${formatArabicDate(activeWorkshop.endDate)}`
+            : activeWorkshop.startDate ? formatArabicDate(activeWorkshop.startDate) : null));
+
+    const dateLabel = activeWorkshop.isRecorded ? 'تاريخ الإصدار' : 'تاريخ الورشة';
 
     return (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-50 p-4 cursor-pointer" onClick={onClose}>
@@ -125,7 +129,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         <div className="mb-6 p-4 bg-black/20 rounded-lg flex items-center gap-x-6 border border-slate-700">
                             <CalendarIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
                             <div>
-                                <h3 className="text-sm font-bold text-slate-400">تاريخ الورشة</h3>
+                                <h3 className="text-sm font-bold text-slate-400">{dateLabel}</h3>
                                 <p className="text-lg font-bold text-white">{dateDisplay}</p>
                             </div>
                         </div>
@@ -358,7 +362,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
 
                 </div>
                 <div className="flex-shrink-0 flex flex-col gap-4">
-                 
+
                     <footer className={`p-4 pb-6 sm:pb-4 border-t border-violet-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-2 gap-4'}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
                         {!activeWorkshop.isFree && (
                             <button

@@ -813,7 +813,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                     <InformationCircleIcon className="w-7 h-7 text-fuchsia-400" />
                                 </div>
                                 <div className="flex flex-col">
-                                    <span className="text-fuchsia-200/80 text-[10px] font-black uppercase tracking-wider mb-0.5">إجمالي المديونية</span>
+                                    <span className="text-fuchsia-200/80 text-[14px] font-black uppercase tracking-wider mb-0.5">مبلغ متبقي</span>
                                     <div className="flex items-baseline gap-1">
                                         <span className="text-white text-2xl font-black tracking-tight">{totalDebt}</span>
                                         <span className="text-fuchsia-400 text-[10px] font-bold">AED</span>

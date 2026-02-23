@@ -314,6 +314,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         certificatesIssued: true,
                         has_gift_workshop: w.has_gift_workshop,
                         gift_workshop: w.gift_workshop,
+                        created_at: w.created_at,
                     };
                 };
 
