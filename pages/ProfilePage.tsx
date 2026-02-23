@@ -404,6 +404,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                     paymentMethod: 'LINK' as const,
                     package_type: sub.package_type,
                     isExpired: sub.is_expired,
+                    isSuspended: sub.is_suspended,
                     isDebt: sub.is_debt,
                     debt: sub.debt,
                     // Store API data for later use
@@ -1031,7 +1032,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                         )}
                                                                         <div className="flex items-center gap-x-2 bg-white/5 p-2 rounded mt-2">
                                                                             <span className="text-slate-400 text-sm">حالة الاشتراك:</span>
-                                                                            {sub.isExpired ? (
+                                                                            {sub.isSuspended ? (
+                                                                                <span className="bg-amber-400/20 border border-amber-400/40 text-amber-300 font-black text-base px-3 py-0.5 rounded-full">اشتراكك معلق</span>
+                                                                            ) : sub.isExpired ? (
                                                                                 <span className="text-red-400 font-black text-sm">انتهى الاشتراك</span>
                                                                             ) : (
                                                                                 <span className="text-emerald-400 font-black text-sm">سارٍ فعال</span>
