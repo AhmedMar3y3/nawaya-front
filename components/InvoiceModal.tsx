@@ -15,10 +15,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, use
     const [invoiceUrl, setInvoiceUrl] = useState<string>('');
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string>('');
+    const hasFetched = React.useRef(false);
 
     useEffect(() => {
         const fetchInvoice = async () => {
-            if (!isOpen) return;
+            if (!isOpen || hasFetched.current) return;
+            hasFetched.current = true;
 
             setIsLoading(true);
             setError('');
