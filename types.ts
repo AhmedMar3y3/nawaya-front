@@ -309,7 +309,7 @@ export interface ConsultationRequest {
 
 
 export interface DrhopeData {
-    videos: { id: string; title: string; url: string }[];
+    videos: { id: string; title: string; url: string; type?: 'video' | 'real_video' }[];
     reviews?: {
         id: number;
         workshop_title: string;

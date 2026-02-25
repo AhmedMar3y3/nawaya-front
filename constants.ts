@@ -25,6 +25,7 @@ export const API_ENDPOINTS = {
     },
     DRHOPE: {
         VIDEOS: '/api/drhope/videos',
+        ALL_VIDEOS: '/api/drhope/all-videos',
         GALLERY: '/api/drhope/gallery',
         INSTAGRAM_LIVES: '/api/drhope/instagram-lives',
         PARTNERS: '/api/drhope/partners',

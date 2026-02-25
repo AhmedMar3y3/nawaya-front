@@ -488,7 +488,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             // Fetch Dr Hope Specifics (Videos, Gallery, Insta, Reviews)
             const results = await Promise.allSettled([
-                fetchData(API_ENDPOINTS.DRHOPE.VIDEOS),
+                fetchData(API_ENDPOINTS.DRHOPE.ALL_VIDEOS),
                 fetchData(API_ENDPOINTS.DRHOPE.GALLERY),
                 fetchData(API_ENDPOINTS.DRHOPE.INSTAGRAM_LIVES),
                 fetchData(API_ENDPOINTS.DRHOPE.REVIEWS)
@@ -504,7 +504,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     newData.videos = (videosRes.value.data as any[]).map((v: any) => ({
                         id: String(v.id),
                         title: v.title,
-                        url: v.link || v.url
+                        url: v.video || v.link || v.url,
+                        type: v.type // 'video' or 'real_video'
                     }));
                 }
 

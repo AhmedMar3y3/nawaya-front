@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
-import { CloseIcon } from './icons';
+import { DrhopeData } from '../types';
+import { CloseIcon, PlayCircleIcon, LinkIcon } from './icons';
 import { useUser } from '../context/UserContext';
 import { getEmbedUrl } from '../utils';
 
@@ -11,21 +12,66 @@ interface VideoModalProps {
 
 const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose }) => {
   const { drhopeData } = useUser();
-  const [selectedVideoUrl, setSelectedVideoUrl] = useState<string | null>(null);
+  const [selectedVideo, setSelectedVideo] = useState<DrhopeData['videos'][0] | null>(null);
 
   useEffect(() => {
     if (isOpen && drhopeData.videos && drhopeData.videos.length > 0) {
-      // If we don't have a selection, or current selection is not in the list, pick the first one
-      const firstVideoEmbedUrl = getEmbedUrl(drhopeData.videos[0].url);
-      if (!selectedVideoUrl) {
-        setSelectedVideoUrl(firstVideoEmbedUrl);
+      if (!selectedVideo) {
+        setSelectedVideo(drhopeData.videos[0]);
       }
     } else if (!isOpen) {
-      setSelectedVideoUrl(null);
+      setSelectedVideo(null);
     }
-  }, [isOpen, drhopeData.videos, selectedVideoUrl]);
+  }, [isOpen, drhopeData.videos, selectedVideo]);
 
   if (!isOpen) return null;
+
+  const renderContent = () => {
+    if (!selectedVideo) {
+      return (
+        <div className="w-full h-full flex items-center justify-center text-slate-400">
+          لم يتم إضافة فيديوهات بعد.
+        </div>
+      );
+    }
+
+    const { url, type } = selectedVideo;
+    const lowerUrl = url.toLowerCase();
+
+    // Explicit server video type or direct video file extension
+    const isDirectVideo = type === 'real_video' ||
+      lowerUrl.endsWith('.mp4') ||
+      lowerUrl.endsWith('.webm') ||
+      lowerUrl.endsWith('.ogg');
+
+    if (isDirectVideo) {
+      return (
+        <video
+          controls
+          autoPlay
+          className="w-full h-full"
+          src={url}
+          key={url} // Force re-render for new source
+        >
+          Your browser does not support the video tag.
+        </video>
+      );
+    }
+
+    // Embed content (YouTube, Drive, etc.)
+    const embedUrl = getEmbedUrl(url);
+    return (
+      <iframe
+        className="w-full h-full rounded-lg"
+        src={embedUrl}
+        title="Video player"
+        frameBorder="0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+        allowFullScreen
+        key={embedUrl}
+      ></iframe>
+    );
+  };
 
   return (
     <div
@@ -49,61 +95,31 @@ const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose }) => {
         </header>
         <div className="p-4">
           <div className="aspect-video bg-black rounded-lg overflow-hidden flex items-center justify-center">
-            {selectedVideoUrl ? (
-              (() => {
-                const url = selectedVideoUrl.toLowerCase();
-                const isVideo = url.endsWith('.mp4') || url.endsWith('.webm') || url.endsWith('.ogg');
-                const isImage = url.endsWith('.jpg') || url.endsWith('.jpeg') || url.endsWith('.png') || url.endsWith('.gif') || url.endsWith('.webp');
-
-                if (isVideo) {
-                  return (
-                    <video
-                      controls
-                      autoPlay
-                      className="w-full h-full"
-                      src={selectedVideoUrl}
-                    >
-                      Your browser does not support the video tag.
-                    </video>
-                  );
-                }
-
-                if (isImage) {
-                  return (
-                    <img
-                      src={selectedVideoUrl}
-                      alt="Content"
-                      className="max-w-full max-h-full object-contain"
-                    />
-                  );
-                }
-
-                return (
-                  <iframe
-                    className="w-full h-full rounded-lg"
-                    src={selectedVideoUrl}
-                    title="Video player"
-                    frameBorder="0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                    allowFullScreen
-                  ></iframe>
-                );
-              })()
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-slate-400">
-                لم يتم إضافة فيديوهات بعد.
-              </div>
-            )}
+            {renderContent()}
           </div>
           {drhopeData.videos && drhopeData.videos.length > 1 && (
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
               {drhopeData.videos.map(video => (
                 <button
                   key={video.id}
-                  onClick={() => setSelectedVideoUrl(getEmbedUrl(video.url))}
-                  className={`py-2 px-4 rounded-md text-sm font-bold transition-colors ${selectedVideoUrl === getEmbedUrl(video.url) ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white' : 'bg-slate-700 hover:bg-slate-600'}`}
+                  onClick={() => setSelectedVideo(video)}
+                  className={`flex items-center gap-x-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 transform hover:scale-105 shadow-md ${selectedVideo?.id === video.id
+                    ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white border-none'
+                    : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-violet-500/20'
+                    }`}
                 >
-                  {video.title}
+                  {video.type === 'real_video' ? (
+                    <>
+                      <PlayCircleIcon className="w-5 h-5 text-fuchsia-400" />
+                      <span>{video.title}</span>
+                      <span className="text-[10px] bg-teal-500/20 text-teal-400 px-1.5 py-0.5 rounded border border-teal-500/30 ml-1">HD</span>
+                    </>
+                  ) : (
+                    <>
+                      <LinkIcon className="w-4 h-4 text-violet-400" />
+                      <span>{video.title}</span>
+                    </>
+                  )}
                 </button>
               ))}
             </div>
