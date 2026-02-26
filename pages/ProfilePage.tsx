@@ -605,13 +605,26 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
 
         showToast('جاري بدء التحميل...', 'success');
         try {
-            const isApiUrl = note.value.toLowerCase().includes('/api/') || note.value.toLowerCase().includes('api.');
+            // Construct the download URL - prioritize the proxy API if we have IDs (matching AttachmentViewerModal)
+            let downloadUrl = note.value;
+            if (note.id && note.subId) {
+                const rawSubId = String(note.subId).replace('sub-', '');
+                downloadUrl = `${API_BASE_URL}${API_ENDPOINTS.PROFILE.DOWNLOAD_FILE(rawSubId, note.id)}`;
+            } else if (downloadUrl && !downloadUrl.startsWith('http') && !downloadUrl.startsWith('data:')) {
+                // Prepend base URL for relative paths
+                const leadSlash = downloadUrl.startsWith('/') ? '' : '/';
+                downloadUrl = `${API_BASE_URL}${leadSlash}${downloadUrl}`;
+            }
+
+            const isApiUrl = downloadUrl.toLowerCase().includes('/api/') || downloadUrl.toLowerCase().includes('api.');
             const headers: Record<string, string> = {};
             if (token && isApiUrl) {
                 headers['Authorization'] = `Bearer ${token}`;
             }
 
-            const response = await fetch(note.value, { headers });
+            const response = await fetch(downloadUrl, { headers });
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
             const blob = await response.blob();
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -631,8 +644,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
             a.download = fileName;
             document.body.appendChild(a);
             a.click();
-            window.URL.revokeObjectURL(url);
-            document.body.removeChild(a);
+
+            setTimeout(() => {
+                window.URL.revokeObjectURL(url);
+                if (document.body.contains(a)) document.body.removeChild(a);
+            }, 100);
+
+            showToast('تم التحميل بنجاح', 'success');
         } catch (e) {
             console.error('Note download failed:', e);
             showToast('تعذر تحميل الملف', 'error');
@@ -816,7 +834,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                     {totalDebt > 0 && (
                                         <div className="mt-3 inline-flex items-center gap-2 bg-gradient-to-r from-fuchsia-500/20 to-purple-600/10 border border-fuchsia-500/40 px-3 py-1.5 rounded-xl shadow-sm backdrop-blur-md sm:hidden">
                                             <InformationCircleIcon className="w-4 h-4 text-fuchsia-400 flex-shrink-0" />
-                                            <span className="text-fuchsia-200/80 text-[10px] font-black uppercase tracking-wider">متبقى :</span>
+                                            <span className="text-fuchsia-200/80 text-[10px] font-black uppercase tracking-wider">الرصيد المستحق :</span>
                                             <span className="text-white text-sm font-black">{totalDebt}</span>
                                             <span className="text-fuchsia-400 text-[10px] font-bold">AED</span>
                                         </div>
@@ -832,7 +850,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                     <InformationCircleIcon className="w-7 h-7 text-fuchsia-400" />
                                 </div>
                                 <div className="flex flex-col">
-                                    <span className="text-fuchsia-200/80 text-[14px] font-black uppercase tracking-wider mb-0.5">مبلغ متبقي</span>
+                                    <span className="text-fuchsia-200/80 text-[14px] font-black uppercase tracking-wider mb-0.5">الرصيد المستحق</span>
                                     <div className="flex items-baseline gap-1">
                                         <span className="text-white text-2xl font-black tracking-tight">{totalDebt}</span>
                                         <span className="text-fuchsia-400 text-[10px] font-bold">AED</span>
@@ -1062,7 +1080,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                             <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-fuchsia-500/10 p-3 rounded-xl mt-2 border border-fuchsia-500/30">
                                                                                 <div className="flex items-center gap-x-2">
                                                                                     <InformationCircleIcon className="w-4 h-4 text-fuchsia-400" />
-                                                                                    <span className="text-fuchsia-300 text-sm font-bold">مبلغ متبقي:</span>
+                                                                                    <span className="text-fuchsia-300 text-sm font-bold">الرصيد المستحق:</span>
                                                                                     <span className="text-white font-black text-sm">{sub.debt} AED</span>
                                                                                 </div>
                                                                             </div>
@@ -1156,11 +1174,11 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                             key={index}
                                                                             className="w-full flex items-center gap-x-2 rounded-xl bg-gradient-to-r from-slate-800/80 to-slate-900/80 border border-white/5 hover:border-green-500/30 transition-all duration-300 group shadow-lg overflow-hidden"
                                                                         >
-                                                                            {/* Main Preview Action */}
+                                                                            {/* Main Download Action (Changed from Preview to Direct Download per user request) */}
                                                                             <button
                                                                                 onClick={(e) => {
                                                                                     e.stopPropagation();
-                                                                                    onViewAttachment(note);
+                                                                                    handleDownloadNote(note);
                                                                                 }}
                                                                                 className="flex-grow flex items-center gap-x-4 p-4 text-right hover:bg-slate-800/50 transition-colors"
                                                                             >
@@ -1171,7 +1189,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                                     <span className="font-bold text-white text-sm sm:text-base group-hover:text-green-300 transition-colors truncate max-w-[150px] sm:max-w-none">
                                                                                         {note.name}
                                                                                     </span>
-                                                                                    <span className="text-[10px] text-slate-400 mt-0.5">معاينة الملف</span>
+                                                                                    <span className="text-[10px] text-slate-400 mt-0.5">اضغط لتحميل الملف</span>
                                                                                 </div>
                                                                             </button>
 
