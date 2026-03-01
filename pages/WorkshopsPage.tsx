@@ -7,6 +7,8 @@ import Hero from '../components/Hero';
 import { useUser } from '../context/UserContext';
 import { isWorkshopExpired, parseWorkshopDateTime } from '../utils';
 import HowToAttendModal from '../components/HowToAttendModal';
+import AnnualPackageSection from '../components/AnnualPackageSection';
+import AnnualPackageSelection from '../components/AnnualPackageSelection';
 
 interface WorkshopsPageProps {
   onLiveStreamLoginRequest: () => void;
@@ -33,6 +35,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [showAnnualSelection, setShowAnnualSelection] = useState(false);
 
   // Map filters to API slugs
   const filterToType: Record<string, string> = {
@@ -115,6 +118,10 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
     'مسجلة': 'مسجلة'
   };
 
+
+  if (showAnnualSelection) {
+    return <AnnualPackageSelection onClose={() => setShowAnnualSelection(false)} />;
+  }
 
   return (
     <>
@@ -226,6 +233,9 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
                 </div>
               </section>
             )}
+
+            {/* Annual Package Section */}
+            <AnnualPackageSection onBuildPackage={() => setShowAnnualSelection(true)} />
 
             {/* Pagination Controls - Updated for client-side */}
             {totalPages > 1 && (

@@ -199,6 +199,10 @@ interface UserContextType {
     // Charity Actions
     buyCharitySeats: (input: CharityCreateInput) => Promise<CharityCreateResponse | null>;
     processCharityPayment: (input: CharityProcessInput) => Promise<PaymentProcessResponse | null>;
+
+    // Annual Package Actions
+    annualPackageWorkshops: Workshop[];
+    fetchAnnualPackageWorkshops: () => Promise<void>;
 }
 
 
@@ -227,6 +231,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [consultationRequests, setConsultationRequests] = useState<ConsultationRequest[]>([]);
     const [expenses, setExpenses] = useState<Expense[]>([]);
     const [broadcastHistory, setBroadcastHistory] = useState<BroadcastCampaign[]>([]);
+    const [annualPackageWorkshops, setAnnualPackageWorkshops] = useState<Workshop[]>([]);
 
     // Server-Side Cart State
     const [cart, setCart] = useState<Cart | null>(null);
@@ -336,6 +341,32 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setPaginationMeta(null);
         } finally {
             fetchWorkshopsInProgress.current = false;
+        }
+    }, []);
+
+    const fetchAnnualPackageWorkshops = React.useCallback(async () => {
+        try {
+            const url = `${API_BASE_URL}${API_ENDPOINTS.GENERAL.ANNUAL_PACKAGE_WORKSHOPS}`;
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
+
+            const data = await response.json();
+            if (data.key === 'success' && data.data) {
+                // Assumption: API returns an array of workshops in data.data
+                const workshops = (data.data as any[]).map(w => ({
+                    id: w.id,
+                    title: w.title,
+                    instructor: w.teacher || '',
+                    teacher: w.teacher,
+                    price: w.price || 0,
+                    isRecorded: true, // Typical for annual package
+                    isVisible: true,
+                    // ... other basic fields
+                } as Workshop));
+                setAnnualPackageWorkshops(workshops);
+            }
+        } catch (error) {
+            console.error('[fetchAnnualPackageWorkshops] failed:', error);
         }
     }, []);
 
@@ -2138,10 +2169,15 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Charity Actions
         buyCharitySeats,
         processCharityPayment,
+
+        // Annual Package Actions
+        annualPackageWorkshops,
+        fetchAnnualPackageWorkshops,
+
         isInitialLoading
     }), [
-        currentUser, users, workshops, products, partners, drhopeData, activeTheme, notifications, consultationRequests, pendingGifts, expenses, broadcastHistory, cart, paginationMeta, countries, countriesDebugInfo,
-        createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop, fetchEarliestWorkshop, fetchDrHopeContent, isInitialLoading,
+        currentUser, users, workshops, products, partners, drhopeData, activeTheme, notifications, consultationRequests, pendingGifts, expenses, broadcastHistory, cart, paginationMeta, countries, countriesDebugInfo, annualPackageWorkshops,
+        createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop, fetchEarliestWorkshop, fetchDrHopeContent, isInitialLoading, fetchAnnualPackageWorkshops,
         login, logout, register, fetchProfile, updateProfile, payForConsultation, adminLogin, fetchWorkshops, fetchWorkshopDetails, fetchCart, addToCart, updateCartItem, removeFromCart, fetchOrderSummary, createOrder,
         markNotificationAsRead, deleteNotification, fetchNotifications, addConsultationRequest // Added critical memoized functions
     ]);

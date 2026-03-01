@@ -22,6 +22,7 @@ export const API_ENDPOINTS = {
         SETTINGS: '/api/home/settings',
         WORKSHOPS: '/api/workshops',
         EARLIEST_WORKSHOP: '/api/home/earliest-workshop',
+        ANNUAL_PACKAGE_WORKSHOPS: '/api/annual-package-workshops',
     },
     DRHOPE: {
         VIDEOS: '/api/drhope/videos',
