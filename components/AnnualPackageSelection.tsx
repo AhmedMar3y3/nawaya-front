@@ -7,12 +7,12 @@ interface AnnualPackageSelectionProps {
 
 const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose }) => {
     return (
-        <div className="min-h-[calc(100vh-80px)] lg:min-h-[700px] bg-slate-50 flex flex-col p-2 md:p-4 pt-2 md:pt-0 mt-32 md:mt-4 animate-fadeIn" dir="rtl">
+        <div className="min-h-[calc(100vh-80px)] lg:min-h-[600px] bg-slate-50 flex flex-col p-2 md:p-4 pt-2 md:pt-0 mt-32 md:mt-4 animate-fadeIn" dir="rtl">
             {/* Main Selection Container */}
             <div className="max-w-6xl mx-auto w-full bg-white rounded-[2.5rem] shadow-xl overflow-hidden flex flex-col flex-grow border-2 border-fuchsia-100/80 relative">
 
                 {/* Header */}
-                <div className="p-2.5 md:p-3.5 flex items-center justify-between border-b border-slate-50 bg-white/80 backdrop-blur-sm sticky top-0 z-20">
+                <div className="p-2.5 md:py-3.5 md:px-10 flex items-center justify-between border-b border-slate-50 bg-white/80 backdrop-blur-sm sticky top-0 z-20">
                     {/* Title and Gift Icon Group (Right in RTL) */}
                     <div className="flex items-center gap-3">
                         <div className="w-8 h-8 bg-[#e879f9] rounded-lg flex items-center justify-center shadow-md transform rotate-6">
@@ -31,9 +31,9 @@ const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose
                     {/* Close Button (Left in RTL) */}
                     <button
                         onClick={onClose}
-                        className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-50 transition-colors shadow-sm active:scale-95"
+                        className="w-9 h-9 rounded-full border border-slate-300 flex items-center justify-center bg-slate-100/50 hover:bg-slate-200 transition-all shadow-sm active:scale-95 group/close"
                     >
-                        <CloseIcon className="w-3.5 h-3.5 text-slate-400 translate-y-[0.5px]" />
+                        <CloseIcon className="w-5 h-5 text-slate-600 group-hover/close:text-slate-900 transition-colors" />
                     </button>
                 </div>
 
@@ -101,9 +101,8 @@ const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose
                     </div>
                 </div>
 
-                {/* Footer Section */}
-                <div className="p-2.5 md:p-3.5 bg-slate-50/50 border-t border-slate-50 flex justify-end">
-                    <button className="bg-white border border-slate-200 text-slate-400 font-black py-2 px-8 rounded-xl text-base shadow-sm transition-all hover:bg-slate-50 hover:border-slate-300 active:scale-95">
+                <div className="py-2.5 px-5 md:py-3.5 md:px-10 bg-slate-50/50 border-t border-slate-50 flex justify-end">
+                    <button className="bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-2.5 px-8 md:py-3 md:px-10 rounded-xl text-sm md:text-base transition-all duration-300 transform hover:scale-105 shadow-lg shadow-purple-900/20 hover:shadow-pink-500/30 active:scale-95">
                         إهداء الباقة لنفسي
                     </button>
                 </div>
