@@ -7,7 +7,7 @@ interface AnnualPackageSelectionProps {
 
 const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose }) => {
     return (
-        <div className="min-h-[calc(100vh-100px)] lg:min-h-[700px] bg-slate-50 flex flex-col p-2 md:p-4 animate-fadeIn" dir="rtl">
+        <div className="min-h-[calc(100vh-80px)] lg:min-h-[700px] bg-slate-50 flex flex-col p-2 md:p-4 pt-2 md:pt-0 mt-32 md:mt-4 animate-fadeIn" dir="rtl">
             {/* Main Selection Container */}
             <div className="max-w-6xl mx-auto w-full bg-white rounded-[2.5rem] shadow-xl overflow-hidden flex flex-col flex-grow border-2 border-fuchsia-100/80 relative">
 
