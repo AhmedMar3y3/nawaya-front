@@ -7,9 +7,9 @@ interface AnnualPackageSelectionProps {
 
 const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose }) => {
     return (
-        <div className="min-h-[calc(100vh-80px)] lg:min-h-[600px] bg-slate-50 flex flex-col p-2 md:p-4 pt-2 md:pt-0 mt-32 md:mt-4 animate-fadeIn" dir="rtl">
+        <div className=" flex flex-col p-2 md:p-4 pt-2 md:pt-0 animate-fadeIn" dir="rtl">
             {/* Main Selection Container */}
-            <div className="max-w-6xl mx-auto w-full bg-white rounded-[2.5rem] shadow-xl overflow-hidden flex flex-col flex-grow border-2 border-fuchsia-100/80 relative">
+            <div className="max-w-6xl mx-auto w-full bg-white rounded-[2.5rem] shadow-xl overflow-hidden flex flex-col border-2 border-fuchsia-100/80 relative">
 
                 {/* Header */}
                 <div className="p-2.5 md:py-3.5 md:px-10 flex items-center justify-between border-b border-slate-50 bg-white/80 backdrop-blur-sm sticky top-0 z-20">
@@ -110,11 +110,11 @@ const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose
 
             <style>{`
                 @keyframes fadeIn {
-                    from { opacity: 0; transform: translateY(20px); }
+                    from { opacity: 0; transform: translateY(10px); }
                     to { opacity: 1; transform: translateY(0); }
                 }
                 .animate-fadeIn {
-                    animation: fadeIn 0.5s ease-out forwards;
+                    animation: fadeIn 1s;
                 }
             `}</style>
         </div>

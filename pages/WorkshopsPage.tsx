@@ -119,9 +119,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   };
 
 
-  if (showAnnualSelection) {
-    return <AnnualPackageSelection onClose={() => setShowAnnualSelection(false)} />;
-  }
+  // No early return here - we want inline display
 
   return (
     <>
@@ -234,8 +232,20 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
               </section>
             )}
 
-            {/* Annual Package Section */}
-            <AnnualPackageSection onBuildPackage={() => setShowAnnualSelection(true)} />
+            {/* Annual Package Section - Updated for Inline Swap */}
+            {showAnnualSelection ? (
+              <div className="my-8 scroll-mt-24" id="annual_selection_section">
+                <AnnualPackageSelection onClose={() => setShowAnnualSelection(false)} />
+              </div>
+            ) : (
+              <AnnualPackageSection onBuildPackage={() => {
+                setShowAnnualSelection(true);
+                // Optional: Scroll to the section for better UX when it expands
+                setTimeout(() => {
+                  document.getElementById('annual_selection_section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+              }} />
+            )}
 
             {/* Pagination Controls - Updated for client-side */}
             {totalPages > 1 && (

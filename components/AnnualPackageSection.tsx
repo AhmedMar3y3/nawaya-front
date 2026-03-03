@@ -8,7 +8,7 @@ interface AnnualPackageSectionProps {
 
 const AnnualPackageSection: React.FC<AnnualPackageSectionProps> = ({ onBuildPackage }) => {
     return (
-        <section className="w-full py-16 px-4">
+        <section className="w-full py-16 px-4 animate-fadeIn">
             <div className="max-w-6xl mx-auto">
                 {/* Main Card Wrapper */}
                 <div
@@ -106,6 +106,13 @@ const AnnualPackageSection: React.FC<AnnualPackageSectionProps> = ({ onBuildPack
             <style jsx>{`
                 section {
                     font-family: 'Inter', 'Cairo', sans-serif;
+                }
+                @keyframes fadeIn {
+                    from { opacity: 0; transform: translateY(10px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+                .animate-fadeIn {
+                    animation: fadeIn 0.4s ease-out forwards;
                 }
                 @keyframes shine {
                   0% { left: -50%; }
