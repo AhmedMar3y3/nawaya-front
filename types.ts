@@ -1,7 +1,18 @@
-
 // FIX: Populating the entire content of types.ts with type definitions
 // inferred from their usage across all application files. This will resolve
 // numerous 'Cannot find name' and 'is not a module' errors.
+
+export interface AnnualPackageSettings {
+    isEnabled: boolean;
+    minWorkshops: number;
+    pricePerWorkshop: number;
+    description: string | null;
+    allowedWorkshops: {
+        id: number;
+        title: string;
+        type: string;
+    }[];
+}
 
 export enum Page {
     WORKSHOPS = 'WORKSHOPS',
@@ -9,6 +20,7 @@ export enum Page {
     REVIEWS = 'REVIEWS',
     PARTNERS = 'PARTNERS',
     BOUTIQUE = 'BOUTIQUE',
+    ANNUAL_PACKAGE = 'ANNUAL_PACKAGE',
 }
 
 export enum SubscriptionStatus {
@@ -244,6 +256,7 @@ export interface Subscription {
     attendanceType?: 'أونلاين' | 'حضوري';
     package_type?: string;
     apiData?: any; // Raw API data including workshop.date_range
+    isYearly?: boolean;
 }
 
 export interface PendingGift {
@@ -360,6 +373,7 @@ export interface DrhopeData {
         totalFund: number;
         beneficiariesCount: number;
     };
+    annualPackageSettings?: AnnualPackageSettings;
 }
 
 export interface Expense {
@@ -610,3 +624,16 @@ export interface EarliestWorkshopResponse {
     data: EarliestWorkshopData | null;
 }
 
+export interface YearlySubscriptionResponse {
+    key: 'success' | 'failure';
+    msg: string;
+    data: {
+        yearly_id?: string;
+        subscriptions_count?: number;
+        total_amount?: number;
+        start_date?: string;
+        end_date?: string;
+        invoice_url?: string;
+        invoice_id?: string;
+    } | any[];
+}

@@ -12,8 +12,7 @@ const AnnualPackageSection: React.FC<AnnualPackageSectionProps> = ({ onBuildPack
             <div className="max-w-6xl mx-auto">
                 {/* Main Card Wrapper */}
                 <div
-                    onClick={onBuildPackage}
-                    className="relative overflow-hidden rounded-[3.5rem] bg-[#fffaff] p-10 md:p-16 shadow-[0_30px_70px_rgba(219,39,119,0.08)] border-2 border-[#e879f9]/30 transition-all duration-500 transform hover:-translate-y-2 lg:hover:scale-[1.01] hover:shadow-[0_0_30px_rgba(219,39,119,0.5)] hover:border-pink-500 active:scale-[0.99] group cursor-pointer"
+                    className="relative overflow-hidden rounded-[3.5rem] bg-[#fffaff] p-10 md:p-16 shadow-[0_30px_70px_rgba(219,39,119,0.08)] border-2 border-[#e879f9]/30 transition-all duration-500 transform hover:-translate-y-2 lg:hover:scale-[1.01] hover:shadow-[0_0_30px_rgba(219,39,119,0.5)] hover:border-pink-500 active:scale-[0.99] group"
                 >
                     {/* Moving Shine Strip Animation */}
                     <div className="absolute inset-0 z-20 pointer-events-none overflow-hidden">
@@ -31,8 +30,8 @@ const AnnualPackageSection: React.FC<AnnualPackageSectionProps> = ({ onBuildPack
                                 </div>
 
                                 {/* The Floating Gift Circle Overlap */}
-                                <div className="absolute -bottom-1 -right-1 w-11 h-11 bg-[#1a0b2e] rounded-xl flex items-center justify-center shadow-xl border-2 border-white">
-                                    <GiftIcon className="w-5 h-5 text-[#bd3392]" />
+                                <div className="absolute -bottom-1 -right-1 w-11 h-11 bg-[#a855f7] rounded-xl flex items-center justify-center shadow-xl border-2 border-white">
+                                    <GiftIcon className="w-5 h-5 text-white" />
                                 </div>
                             </div>
                         </div>

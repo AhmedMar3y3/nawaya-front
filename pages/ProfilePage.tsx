@@ -408,6 +408,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                     isDebt: sub.is_debt,
                     debt: sub.debt,
                     hasInvoice: sub.has_invoice,
+                    isYearly: sub.is_yearly,
                     // Store API data for later use
                     apiData: sub
                 };
@@ -1006,6 +1007,11 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                 <span className="font-bold text-white text-lg">{workshop.title}</span>
                                                                 {/* Date Next to Title (if available) - Requested */}
                                                                 {/* Date removed as requested to avoid duplication */}
+                                                                {sub.isYearly && (
+                                                                    <span className="inline-flex items-center gap-1 bg-fuchsia-500/20 text-fuchsia-300 text-[10px] px-2.5 py-1 rounded-full border border-fuchsia-500/30 font-black">
+                                                                        إشتراك سنوي
+                                                                    </span>
+                                                                )}
                                                                 {showLiveStreamButton && !sub.isExpired && (
                                                                     <span className="inline-flex items-center gap-1 bg-red-600 text-white text-[10px] px-2 py-0.5 rounded-full animate-pulse">LIVE</span>
                                                                 )}

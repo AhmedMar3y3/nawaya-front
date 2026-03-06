@@ -16,7 +16,7 @@ import Custom404 from '../components/Custom404';
 import { isWorkshopExpired } from '../utils';
 
 // Code Splitting: Lazy load pages and modals for better performance
-const WorkshopsPage = lazy(() => import('../pages/WorkshopsPage'));
+import WorkshopsPage from '../pages/WorkshopsPage';
 const ProfilePage = lazy(() => import('../pages/ProfilePage'));
 const WatchPage = lazy(() => import('../pages/WatchPage'));
 const PaymentModal = lazy(() => import('../components/PaymentModal'));
@@ -36,6 +36,7 @@ const PartnersModal = lazy(() => import('../components/PartnersModal'));
 const BoutiqueModal = lazy(() => import('../components/BoutiqueModal'));
 const ProductCheckoutModal = lazy(() => import('../components/ProductCheckoutModal'));
 const LegalModal = lazy(() => import('../components/LegalModal'));
+import AnnualPackageSelection from '../components/AnnualPackageSelection';
 
 // Loading fallback component
 const LoadingFallback = () => (
@@ -85,6 +86,7 @@ const PublicApp: React.FC = () => {
     const [boutiqueInitialView, setBoutiqueInitialView] = useState<'products' | 'cart'>('products');
     const [isProductCheckoutOpen, setIsProductCheckoutOpen] = useState(false);
     const [is404, setIs404] = useState(false);
+    const [lastScrollPos, setLastScrollPos] = useState(0);
 
 
 
@@ -107,6 +109,7 @@ const PublicApp: React.FC = () => {
     // Authentication & Navigation Flow State
     const [postLoginPaymentIntent, setPostLoginPaymentIntent] = useState<PaymentIntent | null>(null);
     const [postLoginGiftIntent, setPostLoginGiftIntent] = useState<{ workshop: Workshop, pkg: Package | null, initialData?: any } | null>(null);
+    const [postLoginAnnualPackageIntent, setPostLoginAnnualPackageIntent] = useState<number[] | null>(null);
 
     // New state to handle Navigation Hub logic
     const [returnToHub, setReturnToHub] = useState(false);
@@ -162,8 +165,12 @@ const PublicApp: React.FC = () => {
                 setPostLoginPaymentIntent(null);
             }
             if (postLoginGiftIntent) { setGiftModalIntent(postLoginGiftIntent); setIsGiftModalOpen(true); setPostLoginGiftIntent(null); }
+            if (postLoginAnnualPackageIntent) {
+                setCurrentPage(Page.ANNUAL_PACKAGE);
+                // No need to clear it here, it will be cleared when we leave the annual package page or use it
+            }
         }
-    }, [currentUser, postLoginPaymentIntent, postLoginGiftIntent]);
+    }, [currentUser, postLoginPaymentIntent, postLoginGiftIntent, postLoginAnnualPackageIntent]);
 
     // Handle Admin Impersonation Link
     useEffect(() => {
@@ -254,6 +261,14 @@ const PublicApp: React.FC = () => {
     const paymentWindowRef = useRef<Window | null>(null);
 
     const handleOpenPayment = useCallback((url?: string) => {
+        if (url === 'CLOSE') {
+            if (paymentWindowRef.current && !paymentWindowRef.current.closed) {
+                paymentWindowRef.current.close();
+            }
+            paymentWindowRef.current = null;
+            return;
+        }
+
         if (url) {
             // If we have a pending window open, redirect it
             if (paymentWindowRef.current && !paymentWindowRef.current.closed) {
@@ -673,7 +688,7 @@ const PublicApp: React.FC = () => {
         }
     };
 
-    const isHomePage = currentPage === Page.WORKSHOPS;
+    const isHomePage = currentPage === Page.WORKSHOPS || currentPage === Page.ANNUAL_PACKAGE;
 
     return (
         <div className={`min-h-screen font-sans selection:bg-fuchsia-500/30 ${isHomePage ? 'bg-white text-slate-900' : 'bg-theme-gradient text-slate-200'}`}>
@@ -800,7 +815,7 @@ const PublicApp: React.FC = () => {
                 isVisible={introStage === 'done'}
             />
 
-            <main className="min-h-screen pt-24 pb-12">
+            <main className={`min-h-screen pb-12 ${currentPage === Page.ANNUAL_PACKAGE ? 'pt-40 md:pt-30' : 'pt-24'}`}>
                 <Suspense fallback={<LoadingFallback />}>
                     {currentPage === Page.WORKSHOPS && (
                         <WorkshopsPage
@@ -811,6 +826,29 @@ const PublicApp: React.FC = () => {
                             showToast={showToast}
                             onShowSubscriptionAlert={() => setShowSubscriptionAlert(true)}
                             onShowLinkSoonAlert={() => setShowLinkSoonAlert(true)}
+                            onNavigateToAnnualPackage={() => {
+                                setLastScrollPos(window.scrollY);
+                                setCurrentPage(Page.ANNUAL_PACKAGE);
+                                window.scrollTo({ top: 0, behavior: 'instant' });
+                            }}
+                        />
+                    )}
+                    {currentPage === Page.ANNUAL_PACKAGE && (
+                        <AnnualPackageSelection
+                            onClose={() => {
+                                setPostLoginAnnualPackageIntent(null);
+                                setCurrentPage(Page.WORKSHOPS);
+                                setTimeout(() => {
+                                    window.scrollTo({ top: lastScrollPos, behavior: 'instant' });
+                                }, 50);
+                            }}
+                            onRequestLogin={(selectedIds) => {
+                                setPostLoginAnnualPackageIntent(selectedIds);
+                                handleLoginClick(true);
+                            }}
+                            onOpenPayment={handleOpenPayment}
+                            onShowToast={showToast}
+                            initialSelectedIds={postLoginAnnualPackageIntent || []}
                         />
                     )}
                 </Suspense>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, createContext, useContext } from 'react';
 import axios from 'axios';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
-import { User, Workshop, DrhopeData, Notification, SubscriptionStatus, Subscription, Product, Order, OrderStatus, Partner, ConsultationRequest, Theme, ThemeColors, CreditTransaction, PendingGift, Expense, BroadcastCampaign, Review, Country, Cart, CartItem, OrderSummaryResponse, CreateOrderResponse, PaginationMeta, Package, SubscriptionCreateResponse, SubscriptionCreateInput, PaymentProcessResponse, PaymentProcessInput, CharityCreateResponse, CharityCreateInput, CharityProcessInput, EarliestWorkshopData, EarliestWorkshopResponse } from '../types';
+import { User, Workshop, DrhopeData, Notification, SubscriptionStatus, Subscription, Product, Order, OrderStatus, Partner, ConsultationRequest, Theme, ThemeColors, CreditTransaction, PendingGift, Expense, BroadcastCampaign, Review, Country, Cart, CartItem, OrderSummaryResponse, CreateOrderResponse, PaginationMeta, Package, SubscriptionCreateResponse, SubscriptionCreateInput, PaymentProcessResponse, PaymentProcessInput, CharityCreateResponse, CharityCreateInput, CharityProcessInput, EarliestWorkshopData, EarliestWorkshopResponse, YearlySubscriptionResponse } from '../types';
 import { normalizePhoneNumber, parseArabicDateRange } from '../utils';
 import { trackEvent } from '../analytics';
 
@@ -58,6 +58,13 @@ const initialDrhopeData: Omit<DrhopeData, 'themes'> & { themes: Theme[], activeT
     payItForwardStats: {
         totalFund: 0,
         beneficiariesCount: 0
+    },
+    annualPackageSettings: {
+        isEnabled: false,
+        minWorkshops: 3,
+        pricePerWorkshop: 1100,
+        description: null,
+        allowedWorkshops: []
     }
 };
 
@@ -200,9 +207,9 @@ interface UserContextType {
     buyCharitySeats: (input: CharityCreateInput) => Promise<CharityCreateResponse | null>;
     processCharityPayment: (input: CharityProcessInput) => Promise<PaymentProcessResponse | null>;
 
-    // Annual Package Actions
     annualPackageWorkshops: Workshop[];
     fetchAnnualPackageWorkshops: () => Promise<void>;
+    createYearlySubscription: (workshopIds: number[]) => Promise<YearlySubscriptionResponse>;
 }
 
 
@@ -347,26 +354,48 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const fetchAnnualPackageWorkshops = React.useCallback(async () => {
         try {
             const url = `${API_BASE_URL}${API_ENDPOINTS.GENERAL.ANNUAL_PACKAGE_WORKSHOPS}`;
-            const response = await fetch(url);
+            const response = await fetch(url, {
+                headers: {
+                    'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+                    'Accept': 'application/json',
+                }
+            });
             if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
 
             const data = await response.json();
             if (data.key === 'success' && data.data) {
-                // Assumption: API returns an array of workshops in data.data
-                const workshops = (data.data as any[]).map(w => ({
-                    id: w.id,
-                    title: w.title,
-                    instructor: w.teacher || '',
-                    teacher: w.teacher,
-                    price: w.price || 0,
-                    isRecorded: true, // Typical for annual package
-                    isVisible: true,
-                    // ... other basic fields
-                } as Workshop));
-                setAnnualPackageWorkshops(workshops);
+                setAnnualPackageWorkshops(data.data);
             }
         } catch (error) {
             console.error('[fetchAnnualPackageWorkshops] failed:', error);
+        }
+    }, []);
+
+    const createYearlySubscription = React.useCallback(async (workshopIds: number[]): Promise<YearlySubscriptionResponse> => {
+        try {
+            const formData = new FormData();
+            workshopIds.forEach((id, index) => {
+                formData.append(`workshop_ids[${index}]`, id.toString());
+            });
+
+            const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUBSCRIPTIONS.CREATE_YEARLY}`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+                    'Accept': 'application/json',
+                },
+                body: formData
+            });
+
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error creating yearly subscription:', error);
+            return {
+                key: 'failure',
+                msg: 'حدث خطأ أثناء إنشاء الاشتراك. يرجى المحاولة مرة أخرى.',
+                data: []
+            };
         }
     }, []);
 
@@ -674,6 +703,13 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         defaultDurationMinutes: prev.consultationSettings?.defaultDurationMinutes || 50,
                         defaultFee: prev.consultationSettings?.defaultFee || 450,
                         consultationsEnabled: settings.is_consultation_enabled === "1" || settings.is_consultation_enabled === 1
+                    },
+                    annualPackageSettings: {
+                        isEnabled: settings.is_yearly_subscription_enabled === true,
+                        minWorkshops: Number(settings.min_num_of_workshops_per_package) || 3,
+                        pricePerWorkshop: Number(settings.price_per_workshop) || 1100,
+                        description: settings.yearly_package_description,
+                        allowedWorkshops: settings.allowed_workshop_ids || []
                     }
                 }));
             } else {
@@ -1652,6 +1688,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                             isExpired: sub.is_expired,
                             isDebt: sub.is_debt,
                             debt: sub.debt,
+                            isYearly: sub.is_yearly,
                         }));
 
                     const consultations: ConsultationRequest[] = (profileData.support_messages || []).map((msg: any) => ({
@@ -2173,11 +2210,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Annual Package Actions
         annualPackageWorkshops,
         fetchAnnualPackageWorkshops,
+        createYearlySubscription,
 
         isInitialLoading
     }), [
         currentUser, users, workshops, products, partners, drhopeData, activeTheme, notifications, consultationRequests, pendingGifts, expenses, broadcastHistory, cart, paginationMeta, countries, countriesDebugInfo, annualPackageWorkshops,
-        createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop, fetchEarliestWorkshop, fetchDrHopeContent, isInitialLoading, fetchAnnualPackageWorkshops,
+        createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop, fetchEarliestWorkshop, fetchDrHopeContent, isInitialLoading, fetchAnnualPackageWorkshops, createYearlySubscription,
         login, logout, register, fetchProfile, updateProfile, payForConsultation, adminLogin, fetchWorkshops, fetchWorkshopDetails, fetchCart, addToCart, updateCartItem, removeFromCart, fetchOrderSummary, createOrder,
         markNotificationAsRead, deleteNotification, fetchNotifications, addConsultationRequest // Added critical memoized functions
     ]);

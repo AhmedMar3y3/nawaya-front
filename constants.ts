@@ -46,6 +46,7 @@ export const API_ENDPOINTS = {
     },
     SUBSCRIPTIONS: {
         CREATE: '/api/subscriptions/create',
+        CREATE_YEARLY: '/api/subscriptions/create-yearly',
         PROCESS: '/api/subscriptions/process-payment',
         BUY_CHARITY: '/api/subscriptions/buy-charity',
         PROCESS_CHARITY: '/api/subscriptions/process-charity',

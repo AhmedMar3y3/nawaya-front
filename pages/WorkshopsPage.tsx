@@ -18,6 +18,7 @@ interface WorkshopsPageProps {
   showToast: (message: string, type?: 'success' | 'warning' | 'error') => void;
   onShowSubscriptionAlert: () => void;
   onShowLinkSoonAlert: () => void;
+  onNavigateToAnnualPackage: () => void;
 }
 
 const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
@@ -27,15 +28,15 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   onPlayRecording,
   showToast,
   onShowSubscriptionAlert,
-  onShowLinkSoonAlert
+  onShowLinkSoonAlert,
+  onNavigateToAnnualPackage
 }) => {
-  const { currentUser: user, workshops, fetchWorkshops, paginationMeta, earliestWorkshop, isInitialLoading } = useUser();
+  const { currentUser: user, workshops, fetchWorkshops, paginationMeta, earliestWorkshop, isInitialLoading, drhopeData } = useUser();
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'أونلاين' | 'حضوري' | 'أونلاين وحضوري' | 'مسجلة'>('all');
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [showAnnualSelection, setShowAnnualSelection] = useState(false);
 
   // Map filters to API slugs
   const filterToType: Record<string, string> = {
@@ -232,19 +233,9 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
               </section>
             )}
 
-            {/* Annual Package Section - Updated for Inline Swap */}
-            {showAnnualSelection ? (
-              <div className="my-8 scroll-mt-24" id="annual_selection_section">
-                <AnnualPackageSelection onClose={() => setShowAnnualSelection(false)} />
-              </div>
-            ) : (
-              <AnnualPackageSection onBuildPackage={() => {
-                setShowAnnualSelection(true);
-                // Optional: Scroll to the section for better UX when it expands
-                setTimeout(() => {
-                  document.getElementById('annual_selection_section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }, 100);
-              }} />
+            {/* Annual Package Section - Updated to Navigate to Page */}
+            {drhopeData?.annualPackageSettings?.isEnabled && (
+              <AnnualPackageSection onBuildPackage={onNavigateToAnnualPackage} />
             )}
 
             {/* Pagination Controls - Updated for client-side */}
