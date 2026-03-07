@@ -40,6 +40,8 @@ const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose
         }
 
         setIsProcessing(true);
+        if (onShowToast) onShowToast('جاري تجهيز بوابة الدفع...', 'success');
+        onOpenPayment(); // Open loading window immediately (critical for popup blockers)
 
         try {
             const resultList = await createYearlySubscription(selectedWorkshopIds);
@@ -49,14 +51,17 @@ const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose
                 if (invoiceUrl) {
                     onOpenPayment(invoiceUrl);
                 } else {
+                    onOpenPayment('CLOSE');
                     if (onShowToast) onShowToast('تم إنشاء الاشتراك بنجاح، ولكن لم يتم العثور على رابط الدفع.', 'warning');
                     else alert('تم إنشاء الاشتراك بنجاح، ولكن لم يتم العثور على رابط الدفع.');
                 }
             } else {
+                onOpenPayment('CLOSE');
                 if (onShowToast) onShowToast(resultList.msg || 'حدث خطأ أثناء معالجة الطلب.', 'error');
                 else alert(resultList.msg || 'حدث خطأ أثناء معالجة الطلب.');
             }
         } catch (error) {
+            onOpenPayment('CLOSE');
             console.error('Checkout error:', error);
             if (onShowToast) onShowToast('حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.', 'error');
             else alert('حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.');
@@ -134,13 +139,13 @@ const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose
 
                         {/* Price Info */}
                         <div className="mt-auto pt-4 text-center border-t border-slate-100 flex flex-col gap-2">
-                            <div>
+                            {/* <div>
                                 <span className="block text-slate-500 font-black text-xs md:text-sm mb-1 leading-none">سعر الورشة الواحدة</span>
                                 <div className="flex items-baseline justify-center gap-1">
                                     <span className="text-xl font-black text-slate-900 leading-none">{(settings?.pricePerWorkshop || 1100).toLocaleString()}</span>
                                     <span className="text-xs md:text-sm font-black uppercase text-[var(--color-text-accent)]">درهم</span>
                                 </div>
-                            </div>
+                            </div> */}
                             <div>
                                 <span className="block text-slate-500 font-black text-xs mb-1.5 leading-none">اجمالى استثمار الباقة السنوية المخصصة
                                 </span>

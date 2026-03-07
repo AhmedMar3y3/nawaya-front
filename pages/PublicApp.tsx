@@ -844,7 +844,7 @@ const PublicApp: React.FC = () => {
                             }}
                             onRequestLogin={(selectedIds) => {
                                 setPostLoginAnnualPackageIntent(selectedIds);
-                                handleLoginClick(true);
+                                handleLoginClick(false);
                             }}
                             onOpenPayment={handleOpenPayment}
                             onShowToast={showToast}
