@@ -11,6 +11,7 @@ import { CertificateModal } from '../components/CertificateModal';
 import { GoogleGenAI, Type } from '@google/genai';
 import { ConfirmationModal } from '../components/ConfirmationModal';
 import { PledgeModal } from '../components/PledgeModal';
+import DebtPaymentModal from '../components/DebtPaymentModal';
 import { trackEvent } from '../analytics';
 import RecordingStatsModal from '../components/RecordingStatsModal';
 
@@ -220,8 +221,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
     const [isDebtDropdownOpen, setIsDebtDropdownOpen] = useState(false);
     const [comingSoonModalWorkshop, setComingSoonModalWorkshop] = useState<Workshop | null>(null);
     const [pendingRecording, setPendingRecording] = useState<{ workshop: Workshop; recording: Recording; index: number } | null>(null);
-    // Removed viewingAttachment state to revert to direct download
-
+    const [debtPaymentModalData, setDebtPaymentModalData] = useState<{ subscription: Subscription, workshop: Workshop } | null>(null);
 
     // Profile API state
     const [profileData, setProfileData] = useState<any>(null);
@@ -871,7 +871,17 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                     {debtWorkshops.map((item, idx) => (
                                                         <div key={idx} className="p-3 border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors flex justify-between items-center gap-2 text-right">
                                                             <p className="text-white text-xs font-bold leading-tight flex-grow line-clamp-2">{item.workshop?.title}</p>
-                                                            <span className="text-fuchsia-300 font-bold text-xs bg-fuchsia-500/10 px-2 py-0.5 rounded border border-fuchsia-500/20 flex-shrink-0" dir="ltr">{item.sub.debt} AED</span>
+                                                            <div className="flex items-center gap-2 flex-shrink-0">
+                                                                <span className="text-fuchsia-300 font-bold text-xs bg-fuchsia-500/10 px-2 py-0.5 rounded border border-fuchsia-500/20" dir="ltr">{item.sub.debt} AED</span>
+                                                                {item.workshop && (
+                                                                    <button
+                                                                        onClick={(e) => { e.stopPropagation(); setDebtPaymentModalData({ subscription: item.sub, workshop: item.workshop! }) }}
+                                                                        className="bg-theme-gradient-btn text-white text-[10px] font-bold px-2 py-1 rounded shadow-md hover:scale-105 active:scale-95 transition-all"
+                                                                    >
+                                                                        سداد
+                                                                    </button>
+                                                                )}
+                                                            </div>
                                                         </div>
                                                     ))}
                                                     {debtWorkshops.length === 0 && (
@@ -916,7 +926,18 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                             {debtWorkshops.map((item, idx) => (
                                                 <div key={idx} className="p-4 border-b border-white/5 last:border-0 hover:bg-fuchsia-500/10 transition-colors flex justify-between items-center gap-3 text-right">
                                                     <p className="text-white text-sm font-bold line-clamp-2 leading-snug flex-grow">{item.workshop?.title}</p>
-                                                    <span className="text-fuchsia-300 font-bold text-sm bg-fuchsia-500/10 px-2.5 py-1 rounded-lg border border-fuchsia-500/30 flex-shrink-0 whitespace-nowrap" dir="ltr">{item.sub.debt} AED</span>
+                                                    <div className="flex items-center gap-2 flex-shrink-0">
+                                                        <span className="text-fuchsia-300 font-bold text-sm bg-fuchsia-500/10 px-2.5 py-1 rounded-lg border border-fuchsia-500/30 whitespace-nowrap" dir="ltr">{item.sub.debt} AED</span>
+                                                        {item.workshop && (
+                                                            <button
+                                                                onClick={(e) => { e.stopPropagation(); setDebtPaymentModalData({ subscription: item.sub, workshop: item.workshop! }) }}
+                                                                className="bg-theme-gradient-btn text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-md hover:scale-105 active:scale-95 transition-all flex items-center gap-1"
+                                                            >
+                                                                <CreditCardIcon className="w-3 h-3" />
+                                                                سداد
+                                                            </button>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             ))}
                                             {debtWorkshops.length === 0 && (
@@ -1151,12 +1172,19 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                             )}
                                                                         </div>
                                                                         {sub.isDebt && (
-                                                                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-fuchsia-500/10 p-3 rounded-xl mt-2 border border-fuchsia-500/30">
+                                                                            <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 bg-fuchsia-500/10 p-3 rounded-xl mt-2 border border-fuchsia-500/30">
                                                                                 <div className="flex items-center gap-x-2">
                                                                                     <InformationCircleIcon className="w-4 h-4 text-fuchsia-400" />
                                                                                     <span className="text-fuchsia-300 text-sm font-bold">الرصيد المستحق:</span>
                                                                                     <span className="text-white font-black text-sm">{sub.debt} AED</span>
                                                                                 </div>
+                                                                                <button
+                                                                                    onClick={(e) => { e.stopPropagation(); setDebtPaymentModalData({ subscription: sub, workshop }) }}
+                                                                                    className="bg-theme-gradient-btn text-white text-xs font-bold px-4 py-2 rounded-lg shadow-md hover:scale-105 active:scale-95 transition-all text-center flex items-center justify-center gap-2"
+                                                                                >
+                                                                                    <CreditCardIcon className="w-4 h-4" />
+                                                                                    سداد المبلغ
+                                                                                </button>
                                                                             </div>
                                                                         )}
                                                                     </div>
@@ -1490,6 +1518,24 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
 
                 </div>
             </div>
+
+            {/* Modals */}
+            {debtPaymentModalData && (
+                <DebtPaymentModal
+                    isOpen={!!debtPaymentModalData}
+                    onClose={() => setDebtPaymentModalData(null)}
+                    subscription={debtPaymentModalData.subscription}
+                    workshop={debtPaymentModalData.workshop}
+                    showToast={showToast}
+                    onPaymentSuccess={() => {
+                        setDebtPaymentModalData(null);
+                        if (user) {
+                            fetchProfile(); // Refresh data
+                        }
+                    }}
+                />
+            )}
+
 
 
 
