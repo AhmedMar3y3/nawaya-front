@@ -861,34 +861,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                 </div>
                                                 <ChevronDownIcon className={`w-3 h-3 text-fuchsia-400 transition-transform ml-1 ${isDebtDropdownOpen ? 'rotate-180' : ''}`} />
                                             </button>
-
-                                            {/* Dropdown content mobile */}
-                                            {isDebtDropdownOpen && (
-                                                <div className="absolute top-full right-0 mt-2 w-[280px] bg-[#2d1b4e] border border-fuchsia-500/30 rounded-xl shadow-xl overflow-hidden max-h-60 overflow-y-auto custom-scrollbar animate-fadeIn origin-top">
-                                                    <div className="p-2 bg-black/20 border-b border-white/5">
-                                                        <p className="text-fuchsia-300 text-[10px] font-bold text-center">تفاصيل المبلغ المستحق</p>
-                                                    </div>
-                                                    {debtWorkshops.map((item, idx) => (
-                                                        <div key={idx} className="p-3 border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors flex justify-between items-center gap-2 text-right">
-                                                            <p className="text-white text-xs font-bold leading-tight flex-grow line-clamp-2">{item.workshop?.title}</p>
-                                                            <div className="flex items-center gap-2 flex-shrink-0">
-                                                                <span className="text-fuchsia-300 font-bold text-xs bg-fuchsia-500/10 px-2 py-0.5 rounded border border-fuchsia-500/20" dir="ltr">{item.sub.debt} AED</span>
-                                                                {item.workshop && (
-                                                                    <button
-                                                                        onClick={(e) => { e.stopPropagation(); setDebtPaymentModalData({ subscription: item.sub, workshop: item.workshop! }) }}
-                                                                        className="bg-theme-gradient-btn text-white text-[10px] font-bold px-2 py-1 rounded shadow-md hover:scale-105 active:scale-95 transition-all"
-                                                                    >
-                                                                        سداد
-                                                                    </button>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                    {debtWorkshops.length === 0 && (
-                                                        <div className="p-3 text-center text-slate-400 text-xs">لا توجد مديونية مفصلة</div>
-                                                    )}
-                                                </div>
-                                            )}
                                         </div>
                                     )}
                                 </>
@@ -915,37 +887,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                     </div>
                                     <ChevronDownIcon className={`w-5 h-5 text-fuchsia-400 transition-transform ${isDebtDropdownOpen ? 'rotate-180' : ''}`} />
                                 </button>
-
-                                {/* Dropdown content desktop */}
-                                {isDebtDropdownOpen && (
-                                    <div className="absolute top-full right-0 mt-3 w-[min(350px,90vw)] bg-[#2d1b4e] border border-fuchsia-500/30 rounded-2xl shadow-2xl overflow-hidden animate-zoomIn origin-top">
-                                        <div className="p-3 bg-black/20 border-b border-white/5">
-                                            <p className="text-fuchsia-300 text-sm font-bold text-center">تفاصيل المبلغ المستحق</p>
-                                        </div>
-                                        <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
-                                            {debtWorkshops.map((item, idx) => (
-                                                <div key={idx} className="p-4 border-b border-white/5 last:border-0 hover:bg-fuchsia-500/10 transition-colors flex justify-between items-center gap-3 text-right">
-                                                    <p className="text-white text-sm font-bold line-clamp-2 leading-snug flex-grow">{item.workshop?.title}</p>
-                                                    <div className="flex items-center gap-2 flex-shrink-0">
-                                                        <span className="text-fuchsia-300 font-bold text-sm bg-fuchsia-500/10 px-2.5 py-1 rounded-lg border border-fuchsia-500/30 whitespace-nowrap" dir="ltr">{item.sub.debt} AED</span>
-                                                        {item.workshop && (
-                                                            <button
-                                                                onClick={(e) => { e.stopPropagation(); setDebtPaymentModalData({ subscription: item.sub, workshop: item.workshop! }) }}
-                                                                className="bg-theme-gradient-btn text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-md hover:scale-105 active:scale-95 transition-all flex items-center gap-1"
-                                                            >
-                                                                <CreditCardIcon className="w-3 h-3" />
-                                                                سداد
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            ))}
-                                            {debtWorkshops.length === 0 && (
-                                                <div className="p-4 text-center text-slate-400 text-sm">لا توجد مديونية مفصلة</div>
-                                            )}
-                                        </div>
-                                    </div>
-                                )}
                             </div>
                         )}
                     </div>
@@ -1517,24 +1458,26 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                     )}
 
                 </div>
-            </div>
+            </div >
 
             {/* Modals */}
-            {debtPaymentModalData && (
-                <DebtPaymentModal
-                    isOpen={!!debtPaymentModalData}
-                    onClose={() => setDebtPaymentModalData(null)}
-                    subscription={debtPaymentModalData.subscription}
-                    workshop={debtPaymentModalData.workshop}
-                    showToast={showToast}
-                    onPaymentSuccess={() => {
-                        setDebtPaymentModalData(null);
-                        if (user) {
-                            fetchProfile(); // Refresh data
-                        }
-                    }}
-                />
-            )}
+            {
+                debtPaymentModalData && (
+                    <DebtPaymentModal
+                        isOpen={!!debtPaymentModalData}
+                        onClose={() => setDebtPaymentModalData(null)}
+                        subscription={debtPaymentModalData.subscription}
+                        workshop={debtPaymentModalData.workshop}
+                        showToast={showToast}
+                        onPaymentSuccess={() => {
+                            setDebtPaymentModalData(null);
+                            if (user) {
+                                fetchProfile(); // Refresh data
+                            }
+                        }}
+                    />
+                )
+            }
 
 
 
@@ -1566,6 +1509,67 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                     animation: scale-pulse 2s ease-in-out infinite;
                 }
             `}</style>
+
+            {/* Debt Details Centered Modal */}
+            {isDebtDropdownOpen && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 animate-fadeIn">
+                    {/* Dark Overlay */}
+                    <div
+                        className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+                        onClick={(e) => { e.stopPropagation(); setIsDebtDropdownOpen(false); }}
+                    />
+
+                    {/* Modal Content */}
+                    <div
+                        className="relative w-full max-w-md bg-gradient-to-b from-[#3a1d59] to-[#22103b] border border-fuchsia-500/30 rounded-2xl shadow-2xl overflow-hidden animate-zoomIn flex flex-col max-h-[85vh]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {/* Header */}
+                        <div className="p-4 bg-black/20 border-b border-white/5 flex items-center justify-between sticky top-0 z-10 shrink-0">
+                            <button
+                                onClick={() => setIsDebtDropdownOpen(false)}
+                                className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
+                            >
+                                <CloseIcon className="w-5 h-5" />
+                            </button>
+                            <p className="text-fuchsia-300 text-sm md:text-base font-bold text-center flex-grow pr-8">
+                                تفاصيل المبلغ المستحق
+                            </p>
+                        </div>
+
+                        {/* List */}
+                        <div className="overflow-y-auto custom-scrollbar flex-grow p-2">
+                            {debtWorkshops.map((item, idx) => (
+                                <div key={idx} className="p-4 border-b border-white/5 last:border-0 hover:bg-fuchsia-500/10 transition-colors flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 text-right rounded-xl">
+                                    <p className="text-white text-sm md:text-base font-bold leading-snug flex-grow">{item.workshop?.title}</p>
+                                    <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-3 flex-shrink-0 mt-2 sm:mt-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/5">
+                                        <span className="text-fuchsia-300 font-black text-sm md:text-base bg-fuchsia-500/10 px-3 py-1.5 rounded-lg border border-fuchsia-500/30 whitespace-nowrap" dir="ltr">
+                                            {item.sub.debt} AED
+                                        </span>
+                                        {item.workshop && (
+                                            <button
+                                                onClick={() => {
+                                                    setIsDebtDropdownOpen(false);
+                                                    setDebtPaymentModalData({ subscription: item.sub, workshop: item.workshop! });
+                                                }}
+                                                className="bg-theme-gradient-btn text-white text-sm font-bold px-4 py-1.5 rounded-lg shadow-[0_4px_15px_rgba(219,39,119,0.3)] hover:shadow-[0_6px_20px_rgba(219,39,119,0.4)] hover:scale-105 active:scale-95 transition-all flex items-center gap-1.5"
+                                            >
+                                                <CreditCardIcon className="w-4 h-4" />
+                                                سداد
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                            {debtWorkshops.length === 0 && (
+                                <div className="p-8 text-center text-slate-400 text-sm">
+                                    لا توجد مديونية مفصلة
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
         </div >
     );
 };

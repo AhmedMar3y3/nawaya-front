@@ -315,7 +315,7 @@ const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
                     <footer className="p-6 pt-2 flex-shrink-0 bg-black/20">
                         <button
                             type="button"
-                            onClick={handlePaymentClick}
+                            onClick={() => handlePaymentClick()}
                             disabled={isPaying || !selectedMethod || isLoadingSettings}
                             className="w-full flex items-center justify-center gap-x-3 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-4 px-8 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/40 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none border border-white/10"
                         >
