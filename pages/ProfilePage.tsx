@@ -1,4 +1,4 @@
-﻿
+
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import axios from 'axios';
 import AudioPlayer from '../components/AudioPlayer';
@@ -8,6 +8,8 @@ import { useUser } from '../context/UserContext';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
 import { formatArabicDate, formatArabicTime, isWorkshopExpired, toEnglishDigits, parseArabicDateRange, parseWorkshopDateTime } from '../utils';
 import { CertificateModal } from '../components/CertificateModal';
+import { saveFileWithPicker } from '../utils/downloadUtils';
+
 import { GoogleGenAI, Type } from '@google/genai';
 import { ConfirmationModal } from '../components/ConfirmationModal';
 import { PledgeModal } from '../components/PledgeModal';
@@ -639,10 +641,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
             const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-
+            
             // Extract file name from header if possible
             const contentDisposition = response.headers.get('content-disposition');
             let fileName = note.name;
@@ -654,16 +653,11 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                 fileName += `.${blob.type.split('/')[1]}`;
             }
 
-            a.download = fileName;
-            document.body.appendChild(a);
-            a.click();
+            const success = await saveFileWithPicker(blob, fileName);
+            if (success) {
+                showToast('تم التحميل بنجاح', 'success');
+            }
 
-            setTimeout(() => {
-                window.URL.revokeObjectURL(url);
-                if (document.body.contains(a)) document.body.removeChild(a);
-            }, 100);
-
-            showToast('تم التحميل بنجاح', 'success');
         } catch (e) {
             console.error('Note download failed:', e);
             showToast('تعذر تحميل الملف', 'error');

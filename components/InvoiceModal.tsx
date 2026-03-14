@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { User, Subscription, Workshop } from '../types';
 import { CloseIcon, PrintIcon } from './icons';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
+import { saveFileWithPicker } from '../utils/downloadUtils';
+
 
 interface InvoiceModalProps {
     isOpen: boolean;
@@ -61,27 +63,20 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, use
                         const url = URL.createObjectURL(blob);
                         setInvoiceUrl(url);
 
-                        // Trigger immediate download and close as requested
-                        const link = document.createElement('a');
-                        link.href = url;
-                        link.download = `invoice-${subscriptionId}.pdf`;
-                        document.body.appendChild(link);
-                        link.click();
-                        document.body.removeChild(link);
-                        onClose();
+                        const success = await saveFileWithPicker(blob, `invoice-${subscriptionId}.pdf`);
+                        if (success) onClose();
+
+
                     } else {
                         // Attempt to treat unknown binary as PDF
                         const blob = await response.blob();
                         const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
                         setInvoiceUrl(url);
 
-                        const link = document.createElement('a');
-                        link.href = url;
-                        link.download = `invoice-${subscriptionId}.pdf`;
-                        document.body.appendChild(link);
-                        link.click();
-                        document.body.removeChild(link);
-                        onClose();
+                        const success = await saveFileWithPicker(blob, `invoice-${subscriptionId}.pdf`);
+                        if (success) onClose();
+
+
                     }
                 } else {
                     // Try to parse error message if it's JSON

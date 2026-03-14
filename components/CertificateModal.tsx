@@ -77,10 +77,13 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({ isOpen, onCl
         setIsDownloading(true);
         try {
             const result = await generateUserWorkshopCertificate(user, previewWorkshop, subscription);
-            if (!result.success) {
+            if (result.success && result.saved) {
+                // Success - wait a bit then maybe close? (CertificateModal stays open usually)
+            } else if (!result.success) {
                 alert('حدث خطأ أثناء تحميل الملف');
             }
         } catch (error) {
+
             alert('حدث خطأ غير متوقع');
         } finally {
             setIsDownloading(false);

@@ -3,6 +3,8 @@ import ReactDOM from 'react-dom/client';
 import { Workshop, User, CertificateTemplate, CertificateFieldConfig, Subscription } from '../types';
 import { formatArabicDate } from '../utils';
 import { loadScripts } from '../utils/scriptLoader';
+import { saveFileWithPicker } from '../utils/downloadUtils';
+
 
 declare const jspdf: any;
 declare const html2canvas: any;
@@ -246,7 +248,12 @@ export const generateCertificate = async (template: CertificateTemplate, worksho
     const pdfWidth = pdf.internal.pageSize.getWidth();
     const pdfHeight = pdf.internal.pageSize.getHeight();
     pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-    pdf.save(`Certificate-${user.fullName.replace(/\s/g, '_')}.pdf`);
+    
+    const fileName = `Certificate-${user.fullName.replace(/\s/g, '_')}.pdf`;
+    const pdfBlob = pdf.output('blob');
+    return await saveFileWithPicker(pdfBlob, fileName);
+
+
 
   } catch (error) {
     alert("حدث خطأ أثناء إنشاء ملف الشهادة. يرجى المحاولة مرة أخرى.");
@@ -282,11 +289,12 @@ export const generateUserWorkshopCertificate = async (user: User, workshop: Work
   const template = getProcessedCertificateTemplate(workshop);
 
   try {
-    await generateCertificate(template, enhancedWorkshop as Workshop, user, subscription);
-    return { success: true };
+    const saved = await generateCertificate(template, enhancedWorkshop as Workshop, user, subscription);
+    return { success: true, saved };
   } catch (error) {
-    return { success: false, error };
+    return { success: false, saved: false, error };
   }
+
 };
 
 export default DynamicCertificateRenderer;

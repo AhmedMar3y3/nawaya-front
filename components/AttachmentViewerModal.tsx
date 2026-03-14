@@ -4,6 +4,8 @@ import { NoteResource } from '../types';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
 
 import axios from 'axios';
+import { saveFileWithPicker } from '../utils/downloadUtils';
+
 
 interface AttachmentViewerModalProps {
   note: NoteResource;
@@ -42,20 +44,11 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   const [isDownloading, setIsDownloading] = useState(false);
 
   // Reusable download function that can use cached blob
-  const triggerDownload = (blob: Blob, name: string) => {
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.style.display = 'none';
-    link.href = url;
-    link.setAttribute('download', name);
-    document.body.appendChild(link);
-    link.click();
-
-    setTimeout(() => {
-      if (document.body.contains(link)) document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-    }, 3000);
+  const triggerDownload = async (blob: Blob, name: string) => {
+    await saveFileWithPicker(blob, name);
   };
+
+
 
   const handleDownload = useCallback(async () => {
     if (!displayUrl || isDownloading) return;
