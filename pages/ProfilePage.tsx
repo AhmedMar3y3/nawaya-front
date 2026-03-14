@@ -30,7 +30,9 @@ interface ProfilePageProps {
     onPayForConsultation: (consultation: ConsultationRequest) => void;
     onViewInvoice: (details: { user: User; subscription: Subscription }) => void;
     onViewCertificate: (details: { subscription: Subscription; workshop: Workshop }) => void;
+    onDownloadNote: (note: NoteResource) => void;
     onOpenPayment: (url?: string) => void;
+
 }
 
 type RecordingStatus = 'AVAILABLE' | 'NOT_YET_AVAILABLE' | 'EXPIRED';
@@ -208,7 +210,7 @@ const AddReviewForm: React.FC<{ workshopId: number; subscriptionId: string; onRe
 };
 
 
-const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoomRedirect, onPlayRecording, onViewAttachment, onViewRecommendedWorkshop, showToast, onPayForConsultation, onViewInvoice, onViewCertificate, onOpenPayment }) => {
+const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlayRecording, onViewAttachment, onViewRecommendedWorkshop, showToast, onPayForConsultation, onViewInvoice, onViewCertificate, onDownloadNote, onOpenPayment }) => {
     // REMOVED updateSubscription from destructuring as it's no longer available in UserContextType
     const { workshops, currentUser: loggedInUser, addReview, consultationRequests, fetchProfile, fetchNotifications, payForConsultation, countries, updateProfile } = useUser();
 
@@ -614,56 +616,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
         onViewCertificate({ subscription: sub, workshop });
     };
 
-    const handleDownloadNote = async (note: NoteResource) => {
-        const token = localStorage.getItem('auth_token');
-        if (!token) return;
-
-        showToast('جاري بدء التحميل...', 'success');
-        try {
-            // Construct the download URL - prioritize the proxy API if we have IDs (matching AttachmentViewerModal)
-            let downloadUrl = note.value;
-            if (note.id && note.subId) {
-                const rawSubId = String(note.subId).replace('sub-', '');
-                downloadUrl = `${API_BASE_URL}${API_ENDPOINTS.PROFILE.DOWNLOAD_FILE(rawSubId, note.id)}`;
-            } else if (downloadUrl && !downloadUrl.startsWith('http') && !downloadUrl.startsWith('data:')) {
-                // Prepend base URL for relative paths
-                const leadSlash = downloadUrl.startsWith('/') ? '' : '/';
-                downloadUrl = `${API_BASE_URL}${leadSlash}${downloadUrl}`;
-            }
-
-            const isApiUrl = downloadUrl.toLowerCase().includes('/api/') || downloadUrl.toLowerCase().includes('api.');
-            const headers: Record<string, string> = {};
-            if (token && isApiUrl) {
-                headers['Authorization'] = `Bearer ${token}`;
-            }
-
-            const response = await fetch(downloadUrl, { headers });
-            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-            const blob = await response.blob();
-            
-            // Extract file name from header if possible
-            const contentDisposition = response.headers.get('content-disposition');
-            let fileName = note.name;
-            if (contentDisposition) {
-                const match = contentDisposition.match(/filename=\"?([^\";]+)\"?/i);
-                if (match && match[1]) fileName = match[1];
-            }
-            if (!fileName.toLowerCase().includes('.') && blob.type.split('/')[1]) {
-                fileName += `.${blob.type.split('/')[1]}`;
-            }
-
-            const success = await saveFileWithPicker(blob, fileName);
-            if (success) {
-                showToast('تم التحميل بنجاح', 'success');
-            }
-
-        } catch (e) {
-            console.error('Note download failed:', e);
-            showToast('تعذر تحميل الملف', 'error');
-        }
-    };
-
     // Notify backend when user opens an online/recording link
     const notifyLinkOpened = async (subscriptionId: string | number) => {
         const token = localStorage.getItem('auth_token');
@@ -933,7 +885,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                             </button>
                                         ) : (
                                             <div className="bg-white/10 px-6 py-3 rounded-xl border border-white/20 text-white font-bold flex items-center gap-2">
-                                                <CalendarIcon className="w-5 h-5 text-fuchsia-300" />
+                                                <CalendarIcon className="w-5 h-5" />
                                                 <span>ورشة حضورية</span>
                                             </div>
                                         )}
@@ -1215,7 +1167,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onZoom
                                                                             <button
                                                                                 onClick={(e) => {
                                                                                     e.stopPropagation();
-                                                                                    handleDownloadNote(note);
+                                                                                     onDownloadNote(note);
+
                                                                                 }}
                                                                                 className="flex-grow flex items-center gap-x-4 p-4 text-right hover:bg-slate-800/50 transition-colors"
                                                                             >

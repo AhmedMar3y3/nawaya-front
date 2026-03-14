@@ -36,7 +36,9 @@ const PartnersModal = lazy(() => import('../components/PartnersModal'));
 const BoutiqueModal = lazy(() => import('../components/BoutiqueModal'));
 const ProductCheckoutModal = lazy(() => import('../components/ProductCheckoutModal'));
 const LegalModal = lazy(() => import('../components/LegalModal'));
+const NoteDownloadModal = lazy(() => import('../components/NoteDownloadModal').then(module => ({ default: module.NoteDownloadModal })));
 import AnnualPackageSelection from '../components/AnnualPackageSelection';
+
 
 // Loading fallback component
 const LoadingFallback = () => (
@@ -98,6 +100,8 @@ const PublicApp: React.FC = () => {
     const [watchData, setWatchData] = useState<{ workshop: Workshop, recording: Recording } | null>(null);
     const [paymentModalIntent, setPaymentModalIntent] = useState<PaymentIntent | null>(null);
     const [giftModalIntent, setGiftModalIntent] = useState<{ workshop: Workshop, pkg: Package | null, initialData?: any } | null>(null);
+    const [noteToDownload, setNoteToDownload] = useState<NoteResource | null>(null);
+
 
 
 
@@ -946,7 +950,8 @@ const PublicApp: React.FC = () => {
                     />
                 </Suspense>
             )}
-            {isProfileOpen && <Suspense fallback={null}><ProfilePage isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} user={currentUser} onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })} onViewAttachment={handleAttachmentView} onViewRecommendedWorkshop={(id) => { setIsProfileOpen(false); setOpenedWorkshopId(id); }} showToast={showToast} onPayForConsultation={() => { }} onViewInvoice={(details) => setInvoiceToView(details)} onViewCertificate={(details) => setCertificateToView(details)} onOpenPayment={handleOpenPayment} /></Suspense>}
+            {isProfileOpen && <Suspense fallback={null}><ProfilePage isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} user={currentUser} onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })} onViewAttachment={handleAttachmentView} onDownloadNote={(note) => setNoteToDownload(note)} onViewRecommendedWorkshop={(id) => { setIsProfileOpen(false); setOpenedWorkshopId(id); }} showToast={showToast} onPayForConsultation={() => { }} onViewInvoice={(details) => setInvoiceToView(details)} onViewCertificate={(details) => setCertificateToView(details)} onOpenPayment={handleOpenPayment} /></Suspense>}
+
 
 
             {isVideoModalOpen && <Suspense fallback={null}><VideoModal isOpen={isVideoModalOpen} onClose={() => setIsVideoModalOpen(false)} /></Suspense>}
@@ -1001,7 +1006,9 @@ const PublicApp: React.FC = () => {
                     />
                 </Suspense>
             )}
+            {noteToDownload && <Suspense fallback={null}><NoteDownloadModal isOpen={!!noteToDownload} onClose={() => setNoteToDownload(null)} note={noteToDownload} /></Suspense>}
             {toasts.map(t => <Toast key={t.id} message={t.message} type={t.type} onClose={() => setToasts(prev => prev.filter(item => item.id !== t.id))} />)}
+
         </div>
     );
 };
