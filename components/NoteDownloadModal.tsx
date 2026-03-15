@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { NoteResource } from '../types';
 import { CloseIcon } from './icons';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
-import { saveFileWithPicker } from '../utils/downloadUtils';
+import { saveFileWithPicker, isFileSystemAccessSupported } from '../utils/downloadUtils';
 
 interface NoteDownloadModalProps {
     isOpen: boolean;
@@ -33,6 +33,7 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
                 const rawId = String(note.subId || '');
                 const subId = rawId.startsWith('sub-') ? rawId.replace('sub-', '') : rawId;
 
+                // Priority 1: Proxy download via API (Supports Token and avoids CORS issues for local files)
                 if (note.id && subId) {
                     downloadUrl = `${API_BASE_URL}${API_ENDPOINTS.PROFILE.DOWNLOAD_FILE(subId, note.id)}`;
                 } else if (downloadUrl && !downloadUrl.startsWith('http') && !downloadUrl.startsWith('data:')) {
@@ -41,43 +42,65 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
                 }
 
                 const isApiUrl = downloadUrl.toLowerCase().includes('/api/') || downloadUrl.toLowerCase().includes('api.');
+                
+                // Sync headers with InvoiceModal for consistency
                 const headers: Record<string, string> = {
-                    'Accept': 'application/octet-stream, */*'
+                    'Accept': 'application/pdf, application/octet-stream, */*'
                 };
                 if (token && isApiUrl) {
                     headers['Authorization'] = `Bearer ${token}`;
                 }
 
-                const response = await fetch(downloadUrl, { headers });
+                try {
+                    const response = await fetch(downloadUrl, { headers });
 
-                if (response.ok) {
-                    const fetchedBlob = await response.blob();
+                    if (response.ok) {
+                        const fetchedBlob = await response.blob();
+                        
+                        const contentDisposition = response.headers.get('content-disposition');
+                        let name = note.name || 'document';
+                        if (contentDisposition) {
+                            const match = contentDisposition.match(/filename=\"?([^\";]+)\"?/i);
+                            if (match && match[1]) name = match[1];
+                        }
+                        if (!name.toLowerCase().includes('.') && fetchedBlob.type.split('/')[1]) {
+                            name += `.${fetchedBlob.type.split('/')[1]}`;
+                        }
+
+                        setBlob(fetchedBlob);
+                        setFileName(name);
+
+                        const success = await saveFileWithPicker(fetchedBlob, name);
+                        if (success) {
+                            setStatus('success');
+                            setTimeout(onClose, 1500);
+                        } else {
+                            // User cancelled picker
+                            onClose();
+                        }
+                    } else {
+                        throw new Error('Response not OK');
+                    }
+                } catch (fetchErr) {
+                    console.error('Fetch failed, attempting direct download fallback:', fetchErr);
                     
-                    // Extract file name from header if possible
-                    const contentDisposition = response.headers.get('content-disposition');
-                    let name = note.name || 'document';
-                    if (contentDisposition) {
-                        const match = contentDisposition.match(/filename=\"?([^\";]+)\"?/i);
-                        if (match && match[1]) name = match[1];
-                    }
-                    if (!name.toLowerCase().includes('.') && fetchedBlob.type.split('/')[1]) {
-                        name += `.${fetchedBlob.type.split('/')[1]}`;
-                    }
-
-                    setBlob(fetchedBlob);
-                    setFileName(name);
-
-                    const success = await saveFileWithPicker(fetchedBlob, name);
-                    if (success) {
+                    // Fallback: If fetch fails (maybe CORS on direct links), and we are on mobile/unsupported FS,
+                    // just try to trigger a direct browser download.
+                    if (!isFileSystemAccessSupported()) {
+                        const link = document.createElement('a');
+                        link.href = downloadUrl;
+                        link.download = note.name || 'document';
+                        link.target = '_blank';
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        
                         setStatus('success');
                         setTimeout(onClose, 1500);
                     } else {
-                        // User cancelled picker
-                        onClose();
+                        setError('حدث خطأ أثناء تحميل الملف. يرجى المحاولة مرة أخرى.');
+                        setStatus('error');
                     }
-                } else {
-                    setError('حدث خطأ أثناء تحميل الملف. يرجى المحاولة مرة أخرى.');
-                    setStatus('error');
                 }
             } catch (err) {
                 setError('حدث خطأ في الاتصال. يرجى التأكد من اتصالك بالإنترنت.');
@@ -95,7 +118,16 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
     }, [isOpen, note, onClose]);
 
     const handleManualDownload = async () => {
-        if (!blob) return;
+        if (!blob) {
+            hasFetched.current = false;
+            // Retry fetch
+            if (isOpen) {
+               // We need a way to restart fetch, since hasFetched is a ref we just reset it
+               // and the next render cycle won't help unless we trigger a re-render.
+               setStatus('loading');
+            }
+            return;
+        }
         const success = await saveFileWithPicker(blob, fileName);
         if (success) {
             setStatus('success');
@@ -106,7 +138,7 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-[130] p-4 cursor-pointer" onClick={onClose}>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-[200] p-4 cursor-pointer" onClick={onClose}>
             <div className="bg-slate-900 text-black rounded-lg shadow-2xl w-full max-w-md border border-fuchsia-500/50 flex flex-col cursor-default pb-[env(safe-area-inset-bottom)]" onClick={(e) => e.stopPropagation()}>
                 <header className="p-3 bg-slate-800 flex justify-between items-center flex-shrink-0 rounded-t-lg">
                     <h2 className="text-lg font-bold text-white">تحميل المذكرة</h2>
