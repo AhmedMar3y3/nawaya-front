@@ -1167,7 +1167,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                             <button
                                                                                 onClick={(e) => {
                                                                                     e.stopPropagation();
-                                                                                     onDownloadNote(note);
+                                                                                     onDownloadNote({ ...note, subId: sub.id });
+
 
                                                                                 }}
                                                                                 className="flex-grow flex items-center gap-x-4 p-4 text-right hover:bg-slate-800/50 transition-colors"

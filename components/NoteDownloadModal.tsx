@@ -18,79 +18,84 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
     const hasFetched = useRef(false);
 
     useEffect(() => {
-        if (isOpen && !hasFetched.current) {
-            handleAutoDownload();
-        }
-        if (!isOpen) {
+        const fetchNote = async () => {
+            if (!isOpen || hasFetched.current) return;
+            hasFetched.current = true;
+
+            setStatus('loading');
+            setError('');
+
+            try {
+                const token = localStorage.getItem('auth_token');
+                
+                // Construct the download URL
+                let downloadUrl = note.value;
+                const rawId = String(note.subId || '');
+                const subId = rawId.startsWith('sub-') ? rawId.replace('sub-', '') : rawId;
+
+                if (note.id && subId) {
+                    downloadUrl = `${API_BASE_URL}${API_ENDPOINTS.PROFILE.DOWNLOAD_FILE(subId, note.id)}`;
+                } else if (downloadUrl && !downloadUrl.startsWith('http') && !downloadUrl.startsWith('data:')) {
+                    const leadSlash = downloadUrl.startsWith('/') ? '' : '/';
+                    downloadUrl = `${API_BASE_URL}${leadSlash}${downloadUrl}`;
+                }
+
+                const isApiUrl = downloadUrl.toLowerCase().includes('/api/') || downloadUrl.toLowerCase().includes('api.');
+                const headers: Record<string, string> = {
+                    'Accept': 'application/octet-stream, */*'
+                };
+                if (token && isApiUrl) {
+                    headers['Authorization'] = `Bearer ${token}`;
+                }
+
+                const response = await fetch(downloadUrl, { headers });
+
+                if (response.ok) {
+                    const fetchedBlob = await response.blob();
+                    
+                    // Extract file name from header if possible
+                    const contentDisposition = response.headers.get('content-disposition');
+                    let name = note.name || 'document';
+                    if (contentDisposition) {
+                        const match = contentDisposition.match(/filename=\"?([^\";]+)\"?/i);
+                        if (match && match[1]) name = match[1];
+                    }
+                    if (!name.toLowerCase().includes('.') && fetchedBlob.type.split('/')[1]) {
+                        name += `.${fetchedBlob.type.split('/')[1]}`;
+                    }
+
+                    setBlob(fetchedBlob);
+                    setFileName(name);
+
+                    const success = await saveFileWithPicker(fetchedBlob, name);
+                    if (success) {
+                        setStatus('success');
+                        setTimeout(onClose, 1500);
+                    } else {
+                        // User cancelled picker
+                        onClose();
+                    }
+                } else {
+                    setError('حدث خطأ أثناء تحميل الملف. يرجى المحاولة مرة أخرى.');
+                    setStatus('error');
+                }
+            } catch (err) {
+                setError('حدث خطأ في الاتصال. يرجى التأكد من اتصالك بالإنترنت.');
+                setStatus('error');
+            }
+        };
+
+        if (isOpen) {
+            fetchNote();
+        } else {
             hasFetched.current = false;
             setStatus('loading');
             setBlob(null);
         }
-    }, [isOpen, note]);
-
-    const handleAutoDownload = async () => {
-        hasFetched.current = true;
-        setStatus('loading');
-        setError('');
-
-        try {
-            const token = localStorage.getItem('auth_token');
-            let downloadUrl = note.value;
-            if (note.id && note.subId) {
-                const rawSubId = String(note.subId).replace('sub-', '');
-                downloadUrl = `${API_BASE_URL}${API_ENDPOINTS.PROFILE.DOWNLOAD_FILE(rawSubId, note.id)}`;
-            } else if (downloadUrl && !downloadUrl.startsWith('http') && !downloadUrl.startsWith('data:')) {
-                const leadSlash = downloadUrl.startsWith('/') ? '' : '/';
-                downloadUrl = `${API_BASE_URL}${leadSlash}${downloadUrl}`;
-            }
-
-            const isApiUrl = downloadUrl.toLowerCase().includes('/api/') || downloadUrl.toLowerCase().includes('api.');
-            const headers: Record<string, string> = { 'Accept': '*/*' };
-            if (token && isApiUrl) {
-                headers['Authorization'] = `Bearer ${token}`;
-            }
-
-            const response = await fetch(downloadUrl, { headers });
-
-            if (response.ok) {
-                const fetchedBlob = await response.blob();
-                const contentDisposition = response.headers.get('content-disposition');
-                let name = note.name || 'document';
-                if (contentDisposition) {
-                    const match = contentDisposition.match(/filename=\"?([^\";]+)\"?/i);
-                    if (match && match[1]) name = match[1];
-                }
-                if (!name.toLowerCase().includes('.') && fetchedBlob.type.split('/')[1]) {
-                    name += `.${fetchedBlob.type.split('/')[1]}`;
-                }
-
-                setBlob(fetchedBlob);
-                setFileName(name);
-
-                const success = await saveFileWithPicker(fetchedBlob, name);
-                if (success) {
-                    setStatus('success');
-                    setTimeout(onClose, 1500);
-                } else {
-                    // User cancelled - just close the modal to avoid extra intermediate screen
-                    onClose();
-                }
-
-            } else {
-                setError('حدث خطأ أثناء تحميل الملف. يرجى المحاولة مرة أخرى.');
-                setStatus('error');
-            }
-        } catch (err) {
-            setError('حدث خطأ في الاتصال. يرجى التأكد من اتصالك بالإنترنت.');
-            setStatus('error');
-        }
-    };
+    }, [isOpen, note, onClose]);
 
     const handleManualDownload = async () => {
-        if (!blob) {
-            handleAutoDownload();
-            return;
-        }
+        if (!blob) return;
         const success = await saveFileWithPicker(blob, fileName);
         if (success) {
             setStatus('success');
@@ -101,7 +106,7 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-[110] p-4 cursor-pointer" onClick={onClose}>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-[130] p-4 cursor-pointer" onClick={onClose}>
             <div className="bg-slate-900 text-black rounded-lg shadow-2xl w-full max-w-md border border-fuchsia-500/50 flex flex-col cursor-default pb-[env(safe-area-inset-bottom)]" onClick={(e) => e.stopPropagation()}>
                 <header className="p-3 bg-slate-800 flex justify-between items-center flex-shrink-0 rounded-t-lg">
                     <h2 className="text-lg font-bold text-white">تحميل المذكرة</h2>
