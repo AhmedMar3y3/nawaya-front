@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { User, Subscription, Workshop } from '../types';
 import { CloseIcon, PrintIcon } from './icons';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
 import { saveFileWithPicker } from '../utils/downloadUtils';
-
 
 interface InvoiceModalProps {
     isOpen: boolean;
@@ -14,137 +13,154 @@ interface InvoiceModalProps {
 }
 
 export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, user, subscription, workshop }) => {
-    const [invoiceUrl, setInvoiceUrl] = useState<string>('');
-    const [isLoading, setIsLoading] = useState(true);
+    const [status, setStatus] = useState<'loading' | 'ready' | 'success' | 'error'>('loading');
     const [error, setError] = useState<string>('');
-    const hasFetched = React.useRef(false);
+    const [blob, setBlob] = useState<Blob | null>(null);
+    const hasFetched = useRef(false);
 
     useEffect(() => {
-        const fetchInvoice = async () => {
-            if (!isOpen || hasFetched.current) return;
-            hasFetched.current = true;
+        if (isOpen && !hasFetched.current) {
+            handleAutoDownload();
+        }
+        if (!isOpen) {
+            hasFetched.current = false;
+            setStatus('loading');
+            setBlob(null);
+        }
+    }, [isOpen, subscription.id]);
 
-            setIsLoading(true);
-            setError('');
-            setInvoiceUrl('');
+    const handleAutoDownload = async () => {
+        hasFetched.current = true;
+        setStatus('loading');
+        setError('');
 
-            try {
-                const token = localStorage.getItem('auth_token');
-                if (!token) {
-                    setError('يرجى تسجيل الدخول أولاً');
-                    setIsLoading(false);
-                    return;
+        try {
+            const token = localStorage.getItem('auth_token');
+            if (!token) {
+                setError('يرجى تسجيل الدخول أولاً');
+                setStatus('error');
+                return;
+            }
+
+            const rawId = String(subscription.id);
+            const subscriptionId = rawId.startsWith('sub-') ? rawId.replace('sub-', '') : rawId;
+
+            const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.PROFILE.INVOICE(subscriptionId)}`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Accept': 'application/pdf, application/json'
                 }
+            });
 
-                // Handle both "sub-123" format and raw numeric ID
-                const rawId = String(subscription.id);
-                const subscriptionId = rawId.startsWith('sub-') ? rawId.replace('sub-', '') : rawId;
+            const contentType = response.headers.get('content-type');
 
-                const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.PROFILE.INVOICE(subscriptionId)}`, {
-                    method: 'GET',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Accept': 'application/pdf, application/json'
-                    }
-                });
-
-                const contentType = response.headers.get('content-type');
-
-                if (response.ok) {
-                    if (contentType?.includes('application/json')) {
-                        const data = await response.json();
-                        if (data.key === 'failure') {
-                            setError(data.msg || 'الفاتورة غير متاحة حالياً.');
-                        } else {
-                            setError('تنسيق الفاتورة غير صحيح.');
-                        }
-                    } else if (contentType?.includes('application/pdf')) {
-                        const blob = await response.blob();
-                        const url = URL.createObjectURL(blob);
-                        setInvoiceUrl(url);
-
-                        const success = await saveFileWithPicker(blob, `invoice-${subscriptionId}.pdf`);
-                        if (success) onClose();
-
-
+            if (response.ok) {
+                if (contentType?.includes('application/json')) {
+                    const data = await response.json();
+                    if (data.key === 'failure') {
+                        setError(data.msg || 'الفاتورة غير متاحة حالياً.');
+                        setStatus('error');
                     } else {
-                        // Attempt to treat unknown binary as PDF
-                        const blob = await response.blob();
-                        const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
-                        setInvoiceUrl(url);
-
-                        const success = await saveFileWithPicker(blob, `invoice-${subscriptionId}.pdf`);
-                        if (success) onClose();
-
-
+                        setError('تنسيق الفاتورة غير صحيح.');
+                        setStatus('error');
                     }
                 } else {
-                    // Try to parse error message if it's JSON
-                    if (contentType?.includes('application/json')) {
-                        const data = await response.json();
-                        setError(data.msg || 'الفاتورة غير متاحة حالياً.');
+                    const fetchedBlob = await response.blob();
+                    setBlob(fetchedBlob);
+                    
+                    const success = await saveFileWithPicker(fetchedBlob, `invoice-${subscriptionId}.pdf`);
+                    if (success) {
+                        setStatus('success');
+                        setTimeout(onClose, 1500);
                     } else {
-                        setError('الفاتورة غير متاحة حالياً.');
+                        onClose();
                     }
+
                 }
-            } catch (err) {
-                setError('الفاتورة غير متاحة حالياً.');
-            } finally {
-                setIsLoading(false);
+            } else {
+                if (contentType?.includes('application/json')) {
+                    const data = await response.json();
+                    setError(data.msg || 'الفاتورة غير متاحة حالياً.');
+                } else {
+                    setError('الفاتورة غير متاحة حالياً.');
+                }
+                setStatus('error');
             }
-        };
+        } catch (err) {
+            setError('الفاتورة غير متاحة حالياً.');
+            setStatus('error');
+        }
+    };
 
-        fetchInvoice();
-
-        // Cleanup function to revoke object URL
-        return () => {
-            if (invoiceUrl) {
-                URL.revokeObjectURL(invoiceUrl);
-            }
-        };
-    }, [isOpen, subscription.id]);
+    const handleManualDownload = async () => {
+        if (!blob) {
+            handleAutoDownload();
+            return;
+        }
+        const rawId = String(subscription.id);
+        const subscriptionId = rawId.startsWith('sub-') ? rawId.replace('sub-', '') : rawId;
+        const success = await saveFileWithPicker(blob, `invoice-${subscriptionId}.pdf`);
+        if (success) {
+            setStatus('success');
+            setTimeout(onClose, 1500);
+        }
+    };
 
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-[100] p-4 cursor-pointer" onClick={onClose}>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-[110] p-4 cursor-pointer" onClick={onClose}>
             <div className="bg-slate-900 text-black rounded-lg shadow-2xl w-full max-w-md border border-fuchsia-500/50 flex flex-col cursor-default pb-[env(safe-area-inset-bottom)]" onClick={(e) => e.stopPropagation()}>
                 <header className="p-3 bg-slate-800 flex justify-between items-center flex-shrink-0 rounded-t-lg">
-                    <h2 className="text-lg font-bold text-white">تفاصيل الفاتورة</h2>
+                    <h2 className="text-lg font-bold text-white">تحميل الفاتورة</h2>
                     <button onClick={onClose} className="p-2 rounded-full text-white hover:bg-white/10">
                         <CloseIcon className="w-6 h-6" />
                     </button>
                 </header>
 
-                <div className="bg-slate-100 relative min-h-[300px] rounded-b-lg">
-                    {isLoading ? (
-                        <div className="absolute inset-0 flex items-center justify-center">
-                            <div className="text-center">
-                                <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-fuchsia-500"></div>
-                                <p className="mt-4 text-slate-700 font-bold">جاري تحميل الفاتورة...</p>
-                            </div>
+                <div className="bg-slate-100 relative min-h-[320px] rounded-b-lg overflow-hidden flex flex-col items-center justify-center p-6 text-center">
+                    {status === 'loading' && (
+                        <div>
+                            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-fuchsia-500"></div>
+                            <p className="mt-4 text-slate-700 font-bold">جاري تحميل الفاتورة...</p>
                         </div>
-                    ) : error ? (
-                        <div className="absolute inset-0 flex items-center justify-center bg-slate-50">
-                            <div className="text-center p-8">
-                                <div className="w-24 h-24 bg-fuchsia-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
-                                    <svg className="w-12 h-12 text-fuchsia-600 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
-                                </div>
-                                <h3 className="text-xl font-bold text-slate-800 mb-2">{error}</h3>
+                    )}
+
+                    {status === 'success' && (
+                        <div>
+                            <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <svg className="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                                </svg>
                             </div>
+                            <p className="text-lg font-bold text-slate-800">تم حفظ الفاتورة بنجاح</p>
                         </div>
-                    ) : (
-                        <div className="absolute inset-0 flex items-center justify-center bg-slate-50">
-                            <div className="text-center p-8">
-                                <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <svg className="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                                    </svg>
-                                </div>
-                                <p className="text-lg font-bold text-slate-800">تم تحميل الفاتورة بنجاح</p>
+                    )}
+
+                    {(status === 'ready' || status === 'error') && (
+                        <div className="w-full">
+                            <div className={`w-24 h-24 ${status === 'error' ? 'bg-red-100' : 'bg-fuchsia-100'} rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner`}>
+                                <svg className={`w-12 h-12 ${status === 'error' ? 'text-red-600' : 'text-fuchsia-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2zM10 8.5a.5.5 0 11-1 0 .5.5 0 011 0zm5 5a.5.5 0 11-1 0 .5.5 0 011 0z" />
+                                </svg>
                             </div>
+                            <h3 className="text-xl font-bold text-slate-800 mb-2">الفاتورة الضريبية</h3>
+                            {error ? (
+                                <p className="text-red-500 text-sm mb-6 font-medium">{error}</p>
+                            ) : (
+                                <p className="text-slate-500 text-sm mb-8">تم تجهيز الفاتورة للتحميل. انقر أدناه للبدء.</p>
+                            )}
+                            
+                            <button 
+                                onClick={handleManualDownload}
+                                className="w-full bg-theme-gradient-btn text-white font-bold py-4 px-6 rounded-xl shadow-lg transform active:scale-95 transition-all flex items-center justify-center gap-3"
+                            >
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                                {status === 'error' ? 'إعادة المحاولة' : 'تحميل الفاتورة الآن'}
+                            </button>
                         </div>
                     )}
                 </div>
