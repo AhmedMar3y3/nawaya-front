@@ -63,8 +63,10 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
                             const match = contentDisposition.match(/filename=\"?([^\";]+)\"?/i);
                             if (match && match[1]) name = match[1];
                         }
-                        if (!name.toLowerCase().includes('.') && fetchedBlob.type.split('/')[1]) {
-                            name += `.${fetchedBlob.type.split('/')[1]}`;
+                        if (!name.toLowerCase().includes('.') && fetchedBlob.type) {
+                            const ext = fetchedBlob.type.split(';')[0].split('/')[1];
+                            if (ext && ext !== 'octet-stream') name += `.${ext}`;
+                            else name += '.pdf'; // Default fallback
                         }
 
                         setBlob(fetchedBlob);
@@ -132,6 +134,9 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
         if (success) {
             setStatus('success');
             setTimeout(onClose, 1500);
+        } else {
+            // User likely cancelled, but we stay in ready state
+            setStatus('ready');
         }
     };
 

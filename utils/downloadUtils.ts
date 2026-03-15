@@ -15,14 +15,24 @@ export const isFileSystemAccessSupported = (): boolean => {
 export const saveFileWithPicker = async (blob: Blob, suggestedName: string) => {
   if (isFileSystemAccessSupported()) {
     try {
+      // Sanitize MIME type (remove charset=utf-8 etc.)
+      const mimeType = blob.type.split(';')[0] || 'application/octet-stream';
+      
+      // Extract extension but ensure it's not empty
+      let ext = suggestedName.split('.').pop()?.toLowerCase() || '';
+      if (!ext || ext === suggestedName.toLowerCase()) {
+         // Fallback based on mimeType if no extension in name
+         ext = mimeType.split('/')[1] || 'bin';
+      }
+
       // @ts-ignore - showSaveFilePicker is not in standard TS types yet
       const fileHandle = await window.showSaveFilePicker({
         suggestedName: suggestedName,
         types: [
           {
-            description: suggestedName.split('.').pop()?.toUpperCase() + ' File',
+            description: ext.toUpperCase() + ' File',
             accept: {
-              [blob.type || 'application/octet-stream']: ['.' + suggestedName.split('.').pop()],
+              [mimeType]: ['.' + ext],
             },
           },
         ],
