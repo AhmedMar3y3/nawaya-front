@@ -8,9 +8,10 @@ interface NoteDownloadModalProps {
     isOpen: boolean;
     onClose: () => void;
     note: NoteResource;
+    fileHandle?: any;
 }
 
-export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, onClose, note }) => {
+export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, onClose, note, fileHandle }) => {
     const [status, setStatus] = useState<'loading' | 'ready' | 'success' | 'error'>('loading');
     const [error, setError] = useState<string>('');
     const [blob, setBlob] = useState<Blob | null>(null);
@@ -71,14 +72,19 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
 
                         setBlob(fetchedBlob);
                         setFileName(name);
-
-                        const success = await saveFileWithPicker(fetchedBlob, name);
-                        if (success) {
-                            setStatus('success');
-                            setTimeout(onClose, 1500);
+                        
+                        // If we have a fileHandle, proceed to save immediately
+                        if (fileHandle) {
+                            setStatus('loading'); // Stay in loading
+                            const success = await saveFileWithPicker(fetchedBlob, name, fileHandle);
+                            if (success) {
+                                setStatus('success');
+                                setTimeout(onClose, 1500);
+                            } else {
+                                setStatus('ready');
+                            }
                         } else {
-                            // User cancelled picker
-                            onClose();
+                            setStatus('ready');
                         }
                     } else {
                         throw new Error('Response not OK');
@@ -182,7 +188,7 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
                             {error ? (
                                 <p className="text-red-500 text-sm mb-6 font-medium">{error}</p>
                             ) : (
-                                <p className="text-slate-500 text-sm mb-8">تم تجهيز الملف للتحميل. انقر أدناه للبدء.</p>
+                                <p className="text-slate-500 text-sm mb-8">تم تجهيز ملف "{fileName}" للتحميل. انقر أدناه لاختيار مكان الحفظ.</p>
                             )}
                             
                             <button 

@@ -8,7 +8,7 @@ import { useUser } from '../context/UserContext';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
 import { formatArabicDate, formatArabicTime, isWorkshopExpired, toEnglishDigits, parseArabicDateRange, parseWorkshopDateTime } from '../utils';
 import { CertificateModal } from '../components/CertificateModal';
-import { saveFileWithPicker } from '../utils/downloadUtils';
+import { saveFileWithPicker, getFileSystemHandle } from '../utils/downloadUtils';
 
 import { GoogleGenAI, Type } from '@google/genai';
 import { ConfirmationModal } from '../components/ConfirmationModal';
@@ -24,13 +24,13 @@ interface ProfilePageProps {
     onClose: () => void;
     onPlayRecording: (workshop: Workshop, recording: Partial<Recording> & { name?: string, url: string }, index?: number) => void;
     onViewAttachment: (note: NoteResource) => void;
-    onViewRecommendedWorkshop: (workshopId: number) => void;
+    onViewRecommendedWorkshop: (id: number) => void;
     user?: User | null;
     showToast: (message: string, type?: 'success' | 'warning' | 'error') => void;
     onPayForConsultation: (consultation: ConsultationRequest) => void;
-    onViewInvoice: (details: { user: User; subscription: Subscription }) => void;
+    onViewInvoice: (data: { user: User; subscription: Subscription }) => void;
     onViewCertificate: (details: { subscription: Subscription; workshop: Workshop }) => void;
-    onDownloadNote: (note: NoteResource) => void;
+    onDownloadNote: (note: NoteResource, fileHandle?: any) => void;
     onOpenPayment: (url?: string) => void;
 
 }
@@ -1165,9 +1165,11 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                         >
                                                                             {/* Main Download Action (Changed from Preview to Direct Download per user request) */}
                                                                             <button
-                                                                                onClick={(e) => {
+                                                                                onClick={async (e) => {
                                                                                     e.stopPropagation();
-                                                                                     onDownloadNote({ ...note, subId: sub.id });
+                                                                                     // Try to get handle immediately to preserve gesture
+                                                                                     const handle = await getFileSystemHandle(note.name || 'مذكرة.pdf');
+                                                                                     onDownloadNote({ ...note, subId: sub.id }, handle);
 
 
                                                                                 }}

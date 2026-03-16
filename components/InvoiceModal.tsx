@@ -68,14 +68,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, use
                 } else {
                     const fetchedBlob = await response.blob();
                     setBlob(fetchedBlob);
-                    
-                    const success = await saveFileWithPicker(fetchedBlob, `invoice-${subscriptionId}.pdf`);
-                    if (success) {
-                        setStatus('success');
-                        setTimeout(onClose, 1500);
-                    } else {
-                        onClose();
-                    }
+                    setStatus('ready');
 
                 }
             } else {
