@@ -480,9 +480,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
                 const data: EarliestWorkshopResponse = await response.json();
 
-                if (data.key === 'success' && data.data) {
+                if (data.key === 'success' && data.data && !Array.isArray(data.data)) {
                     const w = data.data as any;
-
                     const normalized: EarliestWorkshopData = {
                         id: w.id,
                         title: w.title,
@@ -490,21 +489,18 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         online_link: w.online_link || w.zoomLink || null,
                         start_date: w.start_date || w.startDate || w.date || "",
                         start_time: w.start_time || w.startTime || w.time || "00:00",
-                        is_subscribed: w.is_subscribed ?? w.isSubscribed ?? false,
-                        requires_authentication: w.requires_authentication ?? w.requiresAuthentication ?? false,
+                        is_subscribed: !!(w.is_subscribed ?? w.isSubscribed),
+                        requires_authentication: !!(w.requires_authentication ?? w.requiresAuthentication),
                         instructor: w.instructor || w.teacher || w.teacher_name || "",
                         package_type: w.package_type,
                     };
                     hasFetchedEarliestWorkshop.current = true;
-
-                    setEarliestWorkshop(prev => {
-                        if (JSON.stringify(prev) === JSON.stringify(normalized)) return prev;
-                        return normalized;
-                    });
+                    setEarliestWorkshop(normalized);
                     return normalized;
-                    setEarliestWorkshop(null);
-                    return null;
                 }
+                
+                setEarliestWorkshop(null);
+                return null;
             } catch (error) {
                 setEarliestWorkshop(null);
                 return null;

@@ -91,15 +91,38 @@ export const saveFileWithPicker = async (blob: Blob, suggestedName: string, exis
   }
 
   // Legacy fallback: standard <a> tag download
-  const url = URL.createObjectURL(blob);
+  let downloadBlob = blob;
+  
+  // Safari/iOS specific: force octet-stream for better download prompt handling if it's a common previewable type
+  const isSafari = typeof navigator !== 'undefined' && /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+  const isPDF = blob.type.includes('pdf');
+  const isImage = blob.type.includes('image');
+  
+  if (isSafari && (isPDF || isImage) && blob.type !== 'application/octet-stream') {
+    console.log('Safari detected, forcing application/octet-stream to trigger download prompt');
+    downloadBlob = new Blob([blob], { type: 'application/octet-stream' });
+  }
+
+  const url = URL.createObjectURL(downloadBlob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = suggestedName;
+  
+  // Ensure we have an extension in the filename
+  let name = suggestedName;
+  if (!name.includes('.')) {
+      const ext = blob.type.split('/')[1]?.split(';')[0] || 'pdf';
+      name += `.${ext}`;
+  }
+  
+  link.download = name;
   document.body.appendChild(link);
+  
+  // For iOS Safari, clicking the link sometimes needs to be very direct
   link.click();
+  
   document.body.removeChild(link);
   
   // Revoke the URL after a short delay
-  setTimeout(() => URL.revokeObjectURL(url), 100);
+  setTimeout(() => URL.revokeObjectURL(url), 200);
   return true;
 };

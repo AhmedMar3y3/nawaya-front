@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { User, Subscription, Workshop } from '../types';
 import { CloseIcon, PrintIcon } from './icons';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
-import { saveFileWithPicker } from '../utils/downloadUtils';
+import { saveFileWithPicker, isFileSystemAccessSupported } from '../utils/downloadUtils';
 
 interface InvoiceModalProps {
     isOpen: boolean;
@@ -143,7 +143,14 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, use
                             {error ? (
                                 <p className="text-red-500 text-sm mb-6 font-medium">{error}</p>
                             ) : (
-                                <p className="text-slate-500 text-sm mb-8">تم تجهيز الفاتورة للتحميل. انقر أدناه للبدء.</p>
+                                <div className="mb-8">
+                                    <p className="text-slate-500 text-sm mb-2">تم تجهيز الفاتورة للتحميل. انقر أدناه للبدء.</p>
+                                    {!isFileSystemAccessSupported() && (
+                                        <p className="text-[10px] text-slate-400 italic font-medium px-4">
+                                            ملاحظة: في متصفح سفاري أو الجوال، قد يتم حفظ الملف مباشرة في مجلد التنزيلات.
+                                        </p>
+                                    )}
+                                </div>
                             )}
                             
                             <button 

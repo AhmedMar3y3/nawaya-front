@@ -22,12 +22,19 @@ const CountdownUnit: React.FC<{ value: number; label: string }> = ({ value, labe
 );
 
 const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLoginRequest, onPlayRecording, workshop: passedWorkshop }) => {
-    const { workshops, earliestWorkshop } = useUser();
+    const { workshops, earliestWorkshop, drhopeData } = useUser();
 
     const displayWorkshop = useMemo(() => {
-        // If API provides an earliest workshop, it should be the absolute priority
-        if (earliestWorkshop) {
-            // Find if we have more details for this workshop in our main list
+        // Priority 1: Passed workshop from props (WorkshopsPage logic)
+        if (passedWorkshop && passedWorkshop.id) {
+            return {
+                ...passedWorkshop,
+                isVisible: true,
+            };
+        }
+
+        // Priority 2: Data from /api/home/earliest-workshop
+        if (earliestWorkshop && earliestWorkshop.id) {
             const inList = workshops.find(w => Number(w.id) === Number(earliestWorkshop.id));
 
             return {
@@ -37,7 +44,6 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                 startDate: earliestWorkshop.start_date,
                 startTime: earliestWorkshop.start_time,
                 zoomLink: earliestWorkshop.online_link || (inList as any)?.zoomLink,
-                // Ensure visibility and basic fields
                 isVisible: true,
                 isRecorded: false,
                 location: (inList as any)?.location || 'أونلاين',
@@ -47,8 +53,17 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
             };
         }
 
-        // NO FALLBACK to the full list. If earliestWorkshop is null (API failed or empty), 
-        // the Hero should show the default branding/intro instead of picking a random workshop.
+        // Priority 3: Fallback to the main /api/workshops list for any upcoming live workshop
+        if (workshops && workshops.length > 0) {
+            const nextLive = workshops.find(w => !w.isRecorded && !isWorkshopExpired(w));
+            if (nextLive) {
+                return {
+                    ...nextLive,
+                    isVisible: true,
+                };
+            }
+        }
+
         return null;
     }, [workshops, earliestWorkshop, passedWorkshop]);
 
@@ -126,7 +141,7 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                                     {displayWorkshop.instructor && (
                                         <p className="text-[10px] sm:text-xs text-slate-500 mb-4 font-bold">
                                             <span className="text-fuchsia-600 ml-1">تقديم:</span>
-                                            {displayWorkshop.instructor}
+                                            {displayWorkshop.instructor || displayWorkshop.teacher}
                                         </p>
                                     )}
 
@@ -153,7 +168,7 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                                         onClick={handleAction}
                                         className={btnClasses}
                                     >
-                                        <span>{displayWorkshop.is_subscribed ? 'انضم للورشة الآن' : 'احجز مقعدك الآن'}</span>
+                                        <span>{displayWorkshop.is_subscribed ? (['حضوري', 'أونلاين وحضوري'].includes(displayWorkshop.location) ? 'مؤكد حضورك الشخصي' : 'انضم للورشة الآن') : 'احجز مقعدك الآن'}</span>
                                         {displayWorkshop.is_subscribed ? (
                                             <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                                                 <path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z" />
@@ -169,11 +184,22 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                             {!displayWorkshop && (
                                 <>
                                     <h1 className="text-2xl sm:text-3xl font-black mb-6 leading-relaxed tracking-tight 
-bg-gradient-to-br from-purple-500 to-pink-500 
-bg-clip-text text-transparent">
-                                        قبسْ من نور ...
-                                        <br />
-                                        وكثيرٌ من حبٍ و عافية ...
+ bg-gradient-to-br from-purple-500 to-pink-500 
+ bg-clip-text text-transparent">
+                                        {drhopeData.introText ? (
+                                            drhopeData.introText.split('-').map((part, index) => (
+                                                <React.Fragment key={index}>
+                                                    {part.trim()}
+                                                    {index === 0 && <br />}
+                                                </React.Fragment>
+                                            ))
+                                        ) : (
+                                            <>
+                                                قبسْ من نور ...
+                                                <br />
+                                                وكثيرٌ من حبٍ و عافية ...
+                                            </>
+                                        )}
                                     </h1>
                                     <p className="text-base sm:text-lg text-slate-700 mb-6 font-bold leading-relaxed">
                                         انا هنا لأذكرك بما نسيت - لأطمنك بما تعلم - وتسعى معي فنصل

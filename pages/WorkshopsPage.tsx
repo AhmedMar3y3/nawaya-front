@@ -92,7 +92,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   // Live stream card logic - Use the public upcoming workshop for everyone
   const liveStreamWorkshop = useMemo(() => {
     // If API provides an earliest workshop, it should be the absolute priority
-    if (earliestWorkshop) {
+    if (earliestWorkshop && earliestWorkshop.id) {
       // Find if we have more details for this workshop in our main list
       const inList = workshops.find(w => Number(w.id) === Number(earliestWorkshop.id));
 
@@ -103,8 +103,18 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
         startDate: earliestWorkshop.start_date,
         startTime: earliestWorkshop.start_time,
         zoomLink: earliestWorkshop.online_link || (inList as any)?.zoomLink,
-        // Ensure consistency with Workshop type for other props if needed
       } as Workshop;
+    }
+
+    // Fallback: If earliest-workshop API fails or returns null, try to find the next live workshop from the main list
+    if (workshops && workshops.length > 0) {
+      const nextLive = workshops.find(w => !w.isRecorded && !isWorkshopExpired(w));
+      if (nextLive) {
+        return {
+          ...nextLive,
+          isVisible: true,
+        } as Workshop;
+      }
     }
 
     return null;

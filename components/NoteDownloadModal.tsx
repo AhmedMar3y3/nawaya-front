@@ -188,7 +188,14 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
                             {error ? (
                                 <p className="text-red-500 text-sm mb-6 font-medium">{error}</p>
                             ) : (
-                                <p className="text-slate-500 text-sm mb-8">تم تجهيز ملف "{fileName}" للتحميل. انقر أدناه لاختيار مكان الحفظ.</p>
+                                <div className="mb-8">
+                                    <p className="text-slate-500 text-sm mb-2">تم تجهيز ملف "{fileName}" للتحميل. انقر أدناه للبدء.</p>
+                                    {!isFileSystemAccessSupported() && (
+                                        <p className="text-[10px] text-slate-400 italic font-medium px-4">
+                                            ملاحظة: في متصفح سفاري أو الجوال، قد يتم حفظ الملف مباشرة في مجلد التنزيلات.
+                                        </p>
+                                    )}
+                                </div>
                             )}
                             
                             <button 

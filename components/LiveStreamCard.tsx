@@ -18,16 +18,18 @@ interface LiveStreamCardProps {
     onShowSubscriptionAlert?: () => void;
     onShowLinkSoonAlert?: () => void;
     packageType?: string;
+    location?: string;
     isLoading?: boolean;
 }
 
 const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
     workshopId, workshopTitle, zoomLink, startDate, startTime,
     user, onLoginRequest, onPlayLive, onShowToast, onShowHelp,
-    onShowSubscriptionAlert, onShowLinkSoonAlert, packageType: propPackageType, isLoading = false
+    onShowSubscriptionAlert, onShowLinkSoonAlert, packageType: propPackageType, location, isLoading = false
 }) => {
     const { earliestWorkshop } = useUser();
     const effectivePackageType = earliestWorkshop?.package_type || propPackageType;
+    const effectiveOnsite = effectivePackageType === 'onsite' || location === 'حضوري' || location === 'أونلاين وحضوري';
 
     const isSubscribed = user?.subscriptions.some(
         sub => Number(sub.workshopId) === Number(workshopId) &&
@@ -37,21 +39,13 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
     // Auto-Join Logic
     const hasAutoJoined = React.useRef(false);
 
-    useEffect(() => {
-        if (!isLoading && user && isSubscribed && effectivePackageType !== 'onsite' && zoomLink && !hasAutoJoined.current) {
-            hasAutoJoined.current = true;
-            onShowToast("جاري توجيهك إلى البث المباشر...", "success");
-            onPlayLive(zoomLink, workshopId);
-        }
-    }, [isLoading, user, isSubscribed, effectivePackageType, zoomLink, workshopId, onPlayLive, onShowToast]);
-
     const getStatusMessage = () => {
         if (isLoading) return "جاري التحقق من حالة الاشتراك...";
         if (!user) return "يجب تسجيل الدخول أولاً للتحقق من اشتراكك.";
 
         if (!isSubscribed) return "عفواً، أنت غير مشترك في هذا البث.";
 
-        if (effectivePackageType === 'onsite') {
+        if (effectiveOnsite) {
             return "تم التحقق، نرحب بحضورك الشخصي في موقع الورشة.";
         }
 
@@ -188,10 +182,12 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-2 mb-3">
-                    <span className="text-sm sm:text-base font-bold text-pink-100 tracking-wide">البث المباشر عبر ZOOM</span>
-                    <span className="flex items-center gap-1.5 bg-red-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full animate-pulse shadow-lg shadow-red-900/50 border border-red-400/50 tracking-wider">
+                    <span className="text-sm sm:text-base font-bold text-pink-100 tracking-wide">
+                        {effectiveOnsite ? 'الحضور الشخصي للورشة' : 'البث المباشر عبر ZOOM'}
+                    </span>
+                    <span className={`flex items-center gap-1.5 ${effectiveOnsite ? 'bg-fuchsia-600' : 'bg-red-600'} text-white text-[9px] font-black px-2 py-0.5 rounded-full animate-pulse shadow-lg shadow-purple-900/50 border border-purple-400/50 tracking-wider`}>
                         <span className="w-1 h-1 rounded-full bg-white"></span>
-                        LIVE
+                        {effectiveOnsite ? 'إعلان' : 'LIVE'}
                     </span>
                 </div>
 
@@ -200,14 +196,18 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                 </h4>
 
 
-                <p className="text-slate-200 mb-6 max-w-sm text-[16px] font-bold leading-relaxed"> أنضم الآن لتجربة تفاعلية مباشر . تأكد انك في مكان هادئ ! </p>
+                <p className="text-slate-200 mb-6 max-w-sm text-[16px] font-bold leading-relaxed">
+                    {effectiveOnsite 
+                        ? 'انضم إلينا في موقع الورشة لتجربة تفاعلية ملهمة.' 
+                        : 'أنضم الآن لتجربة تفاعلية مباشر . تأكد انك في مكان هادئ !'}
+                </p>
 
                 {/* Dynamic Action Section - Outside the bottom card */}
                 <div className="mb-6 w-full flex justify-center">
-                    {effectivePackageType === 'onsite' ? (
+                    {effectiveOnsite && isSubscribed ? (
                         <div className="bg-white/5 px-6 py-3 rounded-xl border border-white/10 text-slate-400 text-sm font-bold flex items-center gap-2">
                             <CalendarIcon className="w-5 h-5 text-fuchsia-400" />
-                            <span>مشترك حضور شخصي</span>
+                            <span>مؤكد حضورك الشخصي</span>
                         </div>
                     ) : (
                         !user ? (
@@ -216,7 +216,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                                 className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-3 px-10 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg text-sm sm:text-base border border-white/10"
                             >
                                 <LoginIcon className="w-5 h-5" />
-                                <span>الدخول الى البث</span>
+                                <span>{effectiveOnsite ? 'التسجيل في الورشة' : 'الدخول الى البث'}</span>
                             </button>
                         ) : (
                             <button
@@ -224,7 +224,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                                 className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 px-8 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg shadow-purple-900/30 hover:shadow-pink-500/30 text-sm sm:text-base border border-white/10"
                             >
                                 <LoginIcon className="w-5 h-5" />
-                                <span>ادخل الان</span>
+                                <span>{isSubscribed ? (effectiveOnsite ? 'مؤكد الحضور' : 'ادخل الان') : (effectiveOnsite ? 'احجز مقعدك الآن' : 'ادخل الان')}</span>
                             </button>
                         )
                     )}
