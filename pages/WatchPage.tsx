@@ -31,6 +31,7 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
   const getMediaType = (url: string) => {
     if (url.includes('youtube.com') || url.includes('youtu.be')) return 'youtube';
     if (url.includes('vimeo.com')) return 'vimeo';
+    if (url.includes('zoom.us')) return 'zoom';
     if (url.match(/\.(mp4|webm|ogg|mov)$/i)) return 'video';
     if (url.match(/\.(mp3|wav|m4a|aac)$/i)) return 'audio';
     return 'iframe'; // Default to iframe/generic
@@ -94,6 +95,46 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
               متصفحك لا يدعم تشغيل الصوت.
             </audio>
             <p className="text-slate-400 text-sm">تسجيل صوتي للورشة</p>
+          </div>
+        );
+      case 'zoom':
+        return (
+          <div className="flex flex-col items-center justify-center gap-8 p-8 text-center max-w-md mx-auto">
+            <div className="relative">
+              <div className="w-24 h-24 bg-blue-500/10 rounded-3xl flex items-center justify-center border border-blue-500/20">
+                <svg className="w-16 h-16 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm0 18.5c-3.59 0-6.5-2.91-6.5-6.5s2.91-6.5 6.5-6.5 6.5 2.91 6.5 6.5-2.91 6.5-6.5 6.5zm4.5-6.5l-6 3.5v-7l6 3.5z" />
+                </svg>
+              </div>
+              <div className="absolute -top-2 -right-2 w-8 h-8 bg-green-500 rounded-full border-4 border-black animate-pulse flex items-center justify-center">
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+              </div>
+            </div>
+            
+            <div className="space-y-3">
+              <h2 className="text-2xl sm:text-3xl font-black text-white">البث المباشر (ZOOM)</h2>
+              <p className="text-slate-400 text-sm sm:text-base leading-relaxed">
+                للحصول على أفضل تجربة، سيتم فتح رابط الورشة في تطبيق Zoom أو المتصفح الخارجي.
+              </p>
+            </div>
+
+            <div className="w-full space-y-4 pt-4">
+              <a 
+                href={recording.url} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-3 w-full py-4 px-8 bg-blue-600 hover:bg-blue-500 text-white font-bold text-lg rounded-2xl transition-all shadow-[0_0_30px_rgba(37,99,235,0.3)] active:scale-95 group"
+              >
+                <span>دخول البث المباشر الآن</span>
+                <ExternalLinkIcon className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+              </a>
+
+              <div className="pt-2">
+                <p className="text-xs text-slate-500">
+                  تأكد من تثبيت تطبيق Zoom على جهازك.
+                </p>
+              </div>
+            </div>
           </div>
         );
       default:
