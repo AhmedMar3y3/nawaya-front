@@ -234,13 +234,13 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     <div className="flex-1 flex flex-col items-center gap-2 border-l border-white/10 py-4 sm:py-6">
                         <div className="flex items-center gap-2">
                             <CalendarIcon className="w-4 h-4 text-purple-400" />
-                            <span className="text-[16px] font-black text-white tracking-tight">
-                                {startDate || "0000-00-00"}
+                            <span className="text-[14px] sm:text-[16px] font-black text-white tracking-tight">
+                                {formatArabicDate(startDate)}
                             </span>
                         </div>
                         <div className="flex flex-col items-center gap-1">
-                            <span className="text-[16px] font-bold text-slate-400">
-                                {startTime?.split(':').slice(0, 2).join(':') || "00:00"}
+                            <span className="text-[14px] sm:text-[16px] font-bold text-slate-400">
+                                {formatArabicTime(startTime)}
                             </span>
                             <span className="px-2 py-0.5 bg-pink-500/10 rounded-full border border-pink-500/20 text-[8px] sm:text-[9px] text-white font-bold uppercase tracking-widest leading-none">
                                 بتوقيت الإمارات

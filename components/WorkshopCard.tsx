@@ -144,11 +144,13 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
               <div className="flex flex-col gap-1 text-slate-600">
                 <div className="flex items-start gap-x-3">
                   <ClockIcon className={`w-4 h-4 sm:w-5 sm:h-5 ${iconColorClass} flex-shrink-0 mt-0.5`} />
-                  <span className="font-medium leading-tight" dir="ltr">
-                    {workshop.start_time ?
-                      `${formatArabicTime(workshop.start_time)}${workshop.end_time ? ` - ${formatArabicTime(workshop.end_time)}` : ''}` :
-                      `${formatArabicTime(workshop.startTime)}${workshop.endTime ? ` - ${formatArabicTime(workshop.endTime)}` : ''}`
-                    }
+                  <span className="font-medium leading-tight">
+                    {(() => {
+                      const start = workshop.start_time || workshop.startTime;
+                      const end = workshop.end_time || workshop.endTime;
+                      if (!start) return null;
+                      return `من ${formatArabicTime(start)}${end ? ` إلى ${formatArabicTime(end)}` : ''}`;
+                    })()}
                   </span>
                 </div>
                 <div className="pr-7 sm:pr-8">

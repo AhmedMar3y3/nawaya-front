@@ -858,7 +858,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                             {(nextLiveWorkshop.location === 'أونلاين' || nextLiveWorkshop.location === 'أونلاين وحضوري') && (
                                                 <div className="inline-flex items-center gap-2 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold mb-3 animate-pulse shadow-lg">
                                                     <span className="w-2 h-2 bg-white rounded-full"></span>
-                                                    بث مباشر قادم
+                                                    <span>
+                                                        يوم {formatArabicDate(nextLiveWorkshop.startDate)} الساعة {formatArabicTime(nextLiveWorkshop.startTime)}
+                                                    </span>
                                                 </div>
                                             )}
                                             <h3 className="text-2xl font-black text-white mb-2">{nextLiveWorkshop.title}</h3>
@@ -925,7 +927,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
 
                                             <div className="bg-white/5 rounded-2xl p-4 w-full border border-white/10 mb-8 backdrop-blur-md">
                                                 <p className="text-white text-lg font-bold mb-1" dir="rtl">
-                                                    {formatArabicDate(comingSoonModalWorkshop.startDate)} | {formatArabicTime(comingSoonModalWorkshop.startTime)}
+                                                    يوم {formatArabicDate(comingSoonModalWorkshop.startDate)} الساعة {formatArabicTime(comingSoonModalWorkshop.startTime)}
                                                 </p>
                                                 <p className="text-pink-300 text-xs font-bold">
                                                     بتوقيت دولة الإمارات العربية المتحدة
@@ -958,16 +960,16 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                             const canAddReview = !hasReview;
                                             const isExpanded = expandedId === sub.id;
 
-                                            let dateValue;
-                                            if (workshop.isRecorded) {
-                                                dateValue = null;
-                                            } else {
-                                                dateValue = workshop.endDate
-                                                    ? `من ${formatArabicDate(workshop.startDate)} إلى ${formatArabicDate(workshop.endDate)}`
-                                                    : formatArabicDate(workshop.startDate);
-                                            }
-
                                             const locationValue = workshop.location;
+                                            
+                                            const dateValue = workshop.isRecorded ? null : (
+                                                workshop.endDate
+                                                    ? `من ${formatArabicDate(workshop.startDate)} إلى ${formatArabicDate(workshop.endDate)}`
+                                                    : formatArabicDate(workshop.startDate)
+                                            );
+
+                                            const startTimeValue = workshop.startTime ? ` الساعة ${formatArabicTime(workshop.startTime)}` : '';
+                                            const fullDateValue = dateValue ? `${dateValue}${startTimeValue}` : (workshop.isRecorded ? 'ورشة مسجلة' : '');
 
                                             const showLiveStreamButton = !!workshop.startDate && !workshop.isRecorded && !isWorkshopExpired(workshop) && (
                                                 workshop.location === 'أونلاين' || // Workshop is currently purely online
@@ -981,8 +983,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                         <div className="flex flex-col gap-1">
                                                             <div className="flex items-center gap-2">
                                                                 <span className="font-bold text-white text-lg">{workshop.title}</span>
-                                                                {/* Date Next to Title (if available) - Requested */}
-                                                                {/* Date removed as requested to avoid duplication */}
                                                                 {sub.isYearly && (
                                                                     <span className="inline-flex items-center gap-1 bg-fuchsia-500/20 text-fuchsia-300 text-[10px] px-2.5 py-1 rounded-full border border-fuchsia-500/30 font-black">
                                                                         إشتراك سنوي
@@ -995,12 +995,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                             <div className="flex items-center gap-2 text-xs text-slate-400">
                                                                 <CalendarIcon className="w-3 h-3" />
                                                                 <span>
-                                                                    {workshop.isRecorded ? 'ورشة مسجلة' : (
-                                                                        <>
-                                                                            من: {formatArabicDate(workshop.startDate)}
-                                                                            {workshop.endDate && ` - إلى: ${formatArabicDate(workshop.endDate)}`}
-                                                                        </>
-                                                                    )}
+                                                                    {fullDateValue}
                                                                 </span>
                                                             </div>
                                                         </div>
@@ -1023,10 +1018,10 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                             <div>
                                                                 <h4 className="text-sm font-bold text-fuchsia-300 mb-3 text-right">تفاصيل الورشة</h4>
                                                                 <div className="space-y-3 text-sm text-slate-300 bg-black/20 p-3 rounded-md">
-                                                                    {!workshop.isRecorded && dateValue && (
+                                                                    {!workshop.isRecorded && fullDateValue && (
                                                                         <div className="flex items-center justify-start gap-x-3">
                                                                             <CalendarIcon className="w-5 h-5 text-fuchsia-400 flex-shrink-0" />
-                                                                            <p className="font-semibold text-white">{dateValue}</p>
+                                                                            <p className="font-semibold text-white">{fullDateValue}</p>
                                                                         </div>
                                                                     )}
                                                                     {!workshop.isRecorded && (
