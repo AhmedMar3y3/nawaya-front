@@ -240,8 +240,15 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
           type="tel"
           value={phone}
           onChange={e => {
-            setPhone(e.target.value.replace(/[^0-9]/g, ''));
-            setLoginHint(null); // Reset hint while typing
+            let val = e.target.value.replace(/[^0-9]/g, '');
+            if (val.startsWith('0')) {
+              val = val.replace(/^0+/, '');
+              setError('يرجى إدخال الرقم بدون الصفر في البداية');
+            } else if (error === 'يرجى إدخال الرقم بدون الصفر في البداية') {
+              setError('');
+            }
+            setPhone(val);
+            setLoginHint(null);
           }}
           onBlur={() => handleCredentialBlur('phone', fullPhoneNumber)}
           className={`w-full p-2.5 bg-slate-700/50 border border-slate-600 rounded-md ltr-input disabled:cursor-not-allowed`}
