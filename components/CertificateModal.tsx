@@ -163,7 +163,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({ isOpen, onCl
                 </div>
 
                 <footer className="p-3 bg-slate-900/80 border-t border-white/5 text-center">
-                    <p className="text-[10px] text-slate-500 uppercase tracking-widest font-black">Nawaya Events Certification System</p>
+                    <p className="text-[10px] text-slate-500 uppercase tracking-widest font-black">Nawaya Certification System</p>
                 </footer>
             </div>
             <style jsx>{`

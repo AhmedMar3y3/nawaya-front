@@ -58,7 +58,7 @@ const Chatbot: React.FC = () => {
         chatRef.current = ai.chats.create({
           model: 'gemini-2.5-flash',
           config: {
-            systemInstruction: `أنت مساعد ذكي لمنصة 'نوايا للفعاليات'. أجب باختصار ومودة، ساعد المستخدمين في العثور على الورش المناسبة.`,
+            systemInstruction: `أنت مساعد ذكي لمنصة 'نوايا'. أجب باختصار ومودة، ساعد المستخدمين في العثور على الورش المناسبة.`,
           },
           history: [
             {
