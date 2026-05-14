@@ -126,6 +126,14 @@ const PublicApp: React.FC = () => {
     // --- Path Check for 404 ---
     useEffect(() => {
         const path = window.location.pathname;
+        
+        // Handle legacy PHP paths or default index files by redirecting to root
+        if (path === '/index.php' || path === '/index.html') {
+            window.history.replaceState({}, '', '/');
+            setIs404(false);
+            return;
+        }
+
         if (path !== '/' && path !== '') {
             setIs404(true);
         }
