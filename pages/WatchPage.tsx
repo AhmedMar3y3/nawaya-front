@@ -99,6 +99,24 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
         );
       case 'zoom':
         const isZoomRecording = recording.url.includes('/rec/') || recording.url.includes('/play/');
+        
+        if (isZoomRecording) {
+          return (
+            <div className="w-full h-full flex flex-col items-center justify-center">
+              <div className="w-full h-full bg-slate-900 overflow-hidden relative group shadow-2xl">
+                <iframe
+                  src={recording.url}
+                  className="w-full h-full border-0"
+                  title={recording.name || workshop.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                  allowFullScreen
+                  sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-presentation"
+                ></iframe>
+              </div>
+            </div>
+          );
+        }
+
         return (
           <div className="flex flex-col items-center justify-center gap-8 p-8 text-center max-w-md mx-auto">
             <div className="relative">
