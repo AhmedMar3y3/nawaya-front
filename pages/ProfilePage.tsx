@@ -1439,27 +1439,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                             setPendingRecording(null);
                             onClose(); // Close the profile page so the video player is visible
                         }}
-                        workshopTitle={(() => {
-                            const workshop = pendingRecording.workshop;
-                            const recording = pendingRecording.recording;
-                            
-                            if (!!workshop.has_gift_workshop && workshop.gift_workshop) {
-                                const normalizedRec = normalizeArabicText(recording.name || "");
-                                const normalizedGift = normalizeArabicText(workshop.gift_workshop.title || "");
-                                
-                                // Clean common Arabic prefixes to find the core name
-                                const cleanCore = (s: string) => s.replace(/^(ورشه|مشاهده|دوره|تسجيل|الورشه|المشاهده|الدوره|التسجيل)\s+/g, '').trim();
-                                
-                                const coreRec = cleanCore(normalizedRec);
-                                const coreGift = cleanCore(normalizedGift);
-                                
-                                if (coreRec && coreGift && (coreRec.includes(coreGift) || coreGift.includes(coreRec))) {
-                                    return workshop.gift_workshop.title;
-                                }
-                            }
-                            
-                            return workshop.title;
-                        })()}
+                        workshopTitle={pendingRecording.recording.name || pendingRecording.workshop.title}
                     />
                 )
             }

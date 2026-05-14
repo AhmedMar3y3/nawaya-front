@@ -44,8 +44,8 @@ export const PledgeModal: React.FC<PledgeModalProps> = ({ isOpen, onClose, onAcc
                     <div className="space-y-4">
                         <h3 className="text-xl font-bold text-white leading-tight">
                             {contentType === 'recording'
-                                ? `تنبيه هام قبل مشاهدة تسجيل ورشة "${workshopTitle}"`
-                                : `تنبيه هام قبل تحميل ملف من ورشة "${workshopTitle}"`}
+                                ? `تنبيه هام قبل مشاهدة تسجيل "${workshopTitle}"`
+                                : `تنبيه هام قبل تحميل ملف من "${workshopTitle}"`}
                         </h3>
 
                         <p className="text-slate-200 text-base leading-relaxed font-medium">
