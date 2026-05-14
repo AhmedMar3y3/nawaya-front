@@ -6,7 +6,7 @@ import { Workshop, Subscription, User, NoteResource, Recording, ConsultationRequ
 import { CloseIcon, VideoIcon, CalendarIcon, ChevronDownIcon, EyeIcon, AcademicCapIcon, UserCircleIcon, LightBulbIcon, DocumentTextIcon, StarIcon, ChatBubbleLeftRightIcon, CreditCardIcon, ShieldCheckIcon, TrashIcon, PencilIcon, GlobeAltIcon, ReceiptTaxIcon, CheckCircleIcon, InformationCircleIcon, EnvelopeIcon, PhoneIcon, MusicalNoteIcon, ClockIcon, DownloadIcon } from '../components/icons';
 import { useUser } from '../context/UserContext';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
-import { formatArabicDate, formatArabicTime, isWorkshopExpired, toEnglishDigits, parseArabicDateRange, parseWorkshopDateTime } from '../utils';
+import { formatArabicDate, formatArabicTime, isWorkshopExpired, toEnglishDigits, parseArabicDateRange, parseWorkshopDateTime, normalizeArabicText } from '../utils';
 import { CertificateModal } from '../components/CertificateModal';
 import { saveFileWithPicker, getFileSystemHandle } from '../utils/downloadUtils';
 
@@ -469,7 +469,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                     isVisible: true,
                     isDeleted: false,
                     topics: [],
-                    reviews: []
+                    reviews: [],
+                    has_gift_workshop: sub.workshop.has_gift_workshop,
+                    gift_workshop: sub.workshop.gift_workshop,
                 };
             })
             .filter(Boolean) as Workshop[];
@@ -1437,7 +1439,27 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                             setPendingRecording(null);
                             onClose(); // Close the profile page so the video player is visible
                         }}
-                        workshopTitle={pendingRecording.workshop.title}
+                        workshopTitle={(() => {
+                            const workshop = pendingRecording.workshop;
+                            const recording = pendingRecording.recording;
+                            
+                            if (!!workshop.has_gift_workshop && workshop.gift_workshop) {
+                                const normalizedRec = normalizeArabicText(recording.name || "");
+                                const normalizedGift = normalizeArabicText(workshop.gift_workshop.title || "");
+                                
+                                // Clean common Arabic prefixes to find the core name
+                                const cleanCore = (s: string) => s.replace(/^(ورشه|مشاهده|دوره|تسجيل|الورشه|المشاهده|الدوره|التسجيل)\s+/g, '').trim();
+                                
+                                const coreRec = cleanCore(normalizedRec);
+                                const coreGift = cleanCore(normalizedGift);
+                                
+                                if (coreRec && coreGift && (coreRec.includes(coreGift) || coreGift.includes(coreRec))) {
+                                    return workshop.gift_workshop.title;
+                                }
+                            }
+                            
+                            return workshop.title;
+                        })()}
                     />
                 )
             }

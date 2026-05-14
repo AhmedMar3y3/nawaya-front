@@ -444,3 +444,18 @@ export const getEmbedUrl = (url: string | undefined): string => {
 
   return embedUrl;
 };
+
+/**
+ * Normalizes Arabic text for robust comparison.
+ * Removes Tatweel, Harakat, normalizes Alef and Teh Marbuta.
+ */
+export const normalizeArabicText = (text: string): string => {
+  if (!text) return '';
+  return text
+    .replace(/ـ/g, '')
+    .replace(/[\u064B-\u065F]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim();
+};

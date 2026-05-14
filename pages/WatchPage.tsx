@@ -98,6 +98,7 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
           </div>
         );
       case 'zoom':
+        const isZoomRecording = recording.url.includes('/rec/') || recording.url.includes('/play/');
         return (
           <div className="flex flex-col items-center justify-center gap-8 p-8 text-center max-w-md mx-auto">
             <div className="relative">
@@ -112,9 +113,13 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
             </div>
             
             <div className="space-y-3">
-              <h2 className="text-2xl sm:text-3xl font-black text-white">البث المباشر (ZOOM)</h2>
+              <h2 className="text-2xl sm:text-3xl font-black text-white">
+                {isZoomRecording ? 'تسجيل الورشة (ZOOM)' : 'البث المباشر (ZOOM)'}
+              </h2>
               <p className="text-slate-400 text-sm sm:text-base leading-relaxed">
-                للحصول على أفضل تجربة، سيتم فتح رابط الورشة في تطبيق Zoom أو المتصفح الخارجي.
+                {isZoomRecording 
+                  ? 'سيتم فتح تسجيل الورشة في المتصفح الخارجي لمشاهدة المحتوى.'
+                  : 'للحصول على أفضل تجربة، سيتم فتح رابط الورشة في تطبيق Zoom أو المتصفح الخارجي.'}
               </p>
             </div>
 
@@ -125,13 +130,13 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-3 w-full py-4 px-8 bg-blue-600 hover:bg-blue-500 text-white font-bold text-lg rounded-2xl transition-all shadow-[0_0_30px_rgba(37,99,235,0.3)] active:scale-95 group"
               >
-                <span>دخول البث المباشر الآن</span>
+                <span>{isZoomRecording ? 'مشاهدة التسجيل الآن' : 'دخول البث المباشر الآن'}</span>
                 <ExternalLinkIcon className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
               </a>
 
               <div className="pt-2">
                 <p className="text-xs text-slate-500">
-                  تأكد من تثبيت تطبيق Zoom على جهازك.
+                  {isZoomRecording ? 'يرجى التأكد من اتصالك بالإنترنت.' : 'تأكد من تثبيت تطبيق Zoom على جهازك.'}
                 </p>
               </div>
             </div>

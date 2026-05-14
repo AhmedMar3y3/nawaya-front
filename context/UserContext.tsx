@@ -1665,7 +1665,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                                 isVisible: true,
                                 isDeleted: false,
                                 topics: [],
-                                reviews: []
+                                reviews: [],
+                                has_gift_workshop: sub.workshop.has_gift_workshop,
+                                gift_workshop: sub.workshop.gift_workshop,
                             };
                         })
                         .filter(Boolean) as Workshop[];
