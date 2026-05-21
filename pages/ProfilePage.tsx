@@ -971,7 +971,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                             );
 
                                             const startTimeValue = workshop.startTime ? ` الساعة ${formatArabicTime(workshop.startTime)}` : '';
-                                            const fullDateValue = dateValue ? `${dateValue}${startTimeValue}` : (workshop.isRecorded ? 'ورشة مسجلة' : '');
+                                            const fullDateValue = dateValue ? `${dateValue}${startTimeValue}` : (workshop.isRecorded ? 'مسجلة' : '');
 
                                             const showLiveStreamButton = !!workshop.startDate && !workshop.isRecorded && !isWorkshopExpired(workshop) && (
                                                 workshop.location === 'أونلاين' || // Workshop is currently purely online

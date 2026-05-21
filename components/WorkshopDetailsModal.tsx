@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Workshop, Package, SubscriptionStatus } from '../types';
-import { CloseIcon, EyeIcon, AcademicCapIcon, GiftIcon, CalendarIcon, HeartIcon } from './icons';
+import { CloseIcon, EyeIcon, AcademicCapIcon, GiftIcon, CalendarIcon, HeartIcon, VideoIcon } from './icons';
 import { useUser } from '../context/UserContext';
 import { formatArabicDate, isWorkshopExpired } from '../utils';
 import { trackEvent } from '../analytics';
@@ -100,12 +100,12 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
     );
 
     const dateDisplay = activeWorkshop.isRecorded
-        ? (activeWorkshop.created_at ? activeWorkshop.created_at : null)
+        ? 'مسجلة'
         : (activeWorkshop.date_range || (activeWorkshop.endDate
             ? `من ${formatArabicDate(activeWorkshop.startDate)} إلى ${formatArabicDate(activeWorkshop.endDate)}`
             : activeWorkshop.startDate ? formatArabicDate(activeWorkshop.startDate) : null));
 
-    const dateLabel = activeWorkshop.isRecorded ? 'تاريخ الإصدار' : 'تاريخ الورشة';
+    const dateLabel = activeWorkshop.isRecorded ? 'طريقة الحضور' : 'تاريخ الورشة';
 
     return (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-50 p-4 cursor-pointer" onClick={onClose}>
@@ -127,7 +127,11 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                 <div className="flex-grow overflow-y-auto p-3 sm:p-6">
                     {dateDisplay && (
                         <div className="mb-6 p-4 bg-black/20 rounded-lg flex items-center gap-x-6 border border-slate-700">
-                            <CalendarIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
+                            {activeWorkshop.isRecorded ? (
+                                <VideoIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
+                            ) : (
+                                <CalendarIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
+                            )}
                             <div>
                                 <h3 className="text-sm font-bold text-slate-400">{dateLabel}</h3>
                                 <p className="text-lg font-bold text-white">{dateDisplay}</p>
