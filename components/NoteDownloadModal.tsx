@@ -146,6 +146,31 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
         }
     };
 
+    const handleViewBlob = () => {
+        if (!blob) return;
+        try {
+            const url = URL.createObjectURL(blob);
+            const newWindow = window.open(url, '_blank');
+            if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+                alert('الرجاء السماح بالنوافذ المنبثقة لعرض المذكرة.');
+            }
+        } catch (err) {
+            console.error('Failed to open blob in new tab:', err);
+        }
+    };
+
+    const getDeviceHelperText = () => {
+        if (typeof window === 'undefined') return '';
+        const ua = navigator.userAgent || '';
+        if (/iPad|iPhone|iPod/.test(ua)) {
+            return '📱 على أجهزة iPhone و iPad: يتم حفظ الملف تلقائياً في تطبيق "الملفات" (Files) داخل مجلد "التنزيلات" (Downloads). كما يمكنك الضغط على زر "عرض وقراءة المذكرة" لمشاركتها مباشرة عبر الواتساب أو حفظها.';
+        }
+        if (/Android/.test(ua)) {
+            return '🤖 على أجهزة أندرويد: يتم حفظ الملف تلقائياً في تطبيق "ملفاتي" (My Files) أو "Files" داخل مجلد "Downloads" (التنزيلات).';
+        }
+        return '💻 على الكمبيوتر: يتم حفظ الملف تلقائياً في مجلد "Downloads" (التنزيلات) الخاص بنظام التشغيل لديك.';
+    };
+
     if (!isOpen) return null;
 
     return (
@@ -188,25 +213,45 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
                             {error ? (
                                 <p className="text-red-500 text-sm mb-6 font-medium">{error}</p>
                             ) : (
-                                <div className="mb-8">
-                                    <p className="text-slate-500 text-sm mb-2">تم تجهيز ملف "{fileName}" للتحميل. انقر أدناه للبدء.</p>
-                                    {!isFileSystemAccessSupported() && (
-                                        <p className="text-[10px] text-slate-400 italic font-medium px-4">
-                                            ملاحظة: في متصفح سفاري أو الجوال، قد يتم حفظ الملف مباشرة في مجلد التنزيلات.
-                                        </p>
+                                <div className="mb-6">
+                                    <p className="text-slate-700 text-sm mb-2 font-semibold">تم تجهيز ملف "{fileName}" للتحميل.</p>
+                                    {!isFileSystemAccessSupported() ? (
+                                        <div className="mt-4 p-3 bg-fuchsia-50 border border-fuchsia-200/50 rounded-xl text-right">
+                                            <p className="text-xs text-slate-600 leading-relaxed font-medium">
+                                                {getDeviceHelperText()}
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <p className="text-xs text-slate-500 font-medium">انقر أدناه لاختيار مكان الحفظ على جهازك.</p>
                                     )}
                                 </div>
                             )}
                             
-                            <button 
-                                onClick={handleManualDownload}
-                                className="w-full bg-theme-gradient-btn text-white font-bold py-4 px-6 rounded-xl shadow-lg transform active:scale-95 transition-all flex items-center justify-center gap-3"
-                            >
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                </svg>
-                                {status === 'error' ? 'إعادة المحاولة' : 'تحميل الملف الآن'}
-                            </button>
+                            <div className="flex flex-col gap-3 w-full">
+                                <button 
+                                    onClick={handleManualDownload}
+                                    className="w-full bg-theme-gradient-btn text-white font-bold py-3.5 px-6 rounded-xl shadow-lg transform active:scale-95 transition-all flex items-center justify-center gap-3"
+                                >
+                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                    </svg>
+                                    {status === 'error' ? 'إعادة المحاولة' : (isFileSystemAccessSupported() ? 'تحديد مكان الحفظ وتحميل' : 'حفظ في مجلد التنزيلات')}
+                                </button>
+
+                                {blob && !error && !isFileSystemAccessSupported() && (
+                                    <button 
+                                        type="button"
+                                        onClick={handleViewBlob}
+                                        className="w-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold py-3.5 px-6 rounded-xl shadow-sm transform active:scale-95 transition-all flex items-center justify-center gap-3"
+                                    >
+                                        <svg className="w-5 h-5 text-fuchsia-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                        عرض وقراءة المذكرة
+                                    </button>
+                                )}
+                            </div>
                         </div>
                     )}
                 </div>
