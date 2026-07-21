@@ -2,16 +2,54 @@ import React, { useState, useEffect, useRef } from 'react';
 import { NoteResource } from '../types';
 import { CloseIcon } from './icons';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
-import { saveFileWithPicker, isFileSystemAccessSupported } from '../utils/downloadUtils';
+import { isFileSystemAccessSupported } from '../utils/downloadUtils';
 
 interface NoteDownloadModalProps {
     isOpen: boolean;
     onClose: () => void;
     note: NoteResource;
-    fileHandle?: any;
 }
 
-export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, onClose, note, fileHandle }) => {
+/** Helper to derive a clean ASCII extension and complete filename for showSaveFilePicker */
+const getCleanFileNameAndExt = (rawName: string, url: string, blobType?: string) => {
+    let base = rawName || 'document';
+    let ext = '';
+
+    // 1. Check if rawName already has a valid ASCII extension
+    if (base.includes('.')) {
+        const parts = base.split('.');
+        const lastPart = parts.pop()?.toLowerCase() || '';
+        if (/^[a-z0-9]{2,6}$/.test(lastPart)) {
+            ext = lastPart;
+            base = parts.join('.');
+        }
+    }
+
+    // 2. Derive extension from URL if missing
+    if (!ext && url) {
+        const cleanUrl = url.split('?')[0];
+        const match = cleanUrl.match(/\.([a-z0-9]{2,6})$/i);
+        if (match) {
+            ext = match[1].toLowerCase();
+        }
+    }
+
+    // 3. Derive extension from blobType if missing
+    if (!ext && blobType) {
+        const mimeSub = blobType.split(';')[0].split('/')[1];
+        if (mimeSub && mimeSub !== 'octet-stream' && /^[a-z0-9]{2,6}$/.test(mimeSub)) {
+            ext = mimeSub === 'jpeg' ? 'jpg' : mimeSub;
+        }
+    }
+
+    // Default extension fallback
+    if (!ext) ext = 'pdf';
+
+    const fullName = `${base}.${ext}`;
+    return { fullName, ext };
+};
+
+export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, onClose, note }) => {
     const [status, setStatus] = useState<'loading' | 'ready' | 'success' | 'error'>('loading');
     const [error, setError] = useState<string>('');
     const [blob, setBlob] = useState<Blob | null>(null);
@@ -28,13 +66,11 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
 
             try {
                 const token = localStorage.getItem('auth_token');
-                
-                // Construct the download URL
+
                 let downloadUrl = note.value;
                 const rawId = String(note.subId || '');
                 const subId = rawId.startsWith('sub-') ? rawId.replace('sub-', '') : rawId;
 
-                // Priority 1: Proxy download via API (Supports Token and avoids CORS issues for local files)
                 if (note.id && subId) {
                     downloadUrl = `${API_BASE_URL}${API_ENDPOINTS.PROFILE.DOWNLOAD_FILE(subId, note.id)}`;
                 } else if (downloadUrl && !downloadUrl.startsWith('http') && !downloadUrl.startsWith('data:')) {
@@ -43,72 +79,42 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
                 }
 
                 const isApiUrl = downloadUrl.toLowerCase().includes('/api/') || downloadUrl.toLowerCase().includes('api.');
-                
-                // Sync headers with InvoiceModal for consistency
-                const headers: Record<string, string> = {
-                    'Accept': 'application/pdf, application/octet-stream, */*'
-                };
+
+                // Only send Authorization header to API URLs to avoid CORS preflight failures on static storage URLs
+                const headers: Record<string, string> = {};
                 if (token && isApiUrl) {
                     headers['Authorization'] = `Bearer ${token}`;
+                    headers['Accept'] = 'application/pdf, application/octet-stream, */*';
                 }
 
                 try {
-                    const response = await fetch(downloadUrl, { headers });
+                    const response = await fetch(downloadUrl, headers['Authorization'] ? { headers } : undefined);
 
                     if (response.ok) {
-                        const fetchedBlob = await response.blob();
-                        
+                        const rawBlob = await response.blob();
+                        // Force binary octet-stream MIME type to prevent browser from auto-opening the file
+                        const fetchedBlob = new Blob([rawBlob], { type: 'application/octet-stream' });
+
                         const contentDisposition = response.headers.get('content-disposition');
                         let name = note.name || 'document';
                         if (contentDisposition) {
-                            const match = contentDisposition.match(/filename=\"?([^\";]+)\"?/i);
+                            const match = contentDisposition.match(/filename="?([^";\r\n]+)"?/i);
                             if (match && match[1]) name = match[1];
                         }
-                        if (!name.toLowerCase().includes('.') && fetchedBlob.type) {
-                            const ext = fetchedBlob.type.split(';')[0].split('/')[1];
-                            if (ext && ext !== 'octet-stream') name += `.${ext}`;
-                            else name += '.pdf'; // Default fallback
-                        }
 
+                        const { fullName } = getCleanFileNameAndExt(name, note.value, rawBlob.type);
                         setBlob(fetchedBlob);
-                        setFileName(name);
-                        
-                        // If we have a fileHandle, proceed to save immediately
-                        if (fileHandle) {
-                            setStatus('loading'); // Stay in loading
-                            const success = await saveFileWithPicker(fetchedBlob, name, fileHandle);
-                            if (success) {
-                                setStatus('success');
-                                setTimeout(onClose, 1500);
-                            } else {
-                                setStatus('ready');
-                            }
-                        } else {
-                            setStatus('ready');
-                        }
+                        setFileName(fullName);
+                        setStatus('ready');
                     } else {
                         throw new Error('Response not OK');
                     }
                 } catch (fetchErr) {
-                    console.error('Fetch failed, attempting direct download fallback:', fetchErr);
-                    
-                    // Fallback: If fetch fails (maybe CORS on direct links), and we are on mobile/unsupported FS,
-                    // just try to trigger a direct browser download.
-                    if (!isFileSystemAccessSupported()) {
-                        const link = document.createElement('a');
-                        link.href = downloadUrl;
-                        link.download = note.name || 'document';
-                        link.target = '_blank';
-                        document.body.appendChild(link);
-                        link.click();
-                        document.body.removeChild(link);
-                        
-                        setStatus('success');
-                        setTimeout(onClose, 1500);
-                    } else {
-                        setError('حدث خطأ أثناء تحميل الملف. يرجى المحاولة مرة أخرى.');
-                        setStatus('error');
-                    }
+                    console.warn('Fetch failed (CORS or network issue). Showing ready with fallback:', fetchErr);
+                    const { fullName } = getCleanFileNameAndExt(note.name, note.value);
+                    setFileName(fullName);
+                    setBlob(null);
+                    setStatus('ready');
                 }
             } catch (err) {
                 setError('حدث خطأ في الاتصال. يرجى التأكد من اتصالك بالإنترنت.');
@@ -122,28 +128,101 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
             hasFetched.current = false;
             setStatus('loading');
             setBlob(null);
+            setFileName('');
+            setError('');
         }
-    }, [isOpen, note, onClose]);
+    }, [isOpen, note]);
 
+    /**
+     * Triggered when the user clicks "تحديد مكان الحفظ وتحميل"
+     */
     const handleManualDownload = async () => {
-        if (!blob) {
-            hasFetched.current = false;
-            // Retry fetch
-            if (isOpen) {
-               // We need a way to restart fetch, since hasFetched is a ref we just reset it
-               // and the next render cycle won't help unless we trigger a re-render.
-               setStatus('loading');
+        const { fullName, ext } = getCleanFileNameAndExt(fileName || note.name, note.value, blob?.type);
+
+        // Path 1: Desktop Chrome/Edge native "Save As" picker
+        if (isFileSystemAccessSupported()) {
+            let saveHandle: any = null;
+            try {
+                // @ts-ignore
+                saveHandle = await window.showSaveFilePicker({
+                    suggestedName: fullName,
+                    types: [
+                        {
+                            description: `${ext.toUpperCase()} File`,
+                            accept: { 'application/octet-stream': ['.' + ext] }
+                        }
+                    ]
+                });
+            } catch (err: any) {
+                if (err.name === 'AbortError') return; // User cancelled OS Save As dialog -> stay on Ready screen
+                console.warn('showSaveFilePicker failed:', err);
+                saveHandle = null;
             }
-            return;
+
+            if (saveHandle) {
+                let fileBlob = blob;
+                if (!fileBlob && note.value) {
+                    try {
+                        const response = await fetch(note.value);
+                        if (response.ok) {
+                            const raw = await response.blob();
+                            fileBlob = new Blob([raw], { type: 'application/octet-stream' });
+                        }
+                    } catch (fetchErr) {
+                        console.error('Fetch blob for handle failed:', fetchErr);
+                    }
+                }
+
+                if (fileBlob) {
+                    try {
+                        const binaryBlob = new Blob([fileBlob], { type: 'application/octet-stream' });
+                        const writable = await saveHandle.createWritable();
+                        await writable.write(binaryBlob);
+                        await writable.close();
+
+                        setStatus('success');
+                        setTimeout(onClose, 500);
+                        return;
+                    } catch (writeErr) {
+                        console.error('Write to file handle failed:', writeErr);
+                    }
+                }
+            }
         }
-        const success = await saveFileWithPicker(blob, fileName);
-        if (success) {
-            setStatus('success');
-            setTimeout(onClose, 1500);
+
+        // Path 2: Mobile / Safari / Legacy Fallback
+        let fileBlob = blob;
+        if (!fileBlob && note.value) {
+            try {
+                const response = await fetch(note.value);
+                if (response.ok) {
+                    const raw = await response.blob();
+                    fileBlob = new Blob([raw], { type: 'application/octet-stream' });
+                }
+            } catch {}
+        }
+
+        if (fileBlob) {
+            const binaryBlob = new Blob([fileBlob], { type: 'application/octet-stream' });
+            const url = URL.createObjectURL(binaryBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fullName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 500);
         } else {
-            // User likely cancelled, but we stay in ready state
-            setStatus('ready');
+            const link = document.createElement('a');
+            link.href = note.value;
+            link.download = fullName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
         }
+
+        setStatus('success');
+        setTimeout(onClose, 500);
     };
 
     const handleViewBlob = () => {
@@ -226,9 +305,9 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
                                     )}
                                 </div>
                             )}
-                            
+
                             <div className="flex flex-col gap-3 w-full">
-                                <button 
+                                <button
                                     onClick={handleManualDownload}
                                     className="w-full bg-theme-gradient-btn text-white font-bold py-3.5 px-6 rounded-xl shadow-lg transform active:scale-95 transition-all flex items-center justify-center gap-3"
                                 >
@@ -239,7 +318,7 @@ export const NoteDownloadModal: React.FC<NoteDownloadModalProps> = ({ isOpen, on
                                 </button>
 
                                 {blob && !error && !isFileSystemAccessSupported() && (
-                                    <button 
+                                    <button
                                         type="button"
                                         onClick={handleViewBlob}
                                         className="w-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold py-3.5 px-6 rounded-xl shadow-sm transform active:scale-95 transition-all flex items-center justify-center gap-3"

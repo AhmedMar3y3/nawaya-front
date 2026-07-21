@@ -33,6 +33,7 @@ export const API_ENDPOINTS = {
         PRODUCTS: '/api/drhope/products',
         REVIEWS: '/api/drhope/reviews',
         SUPPORT: '/api/drhope/support',
+        IMPORTANT_FILES: '/api/drhope/important-files',
     },
     CART: {
         ADD: '/api/cart/add',

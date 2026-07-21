@@ -94,7 +94,7 @@ const PublicApp: React.FC = () => {
 
     const [openedWorkshopId, setOpenedWorkshopId] = useState<number | null>(null);
     const [noteToDownload, setNoteToDownload] = useState<NoteResource | null>(null);
-    const [noteFileHandle, setNoteFileHandle] = useState<any>(null);
+
     const [attachmentToView, setAttachmentToView] = useState<any>(null);
     const [invoiceToView, setInvoiceToView] = useState<{ user: User; subscription: Subscription } | null>(null);
     const [certificateToView, setCertificateToView] = useState<{ subscription: Subscription; workshop: Workshop } | null>(null);
@@ -959,7 +959,7 @@ const PublicApp: React.FC = () => {
                     />
                 </Suspense>
             )}
-            {isProfileOpen && <Suspense fallback={null}><ProfilePage isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} user={currentUser} onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })} onViewAttachment={handleAttachmentView} onDownloadNote={(note, handle) => { setNoteToDownload(note); setNoteFileHandle(handle); }} onViewRecommendedWorkshop={(id) => { setIsProfileOpen(false); setOpenedWorkshopId(id); }} showToast={showToast} onPayForConsultation={() => { }} onViewInvoice={(details) => setInvoiceToView(details)} onViewCertificate={(details) => setCertificateToView(details)} onOpenPayment={handleOpenPayment} /></Suspense>}
+            {isProfileOpen && <Suspense fallback={null}><ProfilePage isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} user={currentUser} onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })} onViewAttachment={handleAttachmentView} onDownloadNote={(note) => { setNoteToDownload(note); }} onViewRecommendedWorkshop={(id) => { setIsProfileOpen(false); setOpenedWorkshopId(id); }} showToast={showToast} onPayForConsultation={() => { }} onViewInvoice={(details) => setInvoiceToView(details)} onViewCertificate={(details) => setCertificateToView(details)} onOpenPayment={handleOpenPayment} /></Suspense>}
 
 
 
@@ -1015,7 +1015,7 @@ const PublicApp: React.FC = () => {
                     />
                 </Suspense>
             )}
-            {noteToDownload && <Suspense fallback={null}><NoteDownloadModal isOpen={!!noteToDownload} onClose={() => { setNoteToDownload(null); setNoteFileHandle(null); }} note={noteToDownload} fileHandle={noteFileHandle} /></Suspense>}
+            {noteToDownload && <Suspense fallback={null}><NoteDownloadModal isOpen={!!noteToDownload} onClose={() => { setNoteToDownload(null); }} note={noteToDownload} /></Suspense>}
             {toasts.map(t => <Toast key={t.id} message={t.message} type={t.type} onClose={() => setToasts(prev => prev.filter(item => item.id !== t.id))} />)}
 
         </div>

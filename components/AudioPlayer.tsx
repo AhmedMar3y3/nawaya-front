@@ -100,10 +100,20 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({ src, className = '' }) => {
 
     return (
         <div
-            className={`bg-slate-900/80 backdrop-blur rounded-xl p-3 border border-slate-700/50 flex flex-col gap-2 ${className}`}
-            onContextMenu={(e) => e.preventDefault()} // Extra security
+            className={`bg-slate-900/80 backdrop-blur rounded-xl p-3 border border-slate-700/50 flex flex-col gap-2 select-none ${className}`}
+            onContextMenu={(e) => e.preventDefault()}
+            onDragStart={(e) => e.preventDefault()}
         >
-            <audio ref={audioRef} src={src} preload="metadata" controlsList="nodownload" />
+            {/* Hidden audio element — no native controls so URL stays invisible */}
+            <audio
+                ref={audioRef}
+                src={src}
+                preload="metadata"
+                controlsList="nodownload nofullscreen noremoteplayback"
+                onContextMenu={(e) => e.preventDefault()}
+                draggable={false}
+                style={{ display: 'none' }}
+            />
 
             <div className="flex items-center gap-3">
                 <button

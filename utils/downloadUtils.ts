@@ -58,8 +58,8 @@ export const saveFileWithPicker = async (blob: Blob, suggestedName: string, exis
              ext = mimeType.split('/')[1] || 'bin';
           }
 
-          // @ts-ignore - showSaveFilePicker is not in standard TS types yet
           console.log('Attempting showSaveFilePicker with:', suggestedName, mimeType);
+          // @ts-ignore - showSaveFilePicker is not in standard TS types yet
           return await window.showSaveFilePicker({
             suggestedName: suggestedName,
             types: [
@@ -81,16 +81,16 @@ export const saveFileWithPicker = async (blob: Blob, suggestedName: string, exis
     } catch (err: any) {
       if (err.name === 'AbortError') {
         console.log('User cancelled picker');
-        return false;
+        return false; // cancelled — do not proceed to legacy download
       }
       console.error('File System Access API failed:', err);
-      // Fallback to legacy download on other errors
+      return false; // other errors — also don't fall through to legacy download
     }
   } else {
     console.log('File System Access API not supported in this browser/context');
   }
 
-  // Legacy fallback: standard <a> tag download
+  // Legacy fallback: standard <a> tag download (only reached when FS API not supported at all)
   let downloadBlob = blob;
   
   // Safari/iOS specific: force octet-stream for better download prompt handling if it's a common previewable type
