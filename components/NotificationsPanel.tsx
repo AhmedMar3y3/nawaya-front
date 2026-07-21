@@ -33,15 +33,13 @@ const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ onClose, isMobi
     <>
       <div className="p-4 border-b border-fuchsia-500/30 flex justify-between items-center flex-shrink-0 bg-black/20 backdrop-blur-xl">
         <h3 className="font-bold text-white text-base">الإشعارات</h3>
-        {isMobile && (
-          <button
-            onClick={onClose}
-            className="p-2 -m-2 rounded-full text-slate-300 hover:bg-white/20 hover:text-white"
-            aria-label="إغلاق الإشعارات"
-          >
-            <CloseIcon className="w-6 h-6" />
-          </button>
-        )}
+        <button
+          onClick={onClose}
+          className="p-2 -m-2 rounded-full text-slate-300 hover:bg-white/20 hover:text-white transition-colors"
+          aria-label="إغلاق الإشعارات"
+        >
+          <CloseIcon className="w-6 h-6" />
+        </button>
       </div>
       <div className={`custom-scrollbar ${isMobile ? 'flex-grow overflow-y-auto' : 'max-h-96 overflow-y-auto'}`}>
         {notifications.length > 0 ? (
@@ -104,10 +102,10 @@ const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ onClose, isMobi
 
   if (isMobile) {
     return (
-      <div className="h-full flex flex-col bg-theme-header-gradient">
+      <div className="fixed top-16 left-3 right-3 max-h-[75vh] flex flex-col bg-theme-header-gradient rounded-2xl border border-fuchsia-500/40 shadow-2xl z-50 overflow-hidden ring-1 ring-black/50 animate-slide-down">
         {content}
       </div>
-    )
+    );
   }
 
   return (

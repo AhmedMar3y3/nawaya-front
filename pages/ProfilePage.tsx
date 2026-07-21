@@ -389,7 +389,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
             if (response.ok && resJson.key === 'success') {
                 setHopeItems(resJson.data || []);
             } else {
-                setHopeError(resJson.msg || 'حدث خطأ أثناء تحميل إشراقات Hope');
+                setHopeError(resJson.msg || 'حدث خطأ أثناء تحميل إشراقات Drhope');
             }
         } catch (error) {
             console.error('Error fetching Hope items:', error);
@@ -903,7 +903,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                     {/* Desktop (sm+): normal horizontal flex row */}
                     <nav className="grid grid-cols-2 sm:flex sm:space-x-4 px-4 sm:px-6">
                         <button onClick={() => setActiveView('my_workshops')} className={`${tabClass('my_workshops')} justify-center sm:justify-start`}><AcademicCapIcon className="w-5 h-5" /><span className="truncate">ورشاتي واستشاراتي</span></button>
-                        <button onClick={() => setActiveView('hope_reflections')} className={`${tabClass('hope_reflections')}justify-center sm:justify-start `}><SparklesIcon className="w-5 h-5" /><span>إشراقات Drhope</span></button>
+                        <button onClick={() => setActiveView('hope_reflections')} className={`${tabClass('hope_reflections')} justify-center sm:justify-start `}><SparklesIcon className="w-5 h-5" /><span>إشراقات Drhope</span></button>
 
                         <button onClick={() => setActiveView('recommendations')} className={`${tabClass('recommendations')}    col-span-2 sm:col-span-1 justify-center sm:justify-start`}><LightBulbIcon className="w-5 h-5" /><span className="truncate">ورشات مقترحة لك</span></button>
                     </nav>
@@ -1465,7 +1465,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                             <div className="flex justify-between items-center mb-4">
                                 <h3 className="text-xl font-bold text-white flex items-center gap-2">
                                     <SparklesIcon className="w-6 h-6 text-fuchsia-400 animate-pulse" />
-                                    <span>إشراقات Hope</span>
+                                    <span>إشراقات Drhope</span>
                                 </h3>
                                 <button
                                     onClick={fetchHopeItems}
@@ -1479,7 +1479,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                             {isLoadingHope ? (
                                 <div className="flex flex-col items-center justify-center p-12 space-y-4">
                                     <div className="w-12 h-12 border-4 border-fuchsia-500/30 border-t-fuchsia-500 rounded-full animate-spin"></div>
-                                    <p className="text-slate-400 font-bold">جاري تحميل إشراقات Hope...</p>
+                                    <p className="text-slate-400 font-bold">جاري تحميل إشراقات Drhope...</p>
                                 </div>
                             ) : hopeError ? (
                                 <div className="text-center p-8 bg-red-500/10 border border-red-500/30 rounded-xl space-y-4">
@@ -1524,12 +1524,12 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                             {item.title}
                                                         </h4>
                                                         <span className={`text-[10px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider shrink-0 ${item.content_type === 'link' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' :
-                                                                isAudio ? 'bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30' :
-                                                                    item.content_type === 'file' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
-                                                                        item.content_type === 'video' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' :
-                                                                            item.content_type === 'image' ? 'bg-pink-500/20 text-pink-300 border border-pink-500/30' :
-                                                                                isText ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
-                                                                                    'bg-slate-500/20 text-slate-300 border border-slate-500/30'
+                                                            isAudio ? 'bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30' :
+                                                                item.content_type === 'file' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
+                                                                    item.content_type === 'video' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' :
+                                                                        item.content_type === 'image' ? 'bg-pink-500/20 text-pink-300 border border-pink-500/30' :
+                                                                            isText ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
+                                                                                'bg-slate-500/20 text-slate-300 border border-slate-500/30'
                                                             }`}>
                                                             {item.content_type === 'link' ? 'رابط' :
                                                                 isAudio ? 'صوت' :

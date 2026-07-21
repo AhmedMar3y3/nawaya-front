@@ -78,15 +78,21 @@ const Header: React.FC<HeaderProps> = ({
   const mobileMenuRef = useRef<HTMLDivElement>(null);
 
   const unreadCount = user ? notifications.filter(n => !n.read).length : 0;
+  const hasAutoOpenedRef = useRef(false);
 
+  // Auto-open notifications panel on load if user has any notifications
+  useEffect(() => {
+    if (user && notifications && notifications.length > 0 && !hasAutoOpenedRef.current) {
+      hasAutoOpenedRef.current = true;
+      setIsNotificationsPanelOpen(true);
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        setIsMobileNotificationsOpen(true);
+      }
+    }
+  }, [user, notifications]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      // Close desktop panel
-      if (window.innerWidth >= 768 && desktopNotificationContainerRef.current && !desktopNotificationContainerRef.current.contains(event.target as Node)) {
-        setIsNotificationsPanelOpen(false);
-        setShowGuestNotificationMessage(false);
-      }
       // Close mobile guest message
       if (window.innerWidth < 768 && mobileNotificationContainerRef.current && !mobileNotificationContainerRef.current.contains(event.target as Node)) {
         setShowGuestNotificationMessage(false);
@@ -97,14 +103,14 @@ const Header: React.FC<HeaderProps> = ({
       }
     };
 
-    if (isNotificationsPanelOpen || showGuestNotificationMessage || isMobileMenuOpen) {
+    if (showGuestNotificationMessage || isMobileMenuOpen) {
       document.addEventListener('click', handleClickOutside);
     }
 
     return () => {
       document.removeEventListener('click', handleClickOutside);
     };
-  }, [isNotificationsPanelOpen, showGuestNotificationMessage, isMobileMenuOpen]);
+  }, [showGuestNotificationMessage, isMobileMenuOpen]);
 
   const handleCloseMobileMenu = () => setIsMobileMenuOpen(false);
 
@@ -412,9 +418,9 @@ const Header: React.FC<HeaderProps> = ({
         )}
       </header>
 
-      {/* Mobile Notifications Fullscreen Overlay */}
+      {/* Mobile Notifications Overlay */}
       {isMobileNotificationsOpen && (
-        <div className="fixed inset-0 z-[60] bg-theme-header-gradient md:hidden flex flex-col">
+        <div className="md:hidden relative">
           <NotificationsPanel onClose={() => setIsMobileNotificationsOpen(false)} isMobile={true} />
         </div>
       )}
