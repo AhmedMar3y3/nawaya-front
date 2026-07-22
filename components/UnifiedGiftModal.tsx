@@ -233,7 +233,16 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                                                     <input
                                                         type="tel"
                                                         value={recipient.phone}
-                                                        onChange={e => updateRecipient(recipient.id, 'phone', toEnglishDigits(e.target.value).replace(/\D/g, ''))}
+                                                        onChange={e => {
+                                                            let val = toEnglishDigits(e.target.value).replace(/\D/g, '');
+                                                            if (val.startsWith('0')) {
+                                                                val = val.replace(/^0+/, '');
+                                                                setError('يرجى إدخال الرقم بدون الصفر في البداية');
+                                                            } else if (error === 'يرجى إدخال الرقم بدون الصفر في البداية') {
+                                                                setError('');
+                                                            }
+                                                            updateRecipient(recipient.id, 'phone', val);
+                                                        }}
                                                         className={`${inputClass} ltr-input text-left ${!recipient.countryCode ? 'opacity-50 cursor-not-allowed' : ''}`}
                                                         placeholder="5xxxxxxx"
                                                         dir="ltr"
