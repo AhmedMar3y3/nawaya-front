@@ -553,6 +553,7 @@ export interface SubscriptionCreateInput {
     subscription_type: 'myself' | 'gift';
     recipient_name?: string[];
     recipient_phone?: string[];
+    recipient_email?: string[];
     country_id?: number[];
 }
 

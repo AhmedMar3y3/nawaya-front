@@ -1955,6 +1955,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (input.country_id) {
                 input.country_id.forEach((id, i) => formData.append(`country_id[${i}]`, id.toString()));
             }
+            if (input.recipient_email) {
+                input.recipient_email.forEach((email, i) => formData.append(`recipient_email[${i}]`, email));
+            }
 
             const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUBSCRIPTIONS.CREATE}`, {
                 method: 'POST',

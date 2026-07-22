@@ -19,6 +19,7 @@ interface Recipient {
     name: string;
     phone: string;
     countryCode: string;
+    email: string;
 }
 
 const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedPackage, onClose, onBack, onProceed, initialData }) => {
@@ -31,8 +32,9 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
             id: Date.now() + Math.random(),
             name: r.name || '',
             phone: r.originalPhone || r.phone || '', // Use preserved originalPhone
-            countryCode: r.countryCode || ''        // Use preserved countryCode
-        })) || [{ id: Date.now(), name: '', phone: '', countryCode: '' }]
+            countryCode: r.countryCode || '',        // Use preserved countryCode
+            email: r.email || ''
+        })) || [{ id: Date.now(), name: '', phone: '', countryCode: '', email: '' }]
     );
 
     // Fund Gift State - Starts at 0 now
@@ -45,7 +47,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
     const addRecipientField = () => {
         setFriendRecipients(prev => [
             ...prev,
-            { id: Date.now(), name: '', phone: '', countryCode: '' }
+            { id: Date.now(), name: '', phone: '', countryCode: '', email: '' }
         ]);
     };
 
@@ -71,18 +73,23 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
 
         if (activeTab === 'friend') {
             // Validate all fields
-            const invalidRecipient = friendRecipients.find(r => !r.name.trim() || !r.phone.trim() || !r.countryCode);
+            const invalidRecipient = friendRecipients.find(r => !r.name.trim() || !r.phone.trim() || !r.countryCode || !r.email.trim());
             if (invalidRecipient) {
-                setError('يرجى تعبئة الاسم ورقم الهاتف والدولة لجميع الصديقات.');
+                setError('يرجى تعبئة الاسم والبريد الإلكتروني ورقم الواتساب والدولة لجميع الصديقات.');
                 return;
             }
 
-            const formattedRecipients = friendRecipients.map(r => ({
-                name: r.name,
-                whatsapp: r.countryCode === 'OTHER' ? r.phone : r.countryCode + r.phone,
-                countryCode: r.countryCode, // Preserving this
-                originalPhone: r.phone      // Preserving this
-            }));
+            const formattedRecipients = friendRecipients.map(r => {
+                const country = countries.find(c => c.code === r.countryCode);
+                return {
+                    name: r.name,
+                    whatsapp: r.countryCode === 'OTHER' ? r.phone : r.countryCode + r.phone,
+                    countryCode: r.countryCode, // Preserving this
+                    originalPhone: r.phone,      // Preserving this
+                    email: r.email,              // Pass email
+                    countryId: country ? country.id : 1
+                };
+            });
 
             onProceed({
                 type: 'friend',
@@ -175,51 +182,64 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                                             )}
                                         </div>
 
-                                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                                            {/* 1. Country Selection - 3 cols */}
-                                            <div className="md:col-span-3">
-                                                <label className={labelClass}>الدولة</label>
-                                                <select
-                                                    value={recipient.countryCode}
-                                                    onChange={e => updateRecipient(recipient.id, 'countryCode', e.target.value)}
-                                                    className={`${inputClass} !bg-white !text-black border-slate-600 cursor-pointer`}
-                                                    style={{ color: 'black', backgroundColor: 'white' }}
-                                                >
-                                                    <option value="" disabled className="text-gray-500 bg-white" style={{ color: '#6b7280', backgroundColor: 'white' }}>اختر الدولة</option>
-                                                    {countries.map(c => (
-                                                        <option key={c.id} value={c.code} className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>
-                                                            {c.name} (+{c.code})
-                                                        </option>
-                                                    ))}
-                                                    <option value="OTHER" className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>أخرى</option>
-                                                </select>
+                                        <div className="space-y-4">
+                                            {/* Row 1: Name and Email */}
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                                                <div>
+                                                    <label className={labelClass}>الاسم</label>
+                                                    <input
+                                                        type="text"
+                                                        value={recipient.name}
+                                                        onChange={e => updateRecipient(recipient.id, 'name', e.target.value)}
+                                                        className={inputClass}
+                                                        placeholder="الاسم الثنائي..."
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className={labelClass}>البريد الإلكتروني</label>
+                                                    <input
+                                                        type="email"
+                                                        value={recipient.email}
+                                                        onChange={e => updateRecipient(recipient.id, 'email', e.target.value)}
+                                                        className={`${inputClass} ltr-input text-left`}
+                                                        placeholder="example@test.com"
+                                                        dir="ltr"
+                                                    />
+                                                </div>
                                             </div>
 
-                                            {/* 2. Phone Number - 4 cols */}
-                                            <div className="md:col-span-4">
-                                                <label className={`${labelClass} ${!recipient.countryCode ? 'opacity-50' : ''}`}>رقم الواتساب</label>
-                                                <input
-                                                    type="tel"
-                                                    value={recipient.phone}
-                                                    onChange={e => updateRecipient(recipient.id, 'phone', toEnglishDigits(e.target.value).replace(/\D/g, ''))}
-                                                    className={`${inputClass} ltr-input ${!recipient.countryCode ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                                    placeholder="5xxxxxxx"
-                                                    dir="ltr"
-                                                    disabled={!recipient.countryCode}
-                                                />
-                                            </div>
+                                            {/* Row 2: Country and Phone */}
+                                            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                                                <div className="md:col-span-4">
+                                                    <label className={labelClass}>الدولة</label>
+                                                    <select
+                                                        value={recipient.countryCode}
+                                                        onChange={e => updateRecipient(recipient.id, 'countryCode', e.target.value)}
+                                                        className={`${inputClass} !bg-white !text-black border-slate-600 cursor-pointer`}
+                                                        style={{ color: 'black', backgroundColor: 'white' }}
+                                                    >
+                                                        <option value="" disabled className="text-gray-500 bg-white" style={{ color: '#6b7280', backgroundColor: 'white' }}>اختر الدولة</option>
+                                                        {countries.map(c => (
+                                                            <option key={c.id} value={c.code} className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>
+                                                                {c.name} (+{c.code})
+                                                            </option>
+                                                        ))}
+                                                        <option value="OTHER" className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>أخرى</option>
+                                                    </select>
+                                                </div>
 
-                                            {/* 3. Name - 5 cols */}
-                                            <div className="md:col-span-5">
-                                                <label className={`${labelClass} ${(!recipient.countryCode || !recipient.phone.trim()) ? 'opacity-50' : ''}`}>الاسم</label>
-                                                <input
-                                                    type="text"
-                                                    value={recipient.name}
-                                                    onChange={e => updateRecipient(recipient.id, 'name', e.target.value)}
-                                                    className={`${inputClass} ${(!recipient.countryCode || !recipient.phone.trim()) ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                                    placeholder="الاسم الثنائي..."
-                                                    disabled={!recipient.countryCode || !recipient.phone.trim()}
-                                                />
+                                                <div className="md:col-span-8">
+                                                    <label className={`${labelClass} ${!recipient.countryCode ? 'opacity-50' : ''}`}>رقم الواتساب</label>
+                                                    <input
+                                                        type="tel"
+                                                        value={recipient.phone}
+                                                        onChange={e => updateRecipient(recipient.id, 'phone', toEnglishDigits(e.target.value).replace(/\D/g, ''))}
+                                                        className={`${inputClass} ltr-input text-left ${!recipient.countryCode ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                                        placeholder="5xxxxxxx"
+                                                        dir="ltr"
+                                                        disabled={!recipient.countryCode}
+                                                    />
+                                                </div>
                                             </div>
                                         </div>
                                     </div>

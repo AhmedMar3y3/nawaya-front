@@ -389,7 +389,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
             if (response.ok && resJson.key === 'success') {
                 setHopeItems(resJson.data || []);
             } else {
-                setHopeError(resJson.msg || 'حدث خطأ أثناء تحميل إشراقات Drhope');
+                setHopeError(resJson.msg || 'حدث خطأ أثناء تحميل قبس من نور');
             }
         } catch (error) {
             console.error('Error fetching Hope items:', error);
@@ -903,7 +903,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                     {/* Desktop (sm+): normal horizontal flex row */}
                     <nav className="grid grid-cols-2 sm:flex sm:space-x-4 px-4 sm:px-6">
                         <button onClick={() => setActiveView('my_workshops')} className={`${tabClass('my_workshops')} justify-center sm:justify-start`}><AcademicCapIcon className="w-5 h-5" /><span className="truncate">ورشاتي واستشاراتي</span></button>
-                        <button onClick={() => setActiveView('hope_reflections')} className={`${tabClass('hope_reflections')} justify-center sm:justify-start `}><SparklesIcon className="w-5 h-5" /><span>إشراقات Drhope</span></button>
+                        <button onClick={() => setActiveView('hope_reflections')} className={`${tabClass('hope_reflections')} justify-center sm:justify-start `}><SparklesIcon className="w-5 h-5" /><span>قبس من نور</span></button>
 
                         <button onClick={() => setActiveView('recommendations')} className={`${tabClass('recommendations')}    col-span-2 sm:col-span-1 justify-center sm:justify-start`}><LightBulbIcon className="w-5 h-5" /><span className="truncate">ورشات مقترحة لك</span></button>
                     </nav>
@@ -1465,7 +1465,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                             <div className="flex justify-between items-center mb-4">
                                 <h3 className="text-xl font-bold text-white flex items-center gap-2">
                                     <SparklesIcon className="w-6 h-6 text-fuchsia-400 animate-pulse" />
-                                    <span>إشراقات Drhope</span>
+                                    <span>قبس من نور</span>
                                 </h3>
                                 <button
                                     onClick={fetchHopeItems}
@@ -1479,7 +1479,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                             {isLoadingHope ? (
                                 <div className="flex flex-col items-center justify-center p-12 space-y-4">
                                     <div className="w-12 h-12 border-4 border-fuchsia-500/30 border-t-fuchsia-500 rounded-full animate-spin"></div>
-                                    <p className="text-slate-400 font-bold">جاري تحميل إشراقات Drhope...</p>
+                                    <p className="text-slate-400 font-bold">جاري تحميل قبس من نور...</p>
                                 </div>
                             ) : hopeError ? (
                                 <div className="text-center p-8 bg-red-500/10 border border-red-500/30 rounded-xl space-y-4">

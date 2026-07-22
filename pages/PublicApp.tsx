@@ -659,7 +659,8 @@ const PublicApp: React.FC = () => {
                 subscription_type: 'gift',
                 recipient_name: data.recipients?.map(r => r.name),
                 recipient_phone: data.recipients?.map(r => r.whatsapp),
-                country_id: data.recipients?.map(r => 1) // Default for now
+                recipient_email: data.recipients?.map(r => r.email),
+                country_id: data.recipients?.map(r => r.countryId || 1)
             });
             setIsCreatingSubscription(false);
 
