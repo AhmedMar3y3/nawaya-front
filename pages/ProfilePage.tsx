@@ -216,7 +216,7 @@ const ExpandableText: React.FC<{ text: string; limit?: number }> = ({ text, limi
     const isLong = text.length > limit;
     return (
         <div className="p-4 text-right">
-            <p className={`text-slate-300 text-sm leading-relaxed whitespace-pre-wrap font-medium transition-all duration-300 ${!expanded && isLong ? 'line-clamp-4' : ''}`}>
+            <p className={`text-slate-300 text-sm leading-relaxed whitespace-pre-wrap font-normal transition-all duration-300 ${!expanded && isLong ? 'line-clamp-4' : ''}`}>
                 {text}
             </p>
             {isLong && (
@@ -1513,7 +1513,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
 
                                             <div
                                                 key={item.id}
-                                                className={`bg-slate-900/60 border border-violet-500/20 rounded-2xl p-5 shadow-lg hover:border-fuchsia-500/40 transition-all duration-300 flex flex-col justify-between group overflow-hidden relative${isText ? ' md:col-span-2' : ''}`}
+                                                className={`bg-black/20 border-2 border-slate-700/50 rounded-xl p-5 shadow-lg hover:border-fuchsia-500/30 transition-all duration-300 flex flex-col justify-between group overflow-hidden relative${isText ? ' md:col-span-2' : ''}`}
                                             >
                                                 <div className="absolute -top-10 -left-10 w-24 h-24 bg-fuchsia-500/5 rounded-full blur-2xl group-hover:bg-fuchsia-500/10 transition-all duration-500"></div>
 
@@ -1542,7 +1542,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                     </div>
 
                                                     {/* Main Content Area */}
-                                                    <div className="relative rounded-xl overflow-hidden bg-black/30 border border-white/5 p-1">
+                                                    <div className="relative rounded-xl overflow-hidden bg-black/20 border border-slate-700/30 p-1">
                                                         {isText && (
                                                             <ExpandableText text={item.value} />
                                                         )}
