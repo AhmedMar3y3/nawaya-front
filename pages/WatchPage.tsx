@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { Workshop, Recording } from '../types';
+import { Workshop, Recording, SubscriptionStatus } from '../types';
 import { useUser } from '../context/UserContext';
 import { ArrowLeftIcon, LockClosedIcon, VideoIcon, ExternalLinkIcon } from '../components/icons';
 
@@ -11,7 +11,7 @@ interface WatchPageProps {
 }
 
 const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) => {
-  const { currentUser } = useUser();
+  const { currentUser, earliestWorkshop } = useUser();
 
   React.useEffect(() => {
     // Lock body scroll
@@ -24,9 +24,22 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
     };
   }, []);
 
-  const isSubscribed = currentUser?.subscriptions.some(
-    sub => sub.workshopId === workshop.id && sub.isApproved !== false && !sub.isPayItForwardDonation
-  );
+  const isSubscribed = React.useMemo(() => {
+    if ((workshop as any).is_subscribed || (workshop as any).isSubscribed) return true;
+
+    if (earliestWorkshop && Number(earliestWorkshop.id) === Number(workshop.id) && earliestWorkshop.is_subscribed) {
+      return true;
+    }
+
+    if (!currentUser) return false;
+
+    return (currentUser.subscriptions || []).some(
+      sub => Number(sub.workshopId) === Number(workshop.id) &&
+        sub.status !== SubscriptionStatus.REFUNDED &&
+        sub.isApproved !== false &&
+        !sub.isPayItForwardDonation
+    );
+  }, [currentUser, earliestWorkshop, workshop]);
 
   const getMediaType = (url: string) => {
     if (url.includes('youtube.com') || url.includes('youtu.be')) return 'youtube';

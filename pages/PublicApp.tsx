@@ -343,46 +343,82 @@ const PublicApp: React.FC = () => {
 
     // Helper to process Live Stream Access Logic
     const processLiveStreamAccess = (user: User, freshEarliest?: EarliestWorkshopData | null) => {
-        const nextLiveWorkshop = workshops
-            .filter(w => w.isVisible && !w.isRecorded && !isWorkshopExpired(w))
-            .sort((a, b) => new Date(`${a.startDate}T${a.startTime}:00Z`).getTime() - new Date(`${b.startDate}T${b.startTime}:00Z`).getTime())[0];
+        const activeEarliest = freshEarliest !== undefined ? freshEarliest : earliestWorkshop;
 
-        if (!nextLiveWorkshop) {
+        let targetWorkshop: Workshop | null = null;
+        let isSubscribed = false;
+
+        // Option A: Check activeEarliest first if subscribed
+        if (activeEarliest && activeEarliest.is_subscribed) {
+            const found = workshops.find(w => Number(w.id) === Number(activeEarliest.id));
+            if (found) {
+                targetWorkshop = found;
+                isSubscribed = true;
+            } else {
+                targetWorkshop = {
+                    id: activeEarliest.id,
+                    title: activeEarliest.title || 'بث مباشر',
+                    instructor: 'مدرب نوايا',
+                    startDate: activeEarliest.start_date || '',
+                    startTime: activeEarliest.start_time || '',
+                    location: (activeEarliest.package_type === 'online' ? 'أونلاين' : activeEarliest.package_type === 'onsite' ? 'حضوري' : 'أونلاين وحضوري') as any,
+                    isRecorded: false,
+                    zoomLink: activeEarliest.online_link || '',
+                    online_link: activeEarliest.online_link || '',
+                    country: 'الإمارات',
+                    isVisible: true,
+                } as Workshop;
+                isSubscribed = true;
+            }
+        }
+
+        // Option B: Check user.subscriptions if no activeEarliest target found
+        if (!targetWorkshop && user?.subscriptions?.length) {
+            const userSubscribedLiveWorkshops = user.subscriptions
+                .filter(sub => sub.status !== 'REFUNDED' && !sub.isPayItForwardDonation)
+                .map(sub => workshops.find(w => Number(w.id) === Number(sub.workshopId)))
+                .filter((w): w is Workshop => !!w && !w.isRecorded && !isWorkshopExpired(w))
+                .sort((a, b) => new Date(`${a.startDate}T${a.startTime}:00Z`).getTime() - new Date(`${b.startDate}T${b.startTime}:00Z`).getTime());
+
+            if (userSubscribedLiveWorkshops.length > 0) {
+                targetWorkshop = userSubscribedLiveWorkshops[0];
+                isSubscribed = true;
+            }
+        }
+
+        // Option C: Fallback to earliest upcoming public workshop
+        if (!targetWorkshop) {
+            targetWorkshop = workshops
+                .filter(w => w.isVisible && !w.isRecorded && !isWorkshopExpired(w))
+                .sort((a, b) => new Date(`${a.startDate}T${a.startTime}:00Z`).getTime() - new Date(`${b.startDate}T${b.startTime}:00Z`).getTime())[0] || null;
+
+            if (targetWorkshop) {
+                isSubscribed = (user.subscriptions || []).some(
+                    sub => Number(sub.workshopId) === Number(targetWorkshop!.id) &&
+                        sub.status !== 'REFUNDED' &&
+                        !sub.isPayItForwardDonation
+                );
+            }
+        }
+
+        if (!targetWorkshop) {
             showToast('لا توجد ورش مباشرة متاحة حالياً', 'warning');
             return;
         }
 
-        // Use fresh data if provided, otherwise fallback to state
-        const activeEarliest = freshEarliest !== undefined ? freshEarliest : earliestWorkshop;
-
-        // Check subscription: Use global state or manual check
-        const isSubscribed = (activeEarliest && Number(activeEarliest.id) === Number(nextLiveWorkshop.id))
-            ? (activeEarliest.is_subscribed || (user.subscriptions || []).some(
-                sub => Number(sub.workshopId) === Number(nextLiveWorkshop.id) &&
-                    sub.status !== 'REFUNDED' &&
-                    !sub.isPayItForwardDonation
-            ))
-            : (user.subscriptions || []).some(
-                sub => Number(sub.workshopId) === Number(nextLiveWorkshop.id) &&
-                    sub.status !== 'REFUNDED' &&
-                    !sub.isPayItForwardDonation
-            );
-
         if (isSubscribed) {
-            // If it's an onsite subscription, don't show "link soon" toast
-            if (activeEarliest && Number(activeEarliest.id) === Number(nextLiveWorkshop.id) && activeEarliest.package_type === 'onsite') {
+            if (activeEarliest && Number(activeEarliest.id) === Number(targetWorkshop.id) && activeEarliest.package_type === 'onsite') {
                 showToast('هذه الورشة حضورياً بمقر الورشة فقط', 'success');
                 return;
             }
 
-            // Priority: nextLiveWorkshop.online_link -> earliestWorkshop.online_link -> zoomLink
-            const bestLink = nextLiveWorkshop.online_link ||
-                (activeEarliest && Number(activeEarliest.id) === Number(nextLiveWorkshop.id) ? activeEarliest.online_link : null) ||
-                nextLiveWorkshop.zoomLink;
+            const bestLink = targetWorkshop.online_link ||
+                (activeEarliest && Number(activeEarliest.id) === Number(targetWorkshop.id) ? activeEarliest.online_link : null) ||
+                targetWorkshop.zoomLink;
 
             if (bestLink) {
-                // Open in-app player instead of redirecting
-                setWatchData({ workshop: nextLiveWorkshop, recording: { name: 'بث مباشر', url: bestLink } as Recording });
+                const targetWithSub = { ...targetWorkshop, is_subscribed: true };
+                setWatchData({ workshop: targetWithSub, recording: { name: 'بث مباشر', url: bestLink } as Recording });
             } else {
                 showToast('الرابط سوف يظهر قريباً', 'warning');
             }
