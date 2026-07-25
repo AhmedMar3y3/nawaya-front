@@ -658,7 +658,7 @@ const PublicApp: React.FC = () => {
                 package_id: pkg.id,
                 subscription_type: 'gift',
                 recipient_name: data.recipients?.map(r => r.name),
-                recipient_phone: data.recipients?.map(r => r.whatsapp),
+                recipient_phone: data.recipients?.map(r => r.originalPhone || r.phone),
                 recipient_email: data.recipients?.map(r => r.email),
                 country_id: data.recipients?.map(r => r.countryId || 1)
             });
