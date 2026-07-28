@@ -1,128 +1,152 @@
 /**
- * Checks if the browser supports the File System Access API (showSaveFilePicker).
+ * Universal Unified Download Function for Nawaya v3
+ * Handles Blobs, URLs, Desktop Save As, Mobile Native Save/Share Sheet, and WhatsApp/In-App WebView downloads.
  */
-export const isFileSystemAccessSupported = (): boolean => {
-  return typeof window !== 'undefined' && 'showSaveFilePicker' in window;
-};
-
-/**
- * Prompts the user to save a file using the "Save As" dialog if supported,
- * otherwise falls back to the standard download behavior.
- * 
- * @param blob The blob content to save
- * @param suggestedName The default filename suggested to the user
- */
-/**
- * Prompts the user for a save location and returns a FileSystemFileHandle.
- * Should be called directly from a user gesture.
- */
-export const getFileSystemHandle = async (suggestedName: string, mimeType: string = 'application/octet-stream') => {
-  if (!isFileSystemAccessSupported()) return null;
-  
+export const downloadFile = async (source: Blob | string, defaultName: string = 'document.pdf'): Promise<boolean> => {
   try {
-    const ext = suggestedName.split('.').pop()?.toLowerCase() || 'pdf';
-    // @ts-ignore
-    return await window.showSaveFilePicker({
-      suggestedName,
-      types: [{
-        description: ext.toUpperCase() + ' File',
-        accept: { [mimeType]: ['.' + ext] }
-      }]
-    });
-  } catch (err: any) {
-    if (err.name === 'AbortError') return null;
-    console.error('getFileSystemHandle failed:', err);
-    return null;
-  }
-};
+    let blob: Blob;
+    let fileName = defaultName;
 
-/**
- * Prompts the user to save a file using the "Save As" dialog if supported,
- * otherwise falls back to the standard download behavior.
- * 
- * @param blob The blob content to save
- * @param suggestedName The default filename suggested to the user
- * @param existingHandle Optional pre-obtained FileSystemFileHandle
- */
-export const saveFileWithPicker = async (blob: Blob, suggestedName: string, existingHandle?: any) => {
-  if (isFileSystemAccessSupported()) {
-    try {
-      // Sanitize MIME type (remove charset=utf-8 etc.)
-      const mimeType = blob.type.split(';')[0] || 'application/octet-stream';
-      
-      const fileHandle = existingHandle || await (async () => {
-          // Extract extension but ensure it's not empty
-          let ext = suggestedName.split('.').pop()?.toLowerCase() || '';
-          if (!ext || ext === suggestedName.toLowerCase()) {
-             // Fallback based on mimeType if no extension in name
-             ext = mimeType.split('/')[1] || 'bin';
-          }
+    // 1. Fetch & obtain Blob if passed string URL
+    if (typeof source === 'string') {
+      if (source.startsWith('data:')) {
+        const res = await fetch(source);
+        blob = await res.blob();
+      } else {
+        const token = typeof localStorage !== 'undefined' ? localStorage.getItem('auth_token') : null;
+        const isApiUrl = source.toLowerCase().includes('/api/') || source.toLowerCase().includes('api.');
+        const response = await fetch(source, {
+          headers: token && isApiUrl ? { 'Authorization': `Bearer ${token}` } : undefined
+        });
 
-          console.log('Attempting showSaveFilePicker with:', suggestedName, mimeType);
-          // @ts-ignore - showSaveFilePicker is not in standard TS types yet
-          return await window.showSaveFilePicker({
-            suggestedName: suggestedName,
-            types: [
-              {
-                description: ext.toUpperCase() + ' File',
-                accept: {
-                  [mimeType]: ['.' + ext],
-                },
-              },
-            ],
-          });
-      })();
-      
-      const writable = await fileHandle.createWritable();
-      await writable.write(blob);
-      await writable.close();
-      console.log('File saved successfully via picker');
-      return true;
-    } catch (err: any) {
-      if (err.name === 'AbortError') {
-        console.log('User cancelled picker');
-        return false; // cancelled — do not proceed to legacy download
+        if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
+
+        const contentDisposition = response.headers.get('content-disposition');
+        if (contentDisposition) {
+          const match = contentDisposition.match(/filename="?([^";\r\n]+)"?/i);
+          if (match && match[1]) fileName = match[1];
+        }
+
+        blob = await response.blob();
       }
-      console.error('File System Access API failed:', err);
-      return false; // other errors — also don't fall through to legacy download
+    } else {
+      blob = source;
     }
-  } else {
-    console.log('File System Access API not supported in this browser/context');
-  }
 
-  // Legacy fallback: standard <a> tag download (only reached when FS API not supported at all)
-  let downloadBlob = blob;
-  
-  // Safari/iOS specific: force octet-stream for better download prompt handling if it's a common previewable type
-  const isSafari = typeof navigator !== 'undefined' && /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-  const isPDF = blob.type.includes('pdf');
-  const isImage = blob.type.includes('image');
-  
-  if (isSafari && (isPDF || isImage) && blob.type !== 'application/octet-stream') {
-    console.log('Safari detected, forcing application/octet-stream to trigger download prompt');
-    downloadBlob = new Blob([blob], { type: 'application/octet-stream' });
-  }
+    // Sanitize extension and determine clean MIME type
+    let ext = fileName.split('.').pop()?.toLowerCase() || '';
+    if (!ext || ext === fileName.toLowerCase()) {
+      const mimeSub = blob.type.split(';')[0].split('/')[1];
+      ext = (mimeSub && mimeSub !== 'octet-stream') ? (mimeSub === 'jpeg' ? 'jpg' : mimeSub) : 'pdf';
+      fileName += `.${ext}`;
+    }
 
-  const url = URL.createObjectURL(downloadBlob);
-  const link = document.createElement('a');
-  link.href = url;
-  
-  // Ensure we have an extension in the filename
-  let name = suggestedName;
-  if (!name.includes('.')) {
-      const ext = blob.type.split('/')[1]?.split(';')[0] || 'pdf';
-      name += `.${ext}`;
+    const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
+    const isInAppBrowser = /WhatsApp|FBAN|FBAV|Instagram|Line|Snapchat/i.test(ua);
+
+    // Derive explicit mimeType for mobile share sheet
+    let mimeType = blob.type.split(';')[0];
+    if (!mimeType || mimeType === 'application/octet-stream') {
+      if (ext === 'pdf') mimeType = 'application/pdf';
+      else if (ext === 'jpg' || ext === 'jpeg') mimeType = 'image/jpeg';
+      else if (ext === 'png') mimeType = 'image/png';
+      else mimeType = 'application/pdf';
+    }
+
+    // 2. Desktop Chrome/Edge Native "Save As" Picker (showSaveFilePicker)
+    if (!isMobile && typeof window !== 'undefined' && typeof (window as any).showSaveFilePicker === 'function') {
+      try {
+        const fileHandle = await (window as any).showSaveFilePicker({
+          suggestedName: fileName,
+          types: [{ description: `${ext.toUpperCase()} File`, accept: { [mimeType]: ['.' + ext] } }]
+        });
+        if (fileHandle) {
+          const writable = await fileHandle.createWritable();
+          await writable.write(blob);
+          await writable.close();
+          return true;
+        }
+      } catch (err: any) {
+        if (err.name === 'AbortError') return false; // User explicitly cancelled picker
+      }
+    }
+
+    // 3. Mobile Native OS "Save As / Share" Picker (iOS Save to Files / Android Share Sheet)
+    // Works on Mobile Browsers AND WhatsApp / Instagram In-App WebViews
+    if (isMobile && typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        const file = new File([blob], fileName, { type: mimeType });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: fileName,
+          });
+          return true;
+        }
+      } catch (err: any) {
+        if (err.name === 'AbortError') return false; // User dismissed mobile share dialog
+        console.warn('Mobile native share attempt failed:', err);
+      }
+    }
+
+    // 4. WhatsApp / In-App WebView Special Fallback: Convert to Data URL
+    // Ensures that even inside WhatsApp WebView, the mobile OS triggers the "Open in / Save to Files" prompt
+    if (isInAppBrowser || isMobile) {
+      try {
+        const reader = new FileReader();
+        const dataUrlPromise = new Promise<string>((resolve) => {
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.readAsDataURL(blob);
+        });
+        const dataUrl = await dataUrlPromise;
+
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = fileName;
+        link.setAttribute('download', fileName);
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(() => {
+          if (document.body.contains(link)) document.body.removeChild(link);
+        }, 1000);
+        return true;
+      } catch (dataUrlErr) {
+        console.warn('Data URL fallback failed:', dataUrlErr);
+      }
+    }
+
+    // 5. Standard Browser Link Download (<a download>)
+    let downloadBlob = blob;
+    if (isMobile && blob.type !== 'application/octet-stream') {
+      downloadBlob = new Blob([blob], { type: 'application/octet-stream' });
+    }
+    const url = URL.createObjectURL(downloadBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.setAttribute('download', fileName);
+    document.body.appendChild(link);
+    link.click();
+
+    setTimeout(() => {
+      if (document.body.contains(link)) document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }, 1000);
+
+    return true;
+  } catch (err) {
+    console.error('Universal downloadFile failed:', err);
+    return false;
   }
-  
-  link.download = name;
-  document.body.appendChild(link);
-  
-  // For iOS Safari, clicking the link sometimes needs to be very direct
-  link.click();
-  
-  document.body.removeChild(link);
-  
-  // Revoke the URL after a short delay
-  setTimeout(() => URL.revokeObjectURL(url), 200);
-  return true;
 };
+
+// Aliases for full backwards compatibility across legacy references
+export const saveFileWithPicker = downloadFile;
+export const isFileSystemAccessSupported = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|mobile|CriOS/i.test(navigator.userAgent || '');
+  return !isMobile && typeof (window as any).showSaveFilePicker === 'function';
+};
+export const getFileSystemHandle = async (name: string) => null;
+export const shareFileWithNativeSheet = downloadFile;
