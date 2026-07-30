@@ -122,8 +122,24 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
 
   // Show inline preview inside modal (works on iOS/Android/all devices)
   const handlePreview = useCallback(() => {
+    if (isImage) {
+      // Images always inline
+      setShowInlinePreview(true);
+      return;
+    }
+
+    // iOS Safari allows window.open() when called SYNCHRONOUSLY from a click handler.
+    // Since blobUrl is already fetched (with auth) in the background when modal opened,
+    // we can open it directly here without any async/await - iOS will allow this!
+    if (blobUrl) {
+      window.open(blobUrl, '_blank');
+      return;
+    }
+
+    // Fallback: show inline iframe if blobUrl not ready yet
     setShowInlinePreview(true);
-  }, []);
+  }, [isImage, blobUrl]);
+
 
   const handleClosePreview = useCallback(() => {
     setShowInlinePreview(false);
