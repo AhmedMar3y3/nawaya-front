@@ -122,14 +122,28 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
       return;
     }
 
-    // If we already have blobUrl (fetched with auth), use it directly
+    // If blobUrl already available - open synchronously (safe on iOS Safari)
     if (blobUrl) {
       window.open(blobUrl, '_blank');
       return;
     }
 
-    // Otherwise fetch with auth first, create blob URL, then open
     if (!displayUrl) return;
+
+    // iOS Safari BLOCKS window.open() after any async/await call.
+    // Solution: open the window IMMEDIATELY (sync with user gesture), then navigate it.
+    const newWin = window.open('', '_blank');
+    if (newWin) {
+      // Show loading page while fetching
+      newWin.document.write(`
+        <html><head><meta charset="utf-8"><title>جاري التحميل...</title>
+        <style>body{margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;background:#0f0f1a;color:#c4b5fd;flex-direction:column;gap:16px;}
+        .spinner{width:48px;height:48px;border:4px solid rgba(196,181,253,0.2);border-top-color:#c4b5fd;border-radius:50%;animation:spin 0.8s linear infinite;}
+        @keyframes spin{to{transform:rotate(360deg);}}</style></head>
+        <body><div class="spinner"></div><p>جاري تحضير المعاينة...</p></body></html>
+      `);
+    }
+
     setIsPreviewing(true);
     try {
       const token = localStorage.getItem('auth_token');
@@ -142,6 +156,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
       if (contentType.includes('application/json') || response.status === 401 || response.status === 403) {
         let errMsg = 'غير مصرح بالوصول. تأكد من تسجيل الدخول.';
         try { const j = await response.json(); if (j.msg) errMsg = j.msg; } catch {}
+        if (newWin) newWin.close();
         alert(`⚠️ ${errMsg}`);
         return;
       }
@@ -151,14 +166,22 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
       const newBlobUrl = URL.createObjectURL(fetchedBlob);
       setBlob(fetchedBlob);
       setBlobUrl(newBlobUrl);
-      window.open(newBlobUrl, '_blank');
+
+      // Navigate the already-open window to the blob URL
+      if (newWin && !newWin.closed) {
+        newWin.location.href = newBlobUrl;
+      } else {
+        window.open(newBlobUrl, '_blank');
+      }
     } catch (err) {
       console.warn('Preview fetch failed:', err);
+      if (newWin && !newWin.closed) newWin.close();
       alert('⚠️ تعذر تحميل الملف للمعاينة.');
     } finally {
       setIsPreviewing(false);
     }
   }, [isImage, blobUrl, displayUrl]);
+
 
   const previewSource = blobUrl || displayUrl;
 
