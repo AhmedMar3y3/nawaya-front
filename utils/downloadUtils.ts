@@ -1,3 +1,5 @@
+import { API_BASE_URL } from '../constants';
+
 /**
  * Universal Unified Download Function for Nawaya v3
  * Handles Blobs, URLs, Desktop Save As, Mobile Native Save/Share Sheet, and WhatsApp/In-App WebView downloads.
@@ -14,12 +16,47 @@ export const downloadFile = async (source: Blob | string, defaultName: string = 
         blob = await res.blob();
       } else {
         const token = typeof localStorage !== 'undefined' ? localStorage.getItem('auth_token') : null;
-        const isApiUrl = source.toLowerCase().includes('/api/') || source.toLowerCase().includes('api.');
-        const response = await fetch(source, {
-          headers: token && isApiUrl ? { 'Authorization': `Bearer ${token}` } : undefined
-        });
+        
+        let targetUrl = source;
+        if (!targetUrl.startsWith('http') && !targetUrl.startsWith('data:')) {
+          const leadSlash = targetUrl.startsWith('/') ? '' : '/';
+          targetUrl = `${API_BASE_URL}${leadSlash}${targetUrl}`;
+        }
 
-        if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
+        // Add token query parameter fallback if API URL
+        const isApiUrl = targetUrl.toLowerCase().includes('/api/') || targetUrl.toLowerCase().includes('nawaya') || targetUrl.toLowerCase().includes('dashboard');
+        if (token && isApiUrl && !targetUrl.includes('token=')) {
+          const separator = targetUrl.includes('?') ? '&' : '?';
+          targetUrl += `${separator}token=${encodeURIComponent(token)}`;
+        }
+
+        const headers: Record<string, string> = {};
+        if (token && isApiUrl) {
+          headers['Authorization'] = `Bearer ${token}`;
+          headers['Accept'] = 'application/pdf, application/octet-stream, image/*, */*';
+        }
+
+        const response = await fetch(targetUrl, { headers });
+
+        const contentType = response.headers.get('content-type') || '';
+
+        // CHECK IF BACKEND RETURNED JSON ERROR (e.g. Unauthenticated {"key":"unauthenticated","msg":"غير مصرح بالدخول"})
+        if (contentType.includes('application/json') || response.status === 401 || response.status === 403) {
+          let errorMsg = 'تعذر التحميل. يرجى تسجيل الدخول والتأكد من اشتراكك.';
+          try {
+            const json = await response.json();
+            if (json.msg) errorMsg = json.msg;
+          } catch {}
+
+          if (typeof window !== 'undefined' && (window as any).alert) {
+            alert(`⚠️ ${errorMsg}`);
+          }
+          return false;
+        }
+
+        if (!response.ok) {
+          throw new Error(`HTTP Error ${response.status}`);
+        }
 
         const contentDisposition = response.headers.get('content-disposition');
         if (contentDisposition) {
@@ -31,6 +68,21 @@ export const downloadFile = async (source: Blob | string, defaultName: string = 
       }
     } else {
       blob = source;
+    }
+
+    // Check if blob itself is JSON error (defensive check)
+    if (blob.type.includes('json')) {
+      const text = await blob.text();
+      let errorMsg = 'تعذر التحميل. يرجى تسجيل الدخول والتأكد من صلاحية حسابك.';
+      try {
+        const json = JSON.parse(text);
+        if (json.msg) errorMsg = json.msg;
+      } catch {}
+
+      if (typeof window !== 'undefined' && (window as any).alert) {
+        alert(`⚠️ ${errorMsg}`);
+      }
+      return false;
     }
 
     // Sanitize extension and determine clean MIME type
@@ -73,7 +125,6 @@ export const downloadFile = async (source: Blob | string, defaultName: string = 
     }
 
     // 3. Mobile Native OS "Save As / Share" Picker (iOS Save to Files / Android Share Sheet)
-    // Works on Mobile Browsers AND WhatsApp / Instagram In-App WebViews
     if (isMobile && typeof navigator !== 'undefined' && navigator.share) {
       try {
         const file = new File([blob], fileName, { type: mimeType });
@@ -85,13 +136,12 @@ export const downloadFile = async (source: Blob | string, defaultName: string = 
           return true;
         }
       } catch (err: any) {
-        if (err.name === 'AbortError') return false; // User dismissed mobile share dialog
+        if (err.name === 'AbortError') return false;
         console.warn('Mobile native share attempt failed:', err);
       }
     }
 
     // 4. WhatsApp / In-App WebView Special Fallback: Convert to Data URL
-    // Ensures that even inside WhatsApp WebView, the mobile OS triggers the "Open in / Save to Files" prompt
     if (isInAppBrowser || isMobile) {
       try {
         const reader = new FileReader();
@@ -135,8 +185,11 @@ export const downloadFile = async (source: Blob | string, defaultName: string = 
     }, 1000);
 
     return true;
-  } catch (err) {
+  } catch (err: any) {
     console.error('Universal downloadFile failed:', err);
+    if (typeof window !== 'undefined' && (window as any).alert) {
+      alert(`⚠️ ${err.message || 'تعذر تحميل الملف.'}`);
+    }
     return false;
   }
 };
