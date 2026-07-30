@@ -14,9 +14,11 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   const displayName = note.name || 'ملف المذكرة';
   const fileName = displayName;
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isPreviewing, setIsPreviewing] = useState(false);
   const [showImagePreview, setShowImagePreview] = useState(false);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName) || (note.value || '').startsWith('data:image');
 
@@ -45,17 +47,39 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
             headers: token && isApiUrl ? { 'Authorization': `Bearer ${token}` } : undefined
           });
 
+          const contentType = response.headers.get('content-type') || '';
+
+          // Catch auth errors from server before saving as blob
+          if (contentType.includes('application/json') || response.status === 401 || response.status === 403) {
+            let errMsg = 'غير مصرح بالوصول. تأكد من تسجيل الدخول.';
+            try {
+              const json = await response.json();
+              if (json.msg) errMsg = json.msg;
+            } catch {}
+            if (isMounted) setFetchError(errMsg);
+            return;
+          }
+
           if (!response.ok) throw new Error('Fetch failed');
           fetchedBlob = await response.blob();
+
+          // Extra safety: if we got a JSON blob, treat as error
+          if (fetchedBlob.type.includes('json')) {
+            const text = await fetchedBlob.text();
+            let errMsg = 'غير مصرح بالوصول. تأكد من تسجيل الدخول.';
+            try { const json = JSON.parse(text); if (json.msg) errMsg = json.msg; } catch {}
+            if (isMounted) setFetchError(errMsg);
+            return;
+          }
         }
 
         if (isMounted) {
-          setBlob(fetchedBlob);
-          const url = URL.createObjectURL(fetchedBlob);
+          setBlob(fetchedBlob!);
+          const url = URL.createObjectURL(fetchedBlob!);
           setBlobUrl(url);
         }
       } catch (err) {
-        console.warn('Blob fetch fallback to direct URL:', err);
+        console.warn('Blob fetch error:', err);
       }
     };
 
@@ -92,14 +116,47 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
     }
   }, [blob, displayUrl, isDownloading, fileName, onClose, onDownloadError]);
 
-  const handlePreview = useCallback(() => {
+  const handlePreview = useCallback(async () => {
     if (isImage) {
       setShowImagePreview(true);
-    } else {
-      const target = blobUrl || displayUrl;
-      if (target) {
-        window.open(target, '_blank');
+      return;
+    }
+
+    // If we already have blobUrl (fetched with auth), use it directly
+    if (blobUrl) {
+      window.open(blobUrl, '_blank');
+      return;
+    }
+
+    // Otherwise fetch with auth first, create blob URL, then open
+    if (!displayUrl) return;
+    setIsPreviewing(true);
+    try {
+      const token = localStorage.getItem('auth_token');
+      const isApiUrl = displayUrl.toLowerCase().includes('/api/') || displayUrl.toLowerCase().includes('nawaya') || displayUrl.toLowerCase().includes('dashboard');
+      const response = await fetch(displayUrl, {
+        headers: token && isApiUrl ? { 'Authorization': `Bearer ${token}` } : undefined
+      });
+
+      const contentType = response.headers.get('content-type') || '';
+      if (contentType.includes('application/json') || response.status === 401 || response.status === 403) {
+        let errMsg = 'غير مصرح بالوصول. تأكد من تسجيل الدخول.';
+        try { const j = await response.json(); if (j.msg) errMsg = j.msg; } catch {}
+        alert(`⚠️ ${errMsg}`);
+        return;
       }
+
+      if (!response.ok) throw new Error('Fetch failed');
+      const fetchedBlob = await response.blob();
+      const newBlobUrl = URL.createObjectURL(fetchedBlob);
+      setBlob(fetchedBlob);
+      setBlobUrl(newBlobUrl);
+      window.open(newBlobUrl, '_blank');
+    } catch (err) {
+      console.warn('Preview fetch failed:', err);
+      alert('⚠️ تعذر تحميل الملف للمعاينة.');
+    } finally {
+      setIsPreviewing(false);
     }
   }, [isImage, blobUrl, displayUrl]);
 
@@ -158,7 +215,11 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
 
               <div className="space-y-2 md:space-y-4">
                 <p className="text-white font-bold text-xl md:text-3xl">جاهز للمعاينة والتحميل</p>
-                <p className="text-slate-400 text-xs md:text-lg">يمكنك معاينة محتوى الملف الآن أو تحميله مباشرة على جهازك</p>
+                {fetchError ? (
+                  <p className="text-red-400 text-sm font-bold bg-red-900/20 border border-red-500/30 rounded-xl px-4 py-2">⚠️ {fetchError}</p>
+                ) : (
+                  <p className="text-slate-400 text-xs md:text-lg">يمكنك معاينة محتوى الملف الآن أو تحميله مباشرة على جهازك</p>
+                )}
               </div>
 
               <div className="flex flex-col sm:flex-row items-stretch justify-center gap-3 md:gap-5 animate-fade-in w-full max-w-2xl px-2 md:px-4">
@@ -177,10 +238,20 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
 
                 <button
                   onClick={handlePreview}
-                  className="flex-1 flex items-center justify-center gap-2 md:gap-4 px-4 md:px-8 h-14 md:h-20 bg-fuchsia-900/30 hover:bg-fuchsia-500/30 border border-fuchsia-500/50 text-fuchsia-300 font-bold text-base md:text-xl rounded-xl md:rounded-[24px] transition-all hover:scale-[1.02] active:scale-95 shadow-lg group"
+                  disabled={isPreviewing || !!fetchError}
+                  className="flex-1 flex items-center justify-center gap-2 md:gap-4 px-4 md:px-8 h-14 md:h-20 bg-fuchsia-900/30 hover:bg-fuchsia-500/30 border border-fuchsia-500/50 text-fuchsia-300 font-bold text-base md:text-xl rounded-xl md:rounded-[24px] transition-all hover:scale-[1.02] active:scale-95 shadow-lg group disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <span className="whitespace-nowrap">معاينة الملف</span>
-                  <EyeIcon className="w-5 h-5 md:w-7 md:h-7 text-fuchsia-400 group-hover:scale-110 transition-transform" />
+                  {isPreviewing ? (
+                    <>
+                      <span className="whitespace-nowrap">جاري التحميل...</span>
+                      <div className="w-5 h-5 border-2 border-fuchsia-400/30 border-t-fuchsia-400 rounded-full animate-spin"></div>
+                    </>
+                  ) : (
+                    <>
+                      <span className="whitespace-nowrap">معاينة الملف</span>
+                      <EyeIcon className="w-5 h-5 md:w-7 md:h-7 text-fuchsia-400 group-hover:scale-110 transition-transform" />
+                    </>
+                  )}
                 </button>
               </div>
             </div>
