@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { CloseIcon, DownloadIcon, ExternalLinkIcon } from './icons';
+import { CloseIcon, DownloadIcon, EyeIcon } from './icons';
 import { NoteResource } from '../types';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
 import { downloadFile } from '../utils/downloadUtils';
@@ -14,12 +14,11 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   const displayName = note.name || 'ملف المذكرة';
   const fileName = displayName;
   const [isDownloading, setIsDownloading] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [showImagePreview, setShowImagePreview] = useState(false);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
 
   const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName) || (note.value || '').startsWith('data:image');
-  const isPdf = /\.pdf$/i.test(fileName) || note.value?.toLowerCase().includes('.pdf');
 
   // Construct source URL - prioritize proxy API if we have IDs
   let displayUrl = note.value;
@@ -28,11 +27,10 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
     displayUrl = `${API_BASE_URL}${API_ENDPOINTS.PROFILE.DOWNLOAD_FILE(rawSubId, note.id)}`;
   }
 
-  // Auto-fetch file for high-quality authenticated preview
+  // Fetch blob for smooth download/preview
   useEffect(() => {
     let isMounted = true;
     const fetchBlob = async () => {
-      setLoading(true);
       try {
         if (!displayUrl) return;
 
@@ -57,9 +55,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
           setBlobUrl(url);
         }
       } catch (err) {
-        console.warn('Preview fetch fallback to direct URL:', err);
-      } finally {
-        if (isMounted) setLoading(false);
+        console.warn('Blob fetch fallback to direct URL:', err);
       }
     };
 
@@ -96,97 +92,104 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
     }
   }, [blob, displayUrl, isDownloading, fileName, onClose, onDownloadError]);
 
+  const handlePreview = useCallback(() => {
+    if (isImage) {
+      setShowImagePreview(true);
+    } else {
+      const target = blobUrl || displayUrl;
+      if (target) {
+        window.open(target, '_blank');
+      }
+    }
+  }, [isImage, blobUrl, displayUrl]);
+
   const previewSource = blobUrl || displayUrl;
 
   return (
-    <div className="fixed inset-0 bg-black/85 z-[100] flex flex-col items-center justify-center p-2 sm:p-4 md:p-6 backdrop-blur-xl cursor-pointer animate-fade-in" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/95 z-[100] flex flex-col items-center justify-center p-2 sm:p-4 md:p-10 backdrop-blur-md cursor-pointer" onClick={onClose}>
       <div
-        className="relative max-w-5xl w-full h-[90dvh] bg-slate-950/90 text-slate-100 rounded-3xl shadow-[0_30px_90px_rgba(217,70,239,0.3)] border border-fuchsia-500/40 overflow-hidden flex flex-col cursor-default animate-scale-up backdrop-blur-md"
+        className="relative max-w-5xl w-full bg-theme-gradient text-slate-200 rounded-3xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-scale-up card-animated-border border border-violet-500/50 transition-all duration-300 cursor-default max-h-[95dvh] sm:max-h-[90dvh]"
+        style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex justify-between items-center px-4 sm:px-6 py-3.5 bg-slate-900/80 border-b border-fuchsia-500/20 flex-shrink-0">
-          {/* Action Buttons */}
+        <div className="flex justify-between items-center px-5 py-3 bg-black/20 border-b border-violet-500/30">
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800/80 hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition-all border border-slate-700 hover:border-red-400/50 shadow-md"
+              className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800/70 hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition-all border border-slate-600 hover:border-red-400 shadow-lg"
               title="إغلاق"
             >
-              <CloseIcon className="w-5 h-5" />
+              <CloseIcon className="w-6 h-6" />
             </button>
-
-            {previewSource && (
+            {showImagePreview && (
               <button
-                onClick={() => window.open(previewSource, '_blank')}
-                className="h-10 px-3 flex items-center gap-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition-all text-xs font-bold border border-slate-700 shadow-md"
-                title="فتح في نافذة مستقلة"
+                onClick={() => setShowImagePreview(false)}
+                className="px-4 py-2 flex items-center gap-2 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-300 text-sm transition-all border border-slate-600 shadow-md"
               >
-                <ExternalLinkIcon className="w-4 h-4 text-fuchsia-400" />
-                <span className="hidden sm:inline">نافذة جديدة</span>
+                <span dir="rtl">الرجوع للتحميل</span>
               </button>
             )}
           </div>
 
-          {/* Title & Badge */}
-          <div className="flex items-center gap-2.5 overflow-hidden" dir="rtl">
-            <span className="px-2.5 py-1 text-[11px] font-black rounded-lg bg-fuchsia-500/20 border border-fuchsia-500/40 text-fuchsia-300 uppercase tracking-wide">
-              {isPdf ? 'PDF' : isImage ? 'صورة' : 'ملف'}
-            </span>
-            <h3 className="text-white font-bold text-base sm:text-lg truncate max-w-[200px] sm:max-w-md">
-              {fileName}
+          <div className="flex items-center gap-3 overflow-hidden">
+            <h3 className="text-white font-bold text-lg truncate text-right" dir="rtl">
+              تحميل {fileName}
             </h3>
           </div>
         </div>
 
-        {/* Preview Viewport Container */}
-        <div className="flex-grow relative overflow-hidden bg-slate-900/50 flex flex-col items-center justify-center p-2 sm:p-4">
-          {loading ? (
-            <div className="flex flex-col items-center gap-4 py-12">
-              <div className="relative w-14 h-14">
-                <div className="absolute inset-0 rounded-full border-4 border-fuchsia-500/20 border-t-fuchsia-500 animate-spin"></div>
-                <div className="absolute inset-2 rounded-full border-4 border-purple-500/20 border-b-purple-400 animate-spin" style={{ animationDirection: 'reverse' }}></div>
-              </div>
-              <p className="text-slate-300 text-sm font-bold animate-pulse">جاري تحضير المعاينة الشيك...</p>
-            </div>
-          ) : isImage ? (
-            <div className="w-full h-full flex items-center justify-center overflow-auto custom-scrollbar p-2">
+        {/* Content Section matching screenshot layout */}
+        <div className="flex-grow min-h-[350px] flex flex-col items-center justify-center relative overflow-auto custom-scrollbar p-6 md:p-10">
+          {showImagePreview && isImage ? (
+            <div className="w-full flex-grow flex flex-col items-center justify-center overflow-hidden">
               <img
                 src={previewSource}
                 alt={fileName}
-                className="max-w-full max-h-full object-contain rounded-2xl shadow-2xl border border-white/10"
+                className="max-w-full max-h-[70dvh] object-contain rounded-lg shadow-2xl"
               />
             </div>
           ) : (
-            <div className="w-full h-full flex flex-col rounded-2xl overflow-hidden border border-white/10 bg-slate-950/60 shadow-inner">
-              <iframe
-                src={previewSource}
-                className="w-full h-full border-none rounded-2xl bg-white/5"
-                title={fileName}
-              />
+            <div className="flex flex-col items-center text-center space-y-4 md:space-y-8 animate-fade-in w-full">
+              <div className="w-16 h-16 md:w-24 md:h-24 rounded-full bg-black/20 flex items-center justify-center shadow-inner border border-violet-500/20 relative group">
+                <div className="absolute inset-0 bg-fuchsia-500/10 rounded-full blur-2xl group-hover:bg-fuchsia-500/30 transition-all"></div>
+                <DownloadIcon className="w-8 h-8 md:w-12 md:h-12 text-slate-400 group-hover:text-white transition-colors relative z-10" />
+              </div>
+
+              <div className="space-y-2 md:space-y-4">
+                <p className="text-white font-bold text-xl md:text-3xl">جاهز للمعاينة والتحميل</p>
+                <p className="text-slate-400 text-xs md:text-lg">يمكنك معاينة محتوى الملف الآن أو تحميله مباشرة على جهازك</p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch justify-center gap-3 md:gap-5 animate-fade-in w-full max-w-2xl px-2 md:px-4">
+                <button
+                  onClick={handleDownload}
+                  disabled={isDownloading}
+                  className="flex-1 flex items-center justify-center gap-2 md:gap-4 px-4 md:px-8 h-14 md:h-20 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold text-base md:text-xl rounded-xl md:rounded-[24px] shadow-xl shadow-purple-900/40 transition-all hover:scale-[1.02] active:scale-95 group border border-fuchsia-500/20 disabled:opacity-70 disabled:cursor-not-allowed"
+                >
+                  <span className="leading-tight">{isDownloading ? 'جاري التحميل...' : 'تحميل الملف الآن'}</span>
+                  {isDownloading ? (
+                    <div className="w-5 h-5 md:w-6 md:h-6 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  ) : (
+                    <DownloadIcon className="w-5 h-5 md:w-7 md:h-7 group-hover:scale-110 transition-transform" />
+                  )}
+                </button>
+
+                <button
+                  onClick={handlePreview}
+                  className="flex-1 flex items-center justify-center gap-2 md:gap-4 px-4 md:px-8 h-14 md:h-20 bg-fuchsia-900/30 hover:bg-fuchsia-500/30 border border-fuchsia-500/50 text-fuchsia-300 font-bold text-base md:text-xl rounded-xl md:rounded-[24px] transition-all hover:scale-[1.02] active:scale-95 shadow-lg group"
+                >
+                  <span className="whitespace-nowrap">معاينة الملف</span>
+                  <EyeIcon className="w-5 h-5 md:w-7 md:h-7 text-fuchsia-400 group-hover:scale-110 transition-transform" />
+                </button>
+              </div>
             </div>
           )}
         </div>
 
-        {/* Bottom Floating Bar with Main Action */}
-        <div className="p-3 sm:p-4 bg-slate-900/90 border-t border-fuchsia-500/20 flex flex-col sm:flex-row items-center justify-between gap-3 flex-shrink-0">
-          <div className="text-center sm:text-right" dir="rtl">
-            <p className="text-xs text-slate-300 font-bold">معاينة الملف جاهزة 👁️</p>
-            <p className="text-[11px] text-slate-400">يمكنك معاينة الملف مباشرة أو حفظه على جهازك</p>
-          </div>
-
-          <button
-            onClick={handleDownload}
-            disabled={isDownloading}
-            className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white font-bold text-sm sm:text-base rounded-xl shadow-lg shadow-fuchsia-900/40 transition-all transform active:scale-95 flex items-center justify-center gap-2 border border-fuchsia-400/30"
-          >
-            <span>{isDownloading ? 'جاري التحميل...' : 'تحديد مكان الحفظ وتحميل الملف'}</span>
-            {isDownloading ? (
-              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-            ) : (
-              <DownloadIcon className="w-5 h-5" />
-            )}
-          </button>
+        {/* Footer info */}
+        <div className="p-3 bg-black/30 text-center border-t border-white/5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <p className="text-[10px] text-slate-500 uppercase tracking-widest font-black">Nawaya Secure File Viewer</p>
         </div>
       </div>
     </div>
