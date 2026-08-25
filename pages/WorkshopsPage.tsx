@@ -82,8 +82,24 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   // We display what's in the 'workshops' state because it's already filtered/paginated by server
   const visibleWorkshops = workshops.filter(w => w.isVisible);
 
-  // Split for sectional display - but these are already the "current page" items from server
-  const paginatedUpcoming = visibleWorkshops.filter(w => !w.isRecorded);
+  // Split for sectional display - ensure upcoming live workshops are sorted with closest upcoming first
+  const paginatedUpcoming = useMemo(() => {
+    return visibleWorkshops
+      .filter(w => !w.isRecorded)
+      .sort((a, b) => {
+        // If earliestWorkshop exists and matches an ID, prioritize it first
+        if (earliestWorkshop && earliestWorkshop.id) {
+          if (Number(a.id) === Number(earliestWorkshop.id)) return -1;
+          if (Number(b.id) === Number(earliestWorkshop.id)) return 1;
+        }
+        const timeA = a.startDate ? parseWorkshopDateTime(a.startDate, a.startTime || a.start_time).getTime() : Infinity;
+        const timeB = b.startDate ? parseWorkshopDateTime(b.startDate, b.startTime || b.start_time).getTime() : Infinity;
+        const validTimeA = isNaN(timeA) || timeA === 0 ? Infinity : timeA;
+        const validTimeB = isNaN(timeB) || timeB === 0 ? Infinity : timeB;
+        return validTimeA - validTimeB;
+      });
+  }, [visibleWorkshops, earliestWorkshop]);
+
   const paginatedRecorded = visibleWorkshops.filter(w => w.isRecorded);
 
   const totalItems = paginationMeta?.total || visibleWorkshops.length;

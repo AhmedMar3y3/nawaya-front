@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, createContext, useContext } from '
 import axios from 'axios';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
 import { User, Workshop, DrhopeData, Notification, SubscriptionStatus, Subscription, Product, Order, OrderStatus, Partner, ConsultationRequest, Theme, ThemeColors, CreditTransaction, PendingGift, Expense, BroadcastCampaign, Review, Country, Cart, CartItem, OrderSummaryResponse, CreateOrderResponse, PaginationMeta, Package, SubscriptionCreateResponse, SubscriptionCreateInput, PaymentProcessResponse, PaymentProcessInput, CharityCreateResponse, CharityCreateInput, CharityProcessInput, EarliestWorkshopData, EarliestWorkshopResponse, YearlySubscriptionResponse } from '../types';
-import { normalizePhoneNumber, parseArabicDateRange } from '../utils';
+import { normalizePhoneNumber, parseArabicDateRange, parseWorkshopDateTime } from '../utils';
 import { trackEvent } from '../analytics';
 
 // Initial Data (Simulated Database)
@@ -330,7 +330,15 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     };
                 };
 
-                const mappedLive = live_workshops.map((w: any) => mapWorkshop(w, false));
+                const mappedLive = live_workshops
+                    .map((w: any) => mapWorkshop(w, false))
+                    .sort((a: Workshop, b: Workshop) => {
+                        const timeA = a.startDate ? parseWorkshopDateTime(a.startDate, a.startTime || a.start_time).getTime() : Infinity;
+                        const timeB = b.startDate ? parseWorkshopDateTime(b.startDate, b.startTime || b.start_time).getTime() : Infinity;
+                        const validTimeA = isNaN(timeA) || timeA === 0 ? Infinity : timeA;
+                        const validTimeB = isNaN(timeB) || timeB === 0 ? Infinity : timeB;
+                        return validTimeA - validTimeB;
+                    });
                 const mappedRecorded = recorded_workshops.map((w: any) => mapWorkshop(w, true));
 
                 setWorkshops([...mappedLive, ...mappedRecorded]);

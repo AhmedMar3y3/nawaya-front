@@ -1,9 +1,9 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Workshop, Package, SubscriptionStatus } from '../types';
-import { CloseIcon, EyeIcon, AcademicCapIcon, GiftIcon, CalendarIcon, HeartIcon, VideoIcon } from './icons';
+import { CloseIcon, EyeIcon, AcademicCapIcon, GiftIcon, CalendarIcon, HeartIcon, VideoIcon, ClockIcon, GlobeAltIcon } from './icons';
 import { useUser } from '../context/UserContext';
-import { formatArabicDate, isWorkshopExpired } from '../utils';
+import { formatArabicDate, formatWorkshopAddress, formatWorkshopTimeDisplay, formatWorkshopTimezone, isWorkshopExpired } from '../utils';
 import { trackEvent } from '../analytics';
 
 interface WorkshopDetailsModalProps {
@@ -126,7 +126,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
 
                 <div className="flex-grow overflow-y-auto p-3 sm:p-6">
                     {dateDisplay && (
-                        <div className="mb-6 p-4 bg-black/20 rounded-lg flex items-center gap-x-6 border border-slate-700">
+                        <div className="mb-4 p-4 bg-black/20 rounded-lg flex items-center gap-x-6 border border-slate-700">
                             {activeWorkshop.isRecorded ? (
                                 <VideoIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
                             ) : (
@@ -135,6 +135,33 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                             <div>
                                 <h3 className="text-sm font-bold text-slate-400">{dateLabel}</h3>
                                 <p className="text-lg font-bold text-white">{dateDisplay}</p>
+                            </div>
+                        </div>
+                    )}
+
+                    {!activeWorkshop.isRecorded && (activeWorkshop.start_time || activeWorkshop.startTime) && (
+                        <div className="mb-4 p-4 bg-black/20 rounded-lg flex items-center gap-x-6 border border-slate-700">
+                            <ClockIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
+                            <div>
+                                <h3 className="text-sm font-bold text-slate-400">توقيت الورشة</h3>
+                                <p className="text-lg font-bold text-white">
+                                    {formatWorkshopTimeDisplay(activeWorkshop.start_time || activeWorkshop.startTime, activeWorkshop.end_time || activeWorkshop.endTime)}
+                                </p>
+                                <p className="text-xs text-slate-400 mt-1 font-semibold">
+                                    {formatWorkshopTimezone(activeWorkshop.country)}
+                                </p>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeWorkshop.location !== 'مسجلة' && (activeWorkshop.address || activeWorkshop.hotelName || activeWorkshop.hallName) && (
+                        <div className="mb-4 p-4 bg-black/20 rounded-lg flex items-center gap-x-6 border border-slate-700">
+                            <GlobeAltIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
+                            <div>
+                                <h3 className="text-sm font-bold text-slate-400">مكان الإنعقاد</h3>
+                                <p className="text-base sm:text-lg font-bold text-white">
+                                    {formatWorkshopAddress(activeWorkshop)}
+                                </p>
                             </div>
                         </div>
                     )}
@@ -150,14 +177,6 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         <div className="my-6 p-4 bg-black/20 rounded-lg">
                             <h3 className="text-sm font-bold mb-3 text-fuchsia-400 flex items-center gap-x-2"><AcademicCapIcon className="w-5 h-5" /> عن الورشة</h3>
                             <p className="text-slate-200 whitespace-pre-wrap text-sm sm:text-base">{activeWorkshop.description}</p>
-                        </div>
-                    )}
-
-                    {activeWorkshop.location !== 'مسجلة' && (activeWorkshop.hotelName || activeWorkshop.hallName) && (
-                        <div className="my-6 p-4 bg-black/20 rounded-lg text-center">
-                            <h3 className="text-sm font-bold mb-3 text-fuchsia-400">مكان الإنعقاد</h3>
-                            {activeWorkshop.hotelName && <p className="text-slate-200 text-sm">الفندق: <span className="font-semibold text-white">{activeWorkshop.hotelName}</span></p>}
-                            {activeWorkshop.hallName && <p className="text-slate-200 text-sm">القاعة: <span className="font-semibold text-white">{activeWorkshop.hallName}</span></p>}
                         </div>
                     )}
 

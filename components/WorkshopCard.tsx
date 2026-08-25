@@ -1,6 +1,6 @@
 import React from 'react';
 import { Workshop, User, SubscriptionStatus } from '../types';
-import { formatArabicDate, formatArabicTime } from '../utils';
+import { formatArabicDate, formatWorkshopAddress, formatWorkshopTimeDisplay, formatWorkshopTimezone } from '../utils';
 import { CalendarIcon, GlobeAltIcon, TagIcon, AcademicCapIcon, CheckCircleIcon, VideoIcon, ClockIcon } from './icons';
 
 interface WorkshopCardProps {
@@ -20,16 +20,12 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
     ? `من ${formatArabicDate(workshop.startDate)} إلى ${formatArabicDate(workshop.endDate)} `
     : formatArabicDate(workshop.startDate);
 
-  let locationDisplay = '';
-  if (workshop.location === 'حضوري' || workshop.location === 'أونلاين وحضوري') {
-    locationDisplay = [workshop.hotelName, workshop.city, workshop.country].filter(s => s && s.trim()).join(', ');
-  } else if (workshop.location === 'أونلاين') {
-    locationDisplay = workshop.application ? `أونلاين عبر ${workshop.application}` : 'أونلاين';
-  } else if (workshop.location === 'مسجلة') {
-    locationDisplay = [workshop.location, workshop.country].filter(s => s && s.trim()).join(', ');
-  } else {
-    locationDisplay = [workshop.location, workshop.country].filter(s => s && s.trim()).join(', ');
-  }
+  const formattedAddress = formatWorkshopAddress(workshop);
+  const timeDisplay = formatWorkshopTimeDisplay(
+    workshop.start_time || workshop.startTime,
+    workshop.end_time || workshop.endTime
+  );
+  const timezoneDisplay = formatWorkshopTimezone(workshop.country);
 
   const isSubscribed = user?.subscriptions.some(sub =>
     sub.workshopId === workshop.id &&
@@ -133,7 +129,7 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
         <div className="space-y-3 text-xs sm:text-sm">
           <div className="flex items-start gap-x-3 text-slate-600">
             <GlobeAltIcon className={`w-4 h-4 sm:w-5 sm:h-5 ${iconColorClass} flex-shrink-0 mt-0.5`} />
-            <span className="font-medium leading-tight">{(workshop.address && workshop.address.trim()) || locationDisplay}</span>
+            <span className="font-medium leading-tight">{formattedAddress}</span>
           </div>
           {!workshop.isRecorded && (
             <>
@@ -141,24 +137,19 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
                 <CalendarIcon className={`w-4 h-4 sm:w-5 sm:h-5 ${iconColorClass} flex-shrink-0 mt-0.5`} />
                 <span className="font-medium leading-tight">{workshop.date_range || dateDisplay}</span>
               </div>
-              <div className="flex flex-col gap-1 text-slate-600">
-                <div className="flex items-start gap-x-3">
-                  <ClockIcon className={`w-4 h-4 sm:w-5 sm:h-5 ${iconColorClass} flex-shrink-0 mt-0.5`} />
-                  <span className="font-medium leading-tight">
-                    {(() => {
-                      const start = workshop.start_time || workshop.startTime;
-                      const end = workshop.end_time || workshop.endTime;
-                      if (!start) return null;
-                      return `من ${formatArabicTime(start)}${end ? ` إلى ${formatArabicTime(end)}` : ''}`;
-                    })()}
-                  </span>
+              {timeDisplay && (
+                <div className="flex flex-col gap-1 text-slate-600">
+                  <div className="flex items-start gap-x-3">
+                    <ClockIcon className={`w-4 h-4 sm:w-5 sm:h-5 ${iconColorClass} flex-shrink-0 mt-0.5`} />
+                    <span className="font-medium leading-tight">{timeDisplay}</span>
+                  </div>
+                  <div className="pr-7 sm:pr-8">
+                    <p className="text-[10px] sm:text-xs font-semibold text-slate-500">
+                      {timezoneDisplay}
+                    </p>
+                  </div>
                 </div>
-                <div className="pr-7 sm:pr-8">
-                  <p className="text-[10px] sm:text-xs font-semibold text-slate-500">
-                    (بتوقيت دولة الإمارات العربية المتحدة)
-                  </p>
-                </div>
-              </div>
+              )}
             </>
           )}
           {workshop.isRecorded && (

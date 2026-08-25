@@ -67,6 +67,113 @@ export const formatArabicTime = (timeString: string | undefined): string => {
   return `${hours.toString().padStart(2, '0')}:${minutes} ${period}`;
 };
 
+/**
+ * Formats time display for workshops (start_time and optional end_time).
+ * If both exist: "من 04:00 مساءً إلى 08:00 مساءً"
+ * If only start exists: "الساعة 04:00 مساءً"
+ */
+export const formatWorkshopTimeDisplay = (startTime?: string, endTime?: string): string | null => {
+  if (!startTime || !startTime.trim()) return null;
+  const formattedStart = formatArabicTime(startTime);
+  if (endTime && endTime.trim()) {
+    const formattedEnd = formatArabicTime(endTime);
+    return `من ${formattedStart} إلى ${formattedEnd}`;
+  }
+  return `الساعة ${formattedStart}`;
+};
+
+/**
+ * Returns formatted timezone label according to the country.
+ */
+export const formatWorkshopTimezone = (country?: string): string => {
+  if (!country || !country.trim()) {
+    return TIMEZONE_LABEL_AR;
+  }
+  const cleanCountry = country.trim();
+  if (cleanCountry.includes('دولة') || cleanCountry.includes('المملكة') || cleanCountry.includes('سلطنة')) {
+    return `(بتوقيت ${cleanCountry})`;
+  }
+  if (cleanCountry === 'الكويت') {
+    return '(بتوقيت دولة الكويت)';
+  }
+  if (cleanCountry === 'الإمارات' || cleanCountry === 'الإمارات العربية المتحدة') {
+    return '(بتوقيت دولة الإمارات العربية المتحدة)';
+  }
+  if (cleanCountry === 'السعودية') {
+    return '(بتوقيت المملكة العربية السعودية)';
+  }
+  if (cleanCountry === 'قطر') {
+    return '(بتوقيت دولة قطر)';
+  }
+  if (cleanCountry === 'البحرين') {
+    return '(بتوقيت مملكة البحرين)';
+  }
+  if (cleanCountry === 'عمان') {
+    return '(بتوقيت سلطنة عمان)';
+  }
+  return `(بتوقيت ${cleanCountry})`;
+};
+
+/**
+ * Formats workshop address from Big to Small (الدولة -> المدينة -> التفاصيل/الفندق/القاعة).
+ */
+export const formatWorkshopAddress = (workshop: {
+  address?: string;
+  city?: string;
+  country?: string;
+  hotelName?: string;
+  hallName?: string;
+  location?: string;
+  application?: string;
+}): string => {
+  if (workshop.location === 'أونلاين') {
+    return workshop.application ? `أونلاين عبر ${workshop.application}` : 'أونلاين';
+  }
+  if (workshop.location === 'مسجلة') {
+    return [workshop.country].filter(Boolean).join(' ، ') || 'مسجلة';
+  }
+
+  if (workshop.address && workshop.address.trim()) {
+    const rawParts = workshop.address
+      .split(/[,،]/)
+      .map(p => p.trim())
+      .filter(p => p.length > 0);
+
+    if (rawParts.length > 1) {
+      const firstPart = rawParts[0];
+      const lastPart = rawParts[rawParts.length - 1];
+
+      // Check if address is in Small-to-Big order (e.g. ends with Country/City while first part is not Country)
+      const isSmallToBig = Boolean(
+        (workshop.country && lastPart.includes(workshop.country) && !firstPart.includes(workshop.country)) ||
+        (workshop.city && lastPart.includes(workshop.city) && !firstPart.includes(workshop.city)) ||
+        (!workshop.country && !workshop.city)
+      );
+
+      const orderedParts = isSmallToBig ? [...rawParts].reverse() : rawParts;
+
+      // Remove consecutive duplicates (e.g. "الكويت", "الكويت")
+      const deduped: string[] = [];
+      for (const part of orderedParts) {
+        if (deduped.length === 0 || deduped[deduped.length - 1] !== part) {
+          deduped.push(part);
+        }
+      }
+      return deduped.join(' ، ');
+    }
+    return workshop.address.trim();
+  }
+
+  const parts = [
+    workshop.country,
+    workshop.city && workshop.city !== workshop.country ? workshop.city : null,
+    workshop.hotelName,
+    workshop.hallName
+  ].filter((s): s is string => !!s && s.trim().length > 0);
+
+  return parts.join(' ، ') || workshop.location || '';
+};
+
 
 /**
  * Checks if a workshop has started or ended (should be hidden from upcoming listings).
