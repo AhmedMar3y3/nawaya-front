@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 import { Workshop } from '../types';
 import { CloseIcon, HeartIcon, UsersIcon, PlusCircleIcon, TrashIcon, UserIcon } from './icons';
 
+import { getPackageEffectivePrice } from '../utils';
+
 interface PayItForwardModalProps {
   workshop: Workshop;
   onClose: () => void;
@@ -13,7 +15,7 @@ const PayItForwardModal: React.FC<PayItForwardModalProps> = ({ workshop, onClose
   const [seatCount, setSeatCount] = useState(1);
   
   // Calculate price based on the first package or base price
-  const seatPrice = workshop.packages?.[0]?.discountPrice ?? workshop.packages?.[0]?.price ?? workshop.price ?? 350;
+  const seatPrice = getPackageEffectivePrice(workshop.packages?.[0], workshop.price ?? 350);
   const totalAmount = seatPrice * seatCount;
 
   const handleIncrement = () => setSeatCount(prev => prev + 1);

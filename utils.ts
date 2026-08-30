@@ -1,4 +1,4 @@
-import { Workshop, User, CertificateTemplate } from './types';
+import { Workshop, User, CertificateTemplate, Package } from './types';
 import { loadScripts } from './utils/scriptLoader';
 
 export const TIMEZONE_LABEL_AR = '(بتوقيت دولة الإمارات العربية المتحدة)';
@@ -208,6 +208,64 @@ export const isWorkshopExpired = (workshop: Workshop): boolean => {
   // This ensures a "Live" workshop doesn't disappear the second it begins.
   const twentyFourHoursAfterStart = new Date(startDateTime.getTime() + (24 * 60 * 60 * 1000));
   return now > twentyFourHoursAfterStart;
+};
+
+/**
+ * Checks if a package discount/offer is currently active (not expired).
+ */
+export const isPackageOfferActive = (pkg?: Package | null): boolean => {
+  if (!pkg || pkg.discountPrice === undefined || pkg.discountPrice === null || pkg.discountPrice <= 0) {
+    return false;
+  }
+
+  // If discountPrice is not less than the regular price, it's not an active discount
+  if (pkg.price !== undefined && pkg.discountPrice >= pkg.price) {
+    return false;
+  }
+
+  // Check expiration date if present
+  if (pkg.availability?.endDate) {
+    const endDateStr = String(pkg.availability.endDate).trim();
+    if (!endDateStr) return true;
+
+    let endDateTime: number;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(endDateStr)) {
+      const [year, month, day] = endDateStr.split('-').map(Number);
+      // Valid until the end of that day (23:59:59.999)
+      const d = new Date(year, month - 1, day, 23, 59, 59, 999);
+      endDateTime = d.getTime();
+    } else {
+      const parsed = new Date(endDateStr);
+      if (!isNaN(parsed.getTime())) {
+        if (endDateStr.includes('T') || endDateStr.includes(' ')) {
+          endDateTime = parsed.getTime();
+        } else {
+          parsed.setHours(23, 59, 59, 999);
+          endDateTime = parsed.getTime();
+        }
+      } else {
+        return true;
+      }
+    }
+
+    const now = Date.now();
+    if (now > endDateTime) {
+      return false; // Offer has expired
+    }
+  }
+
+  return true;
+};
+
+/**
+ * Returns the effective price for a package (discount price if offer is active, otherwise regular price).
+ */
+export const getPackageEffectivePrice = (pkg?: Package | null, fallbackPrice: number = 0): number => {
+  if (!pkg) return fallbackPrice;
+  if (isPackageOfferActive(pkg)) {
+    return pkg.discountPrice!;
+  }
+  return pkg.price ?? fallbackPrice;
 };
 
 /**

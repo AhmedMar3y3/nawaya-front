@@ -3,7 +3,7 @@ import React, { useState, useMemo } from 'react';
 import { Workshop, Package } from '../types';
 import { CloseIcon, HeartIcon, GiftIcon, UserIcon, PlusCircleIcon, TrashIcon, UserAddIcon, ArrowRightIcon } from './icons';
 import { useUser } from '../context/UserContext';
-import { toEnglishDigits } from '../utils';
+import { toEnglishDigits, getPackageEffectivePrice } from '../utils';
 
 interface UnifiedGiftModalProps {
     workshop: Workshop;
@@ -41,7 +41,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
     const [fundSeats, setFundSeats] = useState(initialData?.seats || 0);
     const [error, setError] = useState('');
 
-    const pricePerSeat = selectedPackage?.discountPrice ?? selectedPackage?.price ?? workshop.price ?? 0;
+    const pricePerSeat = getPackageEffectivePrice(selectedPackage, workshop.price ?? 0);
 
     // --- Friend Logic ---
     const addRecipientField = () => {

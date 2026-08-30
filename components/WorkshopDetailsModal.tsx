@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Workshop, Package, SubscriptionStatus } from '../types';
 import { CloseIcon, EyeIcon, AcademicCapIcon, GiftIcon, CalendarIcon, HeartIcon, VideoIcon, ClockIcon, GlobeAltIcon } from './icons';
 import { useUser } from '../context/UserContext';
-import { formatArabicDate, formatWorkshopAddress, formatWorkshopTimeDisplay, formatWorkshopTimezone, isWorkshopExpired } from '../utils';
+import { formatArabicDate, formatWorkshopAddress, formatWorkshopTimeDisplay, formatWorkshopTimezone, isWorkshopExpired, isPackageOfferActive } from '../utils';
 import { trackEvent } from '../analytics';
 
 interface WorkshopDetailsModalProps {
@@ -226,6 +226,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                 {allPackages.map(pkg => {
                                     const isSelected = selectedPackage?.id === pkg.id;
                                     const isInactive = pkg.isActive === false;
+                                    const isOfferActive = isPackageOfferActive(pkg);
 
                                     return (
                                         <div
@@ -238,7 +239,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                     SOLD OUT
                                                 </div>
                                             )}
-                                            {pkg.availability && !isInactive && (
+                                            {isOfferActive && !isInactive && (
                                                 <div className="absolute -top-3 right-3 bg-fuchsia-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
                                                     عرض خاص
                                                 </div>
@@ -250,20 +251,11 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                 <div className="flex-1">
                                                     <h4 className={`font-bold text-sm text-slate-100 text-center ${isInactive ? 'line-through' : ''}`}>
                                                         {pkg.name}
-                                                        {/*                                                         {(() => {
-                                                            const name = pkg.name.toLowerCase().trim();
-                                                            if (name === 'record' || name === 'recorded' || name === 'مسجلة' || name === 'مسجله') return 'نسخة مسجلة';
-                                                            if (name === 'online' || name === 'اونلاين' || name === 'أونلاين') return 'حضور أونلاين';
-                                                            if (name === 'onsite' || name === 'حضوري' || name === 'حضور من المقر') return 'حضور من المقر';
-                                                            if (name === 'ذهبي' || name === 'الباقة الذهبية') return 'الباقة الذهبية';
-                                                            return pkg.name;
-                                                        })()}
- */}
                                                     </h4>
                                                 </div>
                                                 <div className="text-left">
                                                     <div className={isInactive ? 'line-through opacity-60' : ''}>
-                                                        {pkg.discountPrice ? (
+                                                        {isOfferActive ? (
                                                             <div className="flex items-center gap-x-2">
                                                                 <span className="font-bold text-xl sm:text-2xl text-fuchsia-300">{pkg.discountPrice}</span>
                                                                 <span className="text-sm text-slate-400 line-through">{pkg.price}</span>
@@ -290,7 +282,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                     <div className="text-slate-300 text-sm" dangerouslySetInnerHTML={{ __html: pkg.features }} />
                                                 )}
 
-                                                {pkg.availability && pkg.availability.endDate && (
+                                                {isOfferActive && pkg.availability && pkg.availability.endDate && (
                                                     <p className="text-xs text-fuchsia-300 mt-2 text-center">
                                                         متاح حتى: {formatArabicDate(pkg.availability.endDate)}
                                                     </p>

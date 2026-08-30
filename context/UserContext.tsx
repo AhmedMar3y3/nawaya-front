@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, createContext, useContext } from '
 import axios from 'axios';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
 import { User, Workshop, DrhopeData, Notification, SubscriptionStatus, Subscription, Product, Order, OrderStatus, Partner, ConsultationRequest, Theme, ThemeColors, CreditTransaction, PendingGift, Expense, BroadcastCampaign, Review, Country, Cart, CartItem, OrderSummaryResponse, CreateOrderResponse, PaginationMeta, Package, SubscriptionCreateResponse, SubscriptionCreateInput, PaymentProcessResponse, PaymentProcessInput, CharityCreateResponse, CharityCreateInput, CharityProcessInput, EarliestWorkshopData, EarliestWorkshopResponse, YearlySubscriptionResponse } from '../types';
-import { normalizePhoneNumber, parseArabicDateRange, parseWorkshopDateTime } from '../utils';
+import { normalizePhoneNumber, parseArabicDateRange, parseWorkshopDateTime, getPackageEffectivePrice } from '../utils';
 import { trackEvent } from '../analytics';
 
 // Initial Data (Simulated Database)
@@ -446,7 +446,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     location: existing?.location || 'أونلاين',
                     country: existing?.country || '',
                     isRecorded: w.type_label === 'مسجلة' || existing?.isRecorded || false,
-                    price: w.price || packages[0]?.discountPrice || packages[0]?.price || existing?.price || 0,
+                    price: w.price || getPackageEffectivePrice(packages[0]) || existing?.price || 0,
                     zoomLink: w.online_link || w.zoom_link || existing?.zoomLink || '',
                     isVisible: true,
                     has_gift_workshop: w.has_gift_workshop,

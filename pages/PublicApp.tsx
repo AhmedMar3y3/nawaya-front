@@ -13,7 +13,7 @@ import MusicPlayer from '../components/MusicPlayer';
 import AuthModal from '../components/AuthModal';
 import { PrivacyPolicyContent, TermsContent, ShippingPolicyContent, AboutContent } from '../components/LegalContent';
 import Custom404 from '../components/Custom404';
-import { isWorkshopExpired } from '../utils';
+import { isWorkshopExpired, getPackageEffectivePrice } from '../utils';
 
 // Code Splitting: Lazy load pages and modals for better performance
 import WorkshopsPage from '../pages/WorkshopsPage';
@@ -536,7 +536,7 @@ const PublicApp: React.FC = () => {
                 type: 'workshop',
                 item: workshop,
                 pkg: selectedPackage,
-                amount: selectedPackage.discountPrice ?? selectedPackage.price ?? 0
+                amount: getPackageEffectivePrice(selectedPackage)
             });
             handleLoginClick(false);
             return;
@@ -553,8 +553,8 @@ const PublicApp: React.FC = () => {
             setSubscriptionApiResponse(result);
             const apiPrice = result.subscriptions[0]?.subscription_details.price;
 
-            // Prioritize package price (especially if discounted)
-            const packagePrice = selectedPackage.discountPrice ?? selectedPackage.price;
+            // Prioritize package price (especially if discounted and offer is active)
+            const packagePrice = getPackageEffectivePrice(selectedPackage);
 
             // Fix: handle 0 case strictly. If API says 0 OR package says 0 (free), use 0.
             // Also handle potential string '0' response

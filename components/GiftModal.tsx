@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Workshop, Package } from '../types';
 import { useUser } from '../context/UserContext';
 import { CloseIcon } from './icons';
-import { toEnglishDigits, normalizePhoneNumber } from '../utils';
+import { toEnglishDigits, normalizePhoneNumber, getPackageEffectivePrice } from '../utils';
 
 interface GiftModalProps {
     workshop: Workshop;
@@ -23,7 +23,7 @@ const GiftModal: React.FC<GiftModalProps> = ({ workshop, selectedPackage, onClos
     const [giftMessage, setGiftMessage] = useState('');
     const [error, setError] = useState('');
 
-    const price = selectedPackage?.discountPrice ?? selectedPackage?.price ?? workshop.price ?? 0;
+    const price = getPackageEffectivePrice(selectedPackage, workshop.price ?? 0);
 
     const handleProceed = (e: React.FormEvent) => {
         e.preventDefault();
