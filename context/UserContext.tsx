@@ -282,9 +282,17 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (options?.page) queryParams.append('page', options.page.toString());
             if (options?.type) queryParams.append('type', options.type);
             if (options?.search) queryParams.append('search', options.search);
+            queryParams.append('_t', Date.now().toString());
 
             const url = `${API_BASE_URL}${API_ENDPOINTS.GENERAL.WORKSHOPS}?${queryParams.toString()}`;
-            const response = await fetch(url);
+            const response = await fetch(url, {
+                cache: 'no-store',
+                headers: {
+                    'Accept': 'application/json',
+                    'Cache-Control': 'no-cache, no-store, must-revalidate',
+                    'Pragma': 'no-cache'
+                }
+            });
             if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
 
             const data = await response.json();
@@ -409,8 +417,15 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const fetchWorkshopDetails = React.useCallback(async (id: number): Promise<Workshop | null> => {
         try {
-            const url = `${API_BASE_URL}${API_ENDPOINTS.GENERAL.WORKSHOPS}/${id}`;
-            const response = await fetch(url);
+            const url = `${API_BASE_URL}${API_ENDPOINTS.GENERAL.WORKSHOPS}/${id}?_t=${Date.now()}`;
+            const response = await fetch(url, {
+                cache: 'no-store',
+                headers: {
+                    'Accept': 'application/json',
+                    'Cache-Control': 'no-cache, no-store, must-revalidate',
+                    'Pragma': 'no-cache'
+                }
+            });
             if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
 
             const data = await response.json();
@@ -463,10 +478,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }, [workshops]);
 
     const fetchEarliestWorkshop = React.useCallback(async (force = false): Promise<EarliestWorkshopData | null> => {
-        if (!force && hasFetchedEarliestWorkshop.current) {
-            return earliestWorkshop;
-        }
-
         if (fetchEarliestWorkshopRequest.current) {
             console.log('[fetchEarliestWorkshop] Returning existing promise...');
             return fetchEarliestWorkshopRequest.current;
@@ -477,11 +488,16 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 const token = localStorage.getItem('auth_token');
                 const headers: HeadersInit = {
                     'Accept': 'application/json',
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'Cache-Control': 'no-cache, no-store, must-revalidate',
+                    'Pragma': 'no-cache'
                 };
                 if (token) headers['Authorization'] = `Bearer ${token}`;
 
-                const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.GENERAL.EARLIEST_WORKSHOP}`, { headers });
+                const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.GENERAL.EARLIEST_WORKSHOP}?_t=${Date.now()}`, {
+                    cache: 'no-store',
+                    headers
+                });
                 if (!response.ok) {
                     return null;
                 }
@@ -502,7 +518,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         instructor: w.instructor || w.teacher || w.teacher_name || "",
                         package_type: w.package_type,
                     };
-                    hasFetchedEarliestWorkshop.current = true;
                     setEarliestWorkshop(normalized);
                     return normalized;
                 }
@@ -677,9 +692,16 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const fetchSettings = React.useCallback(async () => {
         try {
-            const url = `${API_BASE_URL}${API_ENDPOINTS.GENERAL.SETTINGS}`;
+            const url = `${API_BASE_URL}${API_ENDPOINTS.GENERAL.SETTINGS}?_t=${Date.now()}`;
 
-            const response = await fetch(url);
+            const response = await fetch(url, {
+                cache: 'no-store',
+                headers: {
+                    'Accept': 'application/json',
+                    'Cache-Control': 'no-cache, no-store, must-revalidate',
+                    'Pragma': 'no-cache'
+                }
+            });
             if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
 
             const data = await response.json();
@@ -1561,13 +1583,14 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const token = localStorage.getItem('auth_token');
             if (!token || !currentUser) return;
 
-            if (!force && hasFetchedNotifications.current) return;
-
-            const response = await fetch(`${API_BASE_URL}/api/notifications`, {
+            const response = await fetch(`${API_BASE_URL}/api/notifications?_t=${Date.now()}`, {
                 method: 'GET',
+                cache: 'no-store',
                 headers: {
                     'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'Cache-Control': 'no-cache, no-store, must-revalidate',
+                    'Pragma': 'no-cache'
                 }
             });
 
@@ -1617,11 +1640,14 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 const token = localStorage.getItem('auth_token');
                 if (!token) return null;
 
-                const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.PROFILE.DETAILS}`, {
+                const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.PROFILE.DETAILS}?_t=${Date.now()}`, {
                     method: 'GET',
+                    cache: 'no-store',
                     headers: {
                         'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
+                        'Content-Type': 'application/json',
+                        'Cache-Control': 'no-cache, no-store, must-revalidate',
+                        'Pragma': 'no-cache'
                     }
                 });
 
