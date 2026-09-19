@@ -32,15 +32,19 @@ const InstagramModal: React.FC<InstagramModalProps> = ({ isOpen, onClose }) => {
             <CloseIcon className="w-6 h-6" />
           </button>
         </header>
-        <div className="p-6 md:p-8 overflow-y-auto custom-scrollbar flex-grow">
-            <InstagramIcon className="w-16 h-16 mx-auto mb-4 text-fuchsia-400 flex-shrink-0" />
-            <h3 className="text-xl font-bold text-slate-100 mb-2">
+        <div className="p-5 sm:p-7 overflow-y-auto custom-scrollbar flex-grow">
+            <div className="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 p-[2px] shadow-lg shadow-pink-500/20 flex items-center justify-center flex-shrink-0">
+                <div className="w-full h-full bg-[#1e0b2b] rounded-[14px] flex items-center justify-center">
+                    <InstagramIcon className="w-9 h-9 text-pink-400" />
+                </div>
+            </div>
+            <h3 className="text-xl font-bold text-slate-100 mb-1.5">
                 اختر البث لمشاهدته
             </h3>
-            <p className="text-slate-300 mb-6 text-sm sm:text-base">
+            <p className="text-slate-300 mb-5 text-sm">
                 سيتم فتح الرابط في نافذة جديدة لمشاهدة البث المباشر والمسجل.
             </p>
-            <div className="space-y-3">
+            <div className="space-y-2.5" dir="rtl">
               {drhopeData.instagramLinks.length > 0 ? (
                 drhopeData.instagramLinks.map(link => (
                   <a
@@ -48,14 +52,28 @@ const InstagramModal: React.FC<InstagramModalProps> = ({ isOpen, onClose }) => {
                       href={link.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 px-6 rounded-lg transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-800/40 text-sm border border-fuchsia-500/20"
+                      className="group w-full flex items-center justify-between gap-x-3 bg-gradient-to-r from-purple-900/80 via-pink-900/60 to-purple-950/90 hover:from-purple-800 hover:via-pink-800/80 hover:to-purple-900 text-white py-3 px-4 rounded-xl transition-all duration-200 transform hover:scale-[1.01] shadow-md shadow-purple-950/50 border border-fuchsia-500/25 hover:border-fuchsia-400/60"
                   >
-                      <InstagramIcon className="w-5 h-5 flex-shrink-0" />
-                      <span>{link.title}</span>
+                      {/* Icon on the right + spacing + title text */}
+                      <div className="flex items-center gap-x-3 min-w-0 flex-grow text-right">
+                          <div className="w-8 h-8 rounded-lg bg-pink-500/15 border border-pink-400/30 flex items-center justify-center flex-shrink-0 group-hover:bg-pink-500/30 group-hover:border-pink-300 transition-all duration-200">
+                              <InstagramIcon className="w-4.5 h-4.5 text-pink-300 group-hover:text-pink-100 transition-colors" />
+                          </div>
+                          <span className="font-medium text-white/95 group-hover:text-white text-sm sm:text-base leading-snug break-words">
+                              {link.title}
+                          </span>
+                      </div>
+
+                      {/* Small arrow indicator on the left */}
+                      <div className="flex-shrink-0 opacity-40 group-hover:opacity-100 group-hover:-translate-x-1 transition-all duration-200">
+                          <svg className="w-4 h-4 text-pink-300 rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                          </svg>
+                      </div>
                   </a>
                 ))
               ) : (
-                 <p className="text-slate-400">لم يتم إضافة روابط بثوث بعد.</p>
+                 <p className="text-slate-400 py-4">لم يتم إضافة روابط بثوث بعد.</p>
               )}
             </div>
         </div>
