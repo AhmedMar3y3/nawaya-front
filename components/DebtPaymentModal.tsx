@@ -213,7 +213,7 @@ const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
                                         <span className="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-yellow-400">
                                             {amount.toFixed(2)}
                                         </span>
-                                        <span className="text-sm font-bold text-yellow-500 mt-2">درهم</span>
+                                        <span className="text-sm font-bold text-yellow-500 mt-2">{workshop?.currency || 'درهم'}</span>
                                     </div>
                                 </div>
                             </div>
@@ -324,7 +324,7 @@ const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
                             ) : selectedMethod === 'CARD' ? (
                                 <>
                                     <LockClosedIcon className="w-5 h-5" />
-                                    <span>دفع آمن {amount.toFixed(2)} درهم</span>
+                                    <span>دفع آمن {amount.toFixed(2)} {workshop?.currency || 'درهم'}</span>
                                 </>
                             ) : selectedMethod === 'BANK_TRANSFER' ? (
                                 <span>لقد قمت بالتحويل، إرسال الإيصال</span>

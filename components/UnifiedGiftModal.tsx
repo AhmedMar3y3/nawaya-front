@@ -295,7 +295,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                 <footer className="p-5 border-t border-fuchsia-500/20 bg-black/40 rounded-b-2xl">
                     <div className="flex justify-between items-center mb-4 px-1">
                         <span className="text-slate-300 text-lg">الإجمالي:</span>
-                        <span className="text-2xl font-bold text-white tracking-wider">{totalAmount.toFixed(2)} <span className="text-base font-normal text-fuchsia-400">درهم</span></span>
+                        <span className="text-2xl font-bold text-white tracking-wider">{totalAmount.toFixed(2)} <span className="text-base font-normal text-fuchsia-400">{workshop?.currency || 'درهم'}</span></span>
                     </div>
                     <button
                         onClick={handleProceed}

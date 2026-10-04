@@ -937,6 +937,7 @@ const PublicApp: React.FC = () => {
                         itemTitle={paymentModalIntent.item.title || paymentModalIntent.item.subject}
                         itemPackageName={paymentModalIntent.pkg?.name}
                         amount={paymentModalIntent.amount || 0}
+                        currency={paymentModalIntent.pkg?.currency || paymentModalIntent.item?.currency || 'درهم'}
                         currentUser={currentUser}
                         onRequestLogin={() => { setIsPaymentModalOpen(false); handleLoginClick(false); setPostLoginPaymentIntent(paymentModalIntent); }}
                         paymentType={paymentModalIntent.type}

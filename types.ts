@@ -112,6 +112,7 @@ export interface Package {
         endDate?: string;
     };
     attendanceType?: 'أونلاين' | 'حضوري';
+    currency?: string;
 }
 
 export interface NoteResource {
@@ -198,6 +199,7 @@ export interface Workshop {
     packages?: Package[];
     has_multiple_packages?: boolean; // API field
     price?: number;
+    currency?: string;
     paymentLink?: string;
     recordings?: Recording[];
     notes?: NoteResource[];

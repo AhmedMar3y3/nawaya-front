@@ -24,13 +24,14 @@ interface PaymentModalProps {
         swift: string;
     };
     recipientDetails?: any;
+    currency?: string;
     onBack?: () => void;
     externalSuccess?: boolean;
 }
 
 type PaymentMethod = 'CARD' | 'BANK_TRANSFER';
 
-const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onCardPaymentSubmit, onBankPaymentSubmit, itemTitle, itemPackageName, amount, currentUser, onRequestLogin, paymentType, paymentOptions, bankAccount, recipientDetails, onBack, externalSuccess }) => {
+const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onCardPaymentSubmit, onBankPaymentSubmit, itemTitle, itemPackageName, amount, currentUser, onRequestLogin, paymentType, paymentOptions, bankAccount, recipientDetails, currency, onBack, externalSuccess }) => {
     const { drhopeData } = useUser();
 
     const paymentSettings = useMemo(() => ({
@@ -232,7 +233,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onCardPaym
                                     <p className="text-xs text-slate-400 font-medium">المبلغ الإجمالي للدفع</p>
                                     <div className="flex items-center justify-center gap-2 mt-1">
                                         <span className="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-yellow-400">{amount.toFixed(2)}</span>
-                                        <span className="text-sm font-bold text-yellow-500 mt-2">درهم</span>
+                                        <span className="text-sm font-bold text-yellow-500 mt-2">{currency || 'درهم'}</span>
                                     </div>
                                 </div>
                             </div>
@@ -346,7 +347,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onCardPaym
                                 ) : selectedMethod === 'CARD' ? (
                                     <>
                                         <LockClosedIcon className="w-5 h-5" />
-                                        <span>دفع آمن {amount.toFixed(2)} درهم</span>
+                                        <span>دفع آمن {amount.toFixed(2)} {currency || 'درهم'}</span>
                                     </>
                                 ) : (
                                     <span>لقد قمت بالتحويل، إرسال الإيصال</span>

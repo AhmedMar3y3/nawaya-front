@@ -329,6 +329,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         isVisible: true,
                         has_multiple_packages: w.has_multiple_packages,
                         price: w.price || 0,
+                        currency: w.currency || w.currency_symbol || w.currency_name || w.currency_code || 'درهم',
                         packages: [],
                         reviews: [],
                         certificatesIssued: true,
@@ -442,7 +443,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     features: p.features, // Can be string (HTML) or array
                     isActive: p.is_active,
                     attendanceType: existing?.location === 'حضوري' ? 'حضوري' : 'أونلاين', // Infer or default
-                    availability: p.offer_expiry_date ? { endDate: p.offer_expiry_date } : undefined
+                    availability: p.offer_expiry_date ? { endDate: p.offer_expiry_date } : undefined,
+                    currency: p.currency || p.currency_symbol || p.currency_name || p.currency_code || w.currency || w.currency_symbol || w.currency_name || w.currency_code || existing?.currency || 'درهم'
                 })) || existing?.packages || [];
 
                 const details: Workshop = {
@@ -462,6 +464,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     country: existing?.country || '',
                     isRecorded: w.type_label === 'مسجلة' || existing?.isRecorded || false,
                     price: w.price || getPackageEffectivePrice(packages[0]) || existing?.price || 0,
+                    currency: w.currency || w.currency_symbol || w.currency_name || w.currency_code || existing?.currency || 'درهم',
                     zoomLink: w.online_link || w.zoom_link || existing?.zoomLink || '',
                     isVisible: true,
                     has_gift_workshop: w.has_gift_workshop,

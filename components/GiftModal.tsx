@@ -101,7 +101,7 @@ const GiftModal: React.FC<GiftModalProps> = ({ workshop, selectedPackage, onClos
                 <footer className="p-5 flex-shrink-0 bg-black/20 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-4">
                     <div className="text-center sm:text-right">
                         <p className="text-xs text-slate-400 font-medium">إجمالي الدفع</p>
-                        <p className="text-2xl font-bold text-white">{price.toFixed(2)} <span className="text-sm font-normal text-fuchsia-300">درهم</span></p>
+                        <p className="text-2xl font-bold text-white">{price.toFixed(2)} <span className="text-sm font-normal text-fuchsia-300">{workshop?.currency || 'درهم'}</span></p>
                     </div>
                     <button type="submit" className="w-full sm:w-auto bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white font-bold py-3 px-8 rounded-xl shadow-lg shadow-fuchsia-900/40 transition-transform transform hover:scale-105 border border-fuchsia-500/20">
                         الانتقال إلى الدفع

@@ -53,7 +53,7 @@ const PayItForwardModal: React.FC<PayItForwardModalProps> = ({ workshop, onClose
             <div className="bg-black/20 p-5 rounded-xl border border-slate-700 space-y-4">
                 <div className="flex justify-between items-center text-sm font-bold text-white">
                     <span>قيمة المقعد الواحد</span>
-                    <span className="text-fuchsia-400 text-lg">{seatPrice} درهم</span>
+                    <span className="text-fuchsia-400 text-lg">{seatPrice} {workshop?.currency || 'درهم'}</span>
                 </div>
 
                 <div className="flex items-center justify-between bg-slate-800/50 p-2 rounded-lg border border-slate-600">
@@ -79,7 +79,7 @@ const PayItForwardModal: React.FC<PayItForwardModalProps> = ({ workshop, onClose
 
             <div className="flex justify-between items-center px-2">
                 <span className="text-slate-300">الإجمالي للدفع:</span>
-                <span className="text-3xl font-bold text-white">{totalAmount} <span className="text-base text-fuchsia-400">درهم</span></span>
+                <span className="text-3xl font-bold text-white">{totalAmount} <span className="text-base text-fuchsia-400">{workshop?.currency || 'درهم'}</span></span>
             </div>
         </div>
 

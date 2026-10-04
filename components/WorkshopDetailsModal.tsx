@@ -200,7 +200,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                 ) : (
                                     <>
                                         <span className="block text-3xl sm:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-violet-300 to-fuchsia-400 my-2">{activeWorkshop.price}</span>
-                                        <p className="text-xs sm:text-sm text-slate-400">درهم / وما يعادله من عملات اخري</p>
+                                        <p className="text-xs sm:text-sm text-slate-400">{activeWorkshop.currency || 'درهم'} / وما يعادله من عملات اخري</p>
                                     </>
                                 )}
                             </div>
@@ -263,7 +263,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                         ) : (
                                                             <span className="font-bold text-xl sm:text-2xl text-fuchsia-300">{pkg.price}</span>
                                                         )}
-                                                        <span className="text-sm text-slate-400"> درهم</span>
+                                                        <span className="text-sm text-slate-400"> {pkg.currency || activeWorkshop.currency || 'درهم'}</span>
                                                     </div>
                                                 </div>
                                             </div>

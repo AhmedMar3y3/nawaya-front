@@ -188,7 +188,7 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
                 <div className="flex items-center gap-x-1">
                   <TagIcon className={`w-4 h-4 sm:w-5 sm:h-5 ${iconColorClass} flex-shrink-0`} />
                   <span className="text-xl sm:text-2xl font-black text-slate-800">{priceToDisplay}</span>
-                  <span className="text-[10px] sm:text-xs text-slate-500 font-bold mt-1">درهم</span>
+                  <span className="text-[10px] sm:text-xs text-slate-500 font-bold mt-1">{workshop.currency || 'درهم'}</span>
                 </div>
               ) : null}
               <button
@@ -212,7 +212,7 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
               <div className="flex items-center gap-x-1">
                 <TagIcon className={`w-4 h-4 sm:w-5 sm:h-5 ${iconColorClass} flex-shrink-0`} />
                 <span className="text-xl sm:text-2xl font-black text-slate-800">{priceToDisplay}</span>
-                <span className="text-[10px] sm:text-xs text-slate-500 font-bold mt-1">درهم</span>
+                <span className="text-[10px] sm:text-xs text-slate-500 font-bold mt-1">{workshop.currency || 'درهم'}</span>
               </div>
             ) : (
               <div className="text-xs sm:text-sm text-slate-500 font-medium">التفاصيل بالداخل</div>
