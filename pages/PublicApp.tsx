@@ -260,7 +260,7 @@ const PublicApp: React.FC = () => {
 
     const handleLoginClick = (hideRegister = false) => {
         setAuthModalInitialView('login');
-        setAuthModalHideRegister(hideRegister);
+        setAuthModalHideRegister(false);
         setIsAuthModalOpen(true);
     };
 
@@ -433,7 +433,7 @@ const PublicApp: React.FC = () => {
     const handleLiveStreamCardLogin = () => {
         setPendingHubAction('live'); // Set intent to 'live'
         setReturnToHub(false); // Do not return to hub on cancel, just stay on page
-        handleLoginClick(true);
+        handleLoginClick(false);
     };
 
     // Handles Auth Modal Closing (X button)
@@ -483,7 +483,7 @@ const PublicApp: React.FC = () => {
                 fetchProfile(); // Sync profile data before opening
                 setIsProfileOpen(true);
             } else {
-                handleLoginClick(true);
+                handleLoginClick(false);
             }
         }
         else if (target === Page.REVIEWS) setIsReviewsModalOpen(true);
@@ -916,7 +916,7 @@ const PublicApp: React.FC = () => {
                 onClose={handleAuthModalClose}
                 onSuccess={handleAuthModalSuccess}
                 initialView={authModalInitialView}
-                showRegisterView={!authModalHideRegister}
+                showRegisterView={true}
             />
             {openedWorkshopId && <Suspense fallback={null}><WorkshopDetailsModal workshop={workshops.find(w => w.id === openedWorkshopId)!} onClose={() => setOpenedWorkshopId(null)} onEnrollRequest={handleEnrollRequest} onGiftRequest={handleGiftRequest} showToast={showToast} /></Suspense>}
             {isPaymentModalOpen && paymentModalIntent && (
@@ -1023,7 +1023,7 @@ const PublicApp: React.FC = () => {
                         } else {
                             setReturnToHub(true);
                             setPendingHubAction('profile');
-                            handleLoginClick(true);
+                            handleLoginClick(false);
                         }
                     } else if (target === 'live') {
                         if (currentUser) {
@@ -1031,7 +1031,7 @@ const PublicApp: React.FC = () => {
                         } else {
                             setReturnToHub(true);
                             setPendingHubAction('live');
-                            handleLoginClick(true);
+                            handleLoginClick(false);
                         }
                     } else if (target === 'new') {
                         setCurrentPage(Page.WORKSHOPS);

@@ -158,8 +158,7 @@ const Header: React.FC<HeaderProps> = ({
     if (user) {
       onNavigate(Page.PROFILE);
     } else {
-      // Hide registration when clicking profile
-      onLoginClick(true);
+      onLoginClick(false);
     }
   };
 

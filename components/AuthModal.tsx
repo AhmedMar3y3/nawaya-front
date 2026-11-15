@@ -152,16 +152,20 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
       return;
     }
 
-    const { emailUser, phoneUser } = checkRegistrationAvailability(email, fullPhoneNumber);
-    if (emailUser) {
-      setError('هذا الايميل مسجل لدينا');
-      return;
-    }
-    if (phoneUser) {
-      setError('هذا الرقم مسجل لدينا');
+    // 1. إذا كان البريد ورقم الهاتف مسجلين بالفعل في قاعدة البيانات، نوصله مباشرة (تسجيل دخول) بدلاً من إنشاء حساب مكرر
+    const loginResult = await login(email, fullPhoneNumber);
+    if (loginResult.user) {
+      const claimedCount = checkAndClaimPendingGifts(loginResult.user);
+      onSuccess(loginResult.user, 'هذا الحساب مسجل بالفعل، تم تسجيل دخولك بنجاح.');
       return;
     }
 
+    if (loginResult.error === 'concurrent_session') {
+      setError('هذا الحساب مسجل دخوله حالياً على جهاز آخر. يرجى تسجيل الخروج أولاً.');
+      return;
+    }
+
+    // 2. إذا لم يكن الحساب مسجلاً، نتابع إنشاء الحساب
     // Find the selected country to get its ID
     const selectedCountry = countries.find(c => c.code === selectedCountryCode);
     if (!selectedCountry) {
@@ -175,12 +179,16 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
     if (result.user) {
       // Auto-claim gifts on registration based on phone number
       const claimedCount = checkAndClaimPendingGifts(result.user);
-      if (claimedCount > 0) {
-        // Notification is handled by the caller or App.tsx via toast usually
-      }
       onSuccess(result.user, result.message);
     } else {
-      setError(result.error || 'فشل إنشاء الحساب');
+      const errorMsg = result.error || '';
+      if (errorMsg.includes('البريد') || errorMsg.toLowerCase().includes('email')) {
+        setError('البريد الإلكتروني مسجل لدينا بالفعل برقم هاتف آخر. يرجى التأكد من رقم الهاتف أو تسجيل الدخول.');
+      } else if (errorMsg.includes('الهاتف') || errorMsg.toLowerCase().includes('phone') || errorMsg.includes('رقم')) {
+        setError('رقم الهاتف مسجل لدينا بالفعل ببريد إلكتروني آخر. يرجى التأكد من البريد الإلكتروني أو تسجيل الدخول.');
+      } else {
+        setError(errorMsg || 'فشل إنشاء الحساب');
+      }
     }
   };
 
@@ -344,7 +352,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
               سجل الدخول
             </button>
           </p>
-        ) : showRegisterView && (
+        ) : (
           <p className="mt-4 text-center text-sm">
             ليس لديك حساب؟
             <button type="button" onClick={() => { setView('register'); setIsVerified(false); setLoginHint(null); }} className="font-bold text-fuchsia-400 hover:underline mx-2">

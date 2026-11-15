@@ -1535,7 +1535,11 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const formData = new FormData();
             formData.append('full_name', fullName);
             formData.append('email', email);
-            formData.append('phone', phone);
+            let cleanPhone = phone.replace(/^\+/, '').trim();
+            if (cleanPhone.startsWith('2020')) cleanPhone = cleanPhone.substring(2);
+            if (cleanPhone.startsWith('200')) cleanPhone = '20' + cleanPhone.substring(3);
+            cleanPhone = cleanPhone.replace('+', '');
+            formData.append('phone', cleanPhone);
             formData.append('country_id', countryId.toString());
 
             const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.AUTH.REGISTER}`, {
