@@ -199,6 +199,8 @@ export interface Workshop {
     packages?: Package[];
     has_multiple_packages?: boolean; // API field
     price?: number;
+    demo_video_url?: string | null;
+    image?: string | null;
     currency?: string;
     paymentLink?: string;
     recordings?: Recording[];

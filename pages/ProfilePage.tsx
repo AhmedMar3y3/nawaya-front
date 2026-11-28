@@ -1,9 +1,10 @@
+import EmptyState from '../components/EmptyState';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import axios from 'axios';
 import AudioPlayer from '../components/AudioPlayer';
 import { Workshop, Subscription, User, NoteResource, Recording, ConsultationRequest, SubscriptionStatus } from '../types';
-import { CloseIcon, VideoIcon, CalendarIcon, ChevronDownIcon, EyeIcon, AcademicCapIcon, UserCircleIcon, LightBulbIcon, DocumentTextIcon, StarIcon, ChatBubbleLeftRightIcon, CreditCardIcon, ShieldCheckIcon, TrashIcon, PencilIcon, GlobeAltIcon, ReceiptTaxIcon, CheckCircleIcon, InformationCircleIcon, EnvelopeIcon, PhoneIcon, MusicalNoteIcon, ClockIcon, DownloadIcon, SparklesIcon, LinkIcon } from '../components/icons';
+import { CloseIcon, VideoIcon, CalendarIcon, ChevronDownIcon, EyeIcon, AcademicCapIcon, UserCircleIcon, LightBulbIcon, DocumentTextIcon, StarIcon, ChatBubbleLeftRightIcon, CreditCardIcon, ShieldCheckIcon, TrashIcon, PencilIcon, GlobeAltIcon, ReceiptTaxIcon, CheckCircleIcon, InformationCircleIcon, EnvelopeIcon, PhoneIcon, MusicalNoteIcon, ClockIcon, DownloadIcon } from '../components/icons';
 import { useUser } from '../context/UserContext';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
 import { formatArabicDate, formatArabicTime, isWorkshopExpired, toEnglishDigits, parseArabicDateRange, parseWorkshopDateTime, normalizeArabicText } from '../utils';
@@ -36,7 +37,7 @@ interface ProfilePageProps {
 }
 
 type RecordingStatus = 'AVAILABLE' | 'NOT_YET_AVAILABLE' | 'EXPIRED';
-type ProfileView = 'my_workshops' | 'recommendations' | 'hope_reflections';
+type ProfileView = 'my_workshops' | 'recommendations';
 
 interface RecordingAccess {
     status: RecordingStatus;
@@ -158,19 +159,19 @@ const AddReviewForm: React.FC<{ workshopId: number; subscriptionId: string; onRe
     };
 
     return (
-        <div className="mt-4 pt-4 border-t border-white/20">
+        <div className="nawaya-review-editor">
             <h5 className="font-bold text-fuchsia-300 mb-3">أضف تقييمك</h5>
             <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-2">تقييمك:</label>
-                    <div className="flex items-center gap-x-1" dir="ltr">
+                    <span className="block text-sm font-medium text-slate-300 mb-2">تقييمك</span>
+                    <div className="nawaya-rating" role="group" aria-label="تقييم الورشة">
                         {[1, 2, 3, 4, 5].map((star) => (
                             <button
                                 key={star}
                                 type="button"
                                 onClick={() => setRating(star)}
-                                className="focus:outline-none"
-                                aria-label={`Rate ${star} stars`}
+                                aria-pressed={rating === star}
+                                aria-label={`تقييم ${star} من 5`}
                                 disabled={isSubmitting}
                             >
                                 <StarIcon
@@ -200,7 +201,7 @@ const AddReviewForm: React.FC<{ workshopId: number; subscriptionId: string; onRe
                 <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full bg-theme-gradient-btn text-white font-bold py-2 px-4 rounded-lg transition-transform transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="bg-theme-gradient-btn text-white font-bold py-2.5 px-5 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {isSubmitting ? 'جاري الإرسال...' : 'إرسال التقييم'}
                 </button>
@@ -210,27 +211,6 @@ const AddReviewForm: React.FC<{ workshopId: number; subscriptionId: string; onRe
 };
 
 
-/** Small helper component for collapsible long text in Hope Illuminations */
-const ExpandableText: React.FC<{ text: string; limit?: number }> = ({ text, limit = 300 }) => {
-    const [expanded, setExpanded] = useState(false);
-    const isLong = text.length > limit;
-    return (
-        <div className="p-4 text-right">
-            <p className={`text-slate-300 text-sm leading-relaxed whitespace-pre-wrap font-normal transition-all duration-300 ${!expanded && isLong ? 'line-clamp-4' : ''}`}>
-                {text}
-            </p>
-            {isLong && (
-                <button
-                    onClick={() => setExpanded(e => !e)}
-                    className="mt-2 text-xs font-bold text-fuchsia-400 hover:text-fuchsia-300 transition-colors flex items-center gap-1"
-                >
-                    {expanded ? '▲ عرض أقل' : '▼ اقرأ المزيد'}
-                </button>
-            )}
-        </div>
-    );
-};
-
 const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlayRecording, onViewAttachment, onViewRecommendedWorkshop, showToast, onPayForConsultation, onViewInvoice, onViewCertificate, onDownloadNote, onOpenPayment }) => {
 
     // REMOVED updateSubscription from destructuring as it's no longer available in UserContextType
@@ -239,9 +219,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
     const [activeView, setActiveView] = useState<ProfileView>('my_workshops');
     const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
     const [isLoadingRecs, setIsLoadingRecs] = useState(false);
-    const [hopeItems, setHopeItems] = useState<any[]>([]);
-    const [isLoadingHope, setIsLoadingHope] = useState(false);
-    const [hopeError, setHopeError] = useState<string | null>(null);
     const hasAutoGeneratedRef = useRef(false); // Ref to track if we've already tried auto-generating in this session
     const hasAttemptedFetchSuggestionsRef = useRef(false); // Ref for fetchSuggestions loop fix
     const hasFetchedProfileDataRef = useRef(false); // Ref for profile fetch guard
@@ -373,32 +350,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
         }
     };
 
-    const fetchHopeItems = async () => {
-        setIsLoadingHope(true);
-        setHopeError(null);
-        try {
-            const token = localStorage.getItem('auth_token');
-            const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.DRHOPE.IMPORTANT_FILES}`, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                }
-            });
-            const resJson = await response.json();
-            if (response.ok && resJson.key === 'success') {
-                setHopeItems(resJson.data || []);
-            } else {
-                setHopeError(resJson.msg || 'حدث خطأ أثناء تحميل قبس من نور');
-            }
-        } catch (error) {
-            console.error('Error fetching Hope items:', error);
-            setHopeError('حدث خطأ في الاتصال بالخادم');
-        } finally {
-            setIsLoadingHope(false);
-        }
-    };
-
     // Fetch profile data from API
     useEffect(() => {
         const fetchProfileData = async () => {
@@ -442,13 +393,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
             fetchSuggestions(false);
         }
     }, [isOpen, activeView, recommendations.length, isLoadingRecs]);
-
-    // Fetch Hope items when tab is active
-    useEffect(() => {
-        if (isOpen && activeView === 'hope_reflections') {
-            fetchHopeItems();
-        }
-    }, [isOpen, activeView]);
 
     const subscriptions = useMemo(() => {
         if (!profileData?.active_subscriptions || !Array.isArray(profileData.active_subscriptions)) return [];
@@ -728,17 +672,20 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
         return null;
     }
 
-    const tabClass = (view: ProfileView) => `py-3 px-4 text-sm font-bold border-b-2 flex items-center gap-x-2 ${activeView === view ? 'text-white border-fuchsia-500' : 'text-slate-400 border-transparent hover:text-white'}`;
+    const profileTabs = [
+        { id: 'my_workshops' as const, label: 'ورشاتي واستشاراتي', Icon: AcademicCapIcon },
+        { id: 'recommendations' as const, label: 'ورش مقترحة', Icon: LightBulbIcon },
+    ];
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-70 flex justify-center items-center z-[60] p-4 transition-opacity duration-300" onClick={onClose}>
-            <div className="bg-theme-gradient text-slate-200 rounded-lg shadow-2xl w-full max-w-4xl border border-violet-500/50 max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
-                <header className="p-4 flex justify-between items-center border-b border-violet-500/30 flex-shrink-0">
+        <div className="nawaya-modal-backdrop fixed inset-0 bg-black bg-opacity-70 flex justify-center items-center z-[60] p-4 transition-opacity duration-300" onClick={onClose}>
+            <div role="dialog" aria-modal="true" aria-label="الملف الشخصي" className="nawaya-modal-panel nawaya-profile-panel" onClick={(e) => e.stopPropagation()}>
+                <header className="nawaya-profile-chrome">
                     <h2 className="text-xl font-bold text-white">الملف الشخصي</h2>
-                    <button onClick={onClose} className="p-2 rounded-full hover:bg-white/10"><CloseIcon className="w-6 h-6" /></button>
+                    <button onClick={onClose} aria-label="إغلاق الملف الشخصي" className="p-2 rounded-xl hover:bg-white/10"><CloseIcon className="w-6 h-6" /></button>
                 </header>
 
-                <div className="px-4 sm:px-10 py-4 sm:py-6 bg-black/10 border-b border-violet-500/10">
+                <div className="nawaya-profile-scroll"><div className="nawaya-profile-identity">
                     {/* Mobile: compact horizontal card, Desktop: existing layout */}
                     <div className="flex flex-row md:flex-row gap-4 items-start">
                         {/* Avatar */}
@@ -746,8 +693,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-fuchsia-500/20 to-purple-700/20 border border-fuchsia-500/30 flex items-center justify-center shadow-lg shadow-fuchsia-500/10">
                                 <UserCircleIcon className="w-10 h-10 sm:w-12 sm:h-12 text-fuchsia-400" />
                             </div>
-                            {/* Online dot */}
-                            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-[#1e0a3c] shadow-md shadow-emerald-300/40" />
+
                         </div>
 
                         {/* Info */}
@@ -826,14 +772,14 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                 <>
                                     {/* Name + edit inline */}
                                     <div className="flex items-center gap-2 flex-wrap">
-                                        <h3 className="text-base sm:text-xl font-bold text-white tracking-wide truncate">{user.fullName}</h3>
+                                        <h3 className="text-xl sm:text-3xl font-black text-white break-words">{user.fullName}</h3>
                                         <button
                                             onClick={handleStartEditing}
-                                            title="تعديل الملف"
+                                            title="تعديل الملف" aria-label="تعديل الملف"
                                             className="flex items-center gap-1 px-2.5 py-1 bg-fuchsia-500/10 hover:bg-fuchsia-500/20 border border-fuchsia-500/30 rounded-lg text-xs font-bold text-fuchsia-300 transition-all hover:text-fuchsia-200 group flex-shrink-0"
                                         >
                                             <PencilIcon className="w-3 h-3 group-hover:scale-110 transition-transform" />
-                                            <span className="hidden sm:inline">تعديل</span>
+
                                         </button>
                                     </div>
                                     {/* Contact info */}
@@ -898,18 +844,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                     </div>
                 </div>
 
-                <div className="border-b border-slate-700/50 flex-shrink-0">
-                    {/* Mobile: 2-col grid so first 2 tabs are side by side, Hope tab spans full width below */}
-                    {/* Desktop (sm+): normal horizontal flex row */}
-                    <nav className="grid grid-cols-2 sm:flex sm:space-x-4 px-4 sm:px-6">
-                        <button onClick={() => setActiveView('my_workshops')} className={`${tabClass('my_workshops')} justify-center sm:justify-start`}><AcademicCapIcon className="w-5 h-5" /><span className="truncate">ورشاتي واستشاراتي</span></button>
-                        <button onClick={() => setActiveView('hope_reflections')} className={`${tabClass('hope_reflections')} justify-center sm:justify-start `}><SparklesIcon className="w-5 h-5" /><span>قبس من نور</span></button>
-
-                        <button onClick={() => setActiveView('recommendations')} className={`${tabClass('recommendations')}    col-span-2 sm:col-span-1 justify-center sm:justify-start`}><LightBulbIcon className="w-5 h-5" /><span className="truncate">ورشات مقترحة لك</span></button>
+                <div className="nawaya-profile-layout">
+                    <nav className="nawaya-profile-nav" aria-label="أقسام حسابي">
+                        {profileTabs.map(({ id, label, Icon }) => <button key={id} onClick={() => setActiveView(id)} aria-pressed={activeView === id}>
+                            <Icon className="h-5 w-5 shrink-0" />{label}
+                        </button>)}
                     </nav>
-                </div>
-
-                <div className="flex-grow overflow-y-auto p-6 space-y-8">
+                <div key={activeView} className="nawaya-profile-content">
                     {activeView === 'my_workshops' ? (
                         <>
                             {/* Hero Section: Next Live Workshop */}
@@ -1010,6 +951,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                 </div>
                             )}
 
+                            {sortedSubscriptions.length === 0 && <EmptyState kind="workshops" title="لم تشتركي في أي ورشة بعد"
+                                description="ستظهر اشتراكاتك وتسجيلات الورش المتاحة لك هنا." />}
                             {/* Subscribed Workshops List */}
                             {sortedSubscriptions.length > 0 && (
                                 <section>
@@ -1041,47 +984,28 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                             );
 
                                             return (
-                                                <div key={sub.id} className={`bg-black/20 rounded-xl overflow-hidden border-2 transition-all duration-300 ${isExpanded ? 'border-fuchsia-500/50 shadow-lg shadow-fuchsia-500/10' : 'border-slate-700/50 hover:border-fuchsia-500/30'}`}>
-                                                    {/* Header Row */}
-                                                    <div className="w-full p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 hover:bg-fuchsia-500/10 transition-colors cursor-pointer" onClick={() => setExpandedId(isExpanded ? null : sub.id)}>
-                                                        <div className="flex flex-col gap-1">
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="font-bold text-white text-lg">{workshop.title}</span>
-                                                                {sub.isYearly && (
-                                                                    <span className="inline-flex items-center gap-1 bg-fuchsia-500/20 text-fuchsia-300 text-[10px] px-2.5 py-1 rounded-full border border-fuchsia-500/30 font-black">
-                                                                        إشتراك سنوي
-                                                                    </span>
-                                                                )}
-                                                                {showLiveStreamButton && !sub.isExpired && (
-                                                                    <span className="inline-flex items-center gap-1 bg-red-600 text-white text-[10px] px-2 py-0.5 rounded-full animate-pulse">LIVE</span>
-                                                                )}
-                                                            </div>
-                                                            <div className="flex items-center gap-2 text-xs text-slate-400">
-                                                                <CalendarIcon className="w-3 h-3" />
-                                                                <span>
-                                                                    {fullDateValue}
-                                                                </span>
-                                                            </div>
-                                                        </div>
+                                                <article key={sub.id} className="nawaya-subscription-card" data-open={isExpanded}>
+                                                    <button type="button" className="nawaya-subscription-toggle" aria-expanded={isExpanded}
+                                                        aria-controls={`subscription-details-${sub.id}`} onClick={() => setExpandedId(isExpanded ? null : sub.id)}>
+                                                        <span className="nawaya-subscription-icon" aria-hidden="true">
+                                                            {workshop.isRecorded ? <VideoIcon className="h-6 w-6" /> : <CalendarIcon className="h-6 w-6" />}
+                                                        </span>
+                                                        <span className="nawaya-subscription-name">
+                                                            <strong>{workshop.title}</strong>
+                                                            <span>{fullDateValue}{sub.isYearly && ' · اشتراك سنوي'}</span>
+                                                        </span>
+                                                        {sub.attended && <span title="تم الحضور"><CheckCircleIcon className="h-5 w-5 text-green-400" /><span className="sr-only">تم الحضور</span></span>}
+                                                        <span className="nawaya-subscription-status" data-status={sub.isSuspended ? 'suspended' : sub.isExpired ? 'expired' : 'active'}>
+                                                            {sub.isSuspended ? 'معلّق' : sub.isExpired ? 'منتهٍ' : 'سارٍ'}
+                                                        </span>
+                                                        <ChevronDownIcon className={`h-5 w-5 shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                                                    </button>
 
-                                                        <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-                                                            {/* Direct Live Button - Visible when collapsed too! */}
-                                                            {/* Direct Live Button Removed */}
-
-                                                            {sub.attended && (
-                                                                <span className="flex items-center gap-x-1 text-green-400 text-xs font-bold" title="تم الحضور">
-                                                                    <CheckCircleIcon className="w-5 h-5" />
-                                                                </span>
-                                                            )}
-                                                            <ChevronDownIcon className={`w-5 h-5 text-slate-400 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
-                                                        </div>
-                                                    </div>
-
-                                                    <div className={`transition-all duration-500 ease-in-out overflow-hidden ${isExpanded ? 'max-h-[1500px]' : 'max-h-0'}`}>
-                                                        <div className="p-4 space-y-6 border-t-2 border-slate-700/50">
+                                                    <div id={`subscription-details-${sub.id}`} hidden={!isExpanded}>
+                                                        <div className="nawaya-subscription-detail">
                                                             <div>
                                                                 <h4 className="text-sm font-bold text-fuchsia-300 mb-3 text-right">تفاصيل الورشة</h4>
-                                                                <div className="space-y-3 text-sm text-slate-300 bg-black/20 p-3 rounded-md">
+                                                                <div className="nawaya-subscription-facts">
                                                                     {!workshop.isRecorded && fullDateValue && (
                                                                         <div className="flex items-center justify-start gap-x-3">
                                                                             <CalendarIcon className="w-5 h-5 text-fuchsia-400 flex-shrink-0" />
@@ -1096,7 +1020,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                     )}
 
                                                                     {/* Subscription Type & Current Status Breakdown */}
-                                                                    <div className="mt-3 pt-3 border-t border-white/10">
+                                                                    <div className="nawaya-subscription-fact-group">
                                                                         {sub.package_type && (
                                                                             <div className="flex items-center gap-x-2 bg-white/5 p-2 rounded">
                                                                                 <span className="text-slate-400 text-sm">نوع اشتراكك:</span>
@@ -1292,7 +1216,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                             {canAddReview && <AddReviewForm workshopId={workshop.id} subscriptionId={sub.id} onReviewAdded={handleReviewAdded} />}
                                                         </div>
                                                     </div>
-                                                </div>
+                                                </article>
                                             );
                                         })}
                                     </div>
@@ -1395,7 +1319,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                             )}
 
                         </>
-                    ) : activeView === 'recommendations' ? (
+                    ) : (
                         <section>
                             {isLoadingRecs ? (
                                 <div className="flex flex-col items-center justify-center p-12 space-y-4">
@@ -1460,208 +1384,10 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                 </div>
                             )}
                         </section>
-                    ) : (
-                        <section className="space-y-6">
-                            <div className="flex justify-between items-center mb-4">
-                                <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                                    <SparklesIcon className="w-6 h-6 text-fuchsia-400 animate-pulse" />
-                                    <span>قبس من نور</span>
-                                </h3>
-                                <button
-                                    onClick={fetchHopeItems}
-                                    disabled={isLoadingHope}
-                                    className="text-xs bg-white/5 hover:bg-white/10 px-4 py-1.5 rounded-full border border-white/10 transition-colors text-slate-300 flex items-center gap-1"
-                                >
-                                    {isLoadingHope ? 'جاري التحديث...' : 'تحديث البيانات'}
-                                </button>
-                            </div>
-
-                            {isLoadingHope ? (
-                                <div className="flex flex-col items-center justify-center p-12 space-y-4">
-                                    <div className="w-12 h-12 border-4 border-fuchsia-500/30 border-t-fuchsia-500 rounded-full animate-spin"></div>
-                                    <p className="text-slate-400 font-bold">جاري تحميل قبس من نور...</p>
-                                </div>
-                            ) : hopeError ? (
-                                <div className="text-center p-8 bg-red-500/10 border border-red-500/30 rounded-xl space-y-4">
-                                    <p className="text-red-400 font-medium">{hopeError}</p>
-                                    <button
-                                        onClick={fetchHopeItems}
-                                        className="bg-red-500/20 hover:bg-red-500/30 text-red-200 px-4 py-2 rounded-lg text-sm transition-colors border border-red-500/40"
-                                    >
-                                        إعادة المحاولة
-                                    </button>
-                                </div>
-                            ) : hopeItems.length === 0 ? (
-                                <div className="text-center p-12 bg-gradient-to-br from-fuchsia-900/40 to-purple-900/40 rounded-2xl border border-fuchsia-500/30 shadow-xl shadow-fuchsia-500/10 relative overflow-hidden">
-                                    <div className="absolute top-0 right-0 w-32 h-32 bg-fuchsia-500/10 rounded-full blur-3xl -z-10"></div>
-                                    <div className="w-20 h-20 bg-theme-gradient-btn rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-fuchsia-500/40">
-                                        <SparklesIcon className="w-10 h-10 text-white" />
-                                    </div>
-                                    <h3 className="text-xl font-bold text-white mb-2">لا توجد إشراقات بعد</h3>
-                                    <p className="text-slate-300 max-w-sm mx-auto leading-relaxed">
-                                        لم يتم نشر أي إشراقات أو ملفات مهمة من قبل د. هوب حتى الآن. ترقبوها قريباً!
-                                    </p>
-                                </div>
-                            ) : (
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    {hopeItems.map((item) => {
-                                        const isAudio = item.content_type === 'audio' || (item.content_type === 'file' && /\.(mp3|m4a|wav|ogg|aac|flac)(\?.*)?$/i.test(item.value));
-                                        const isText = item.content_type === 'text';
-
-
-                                        return (
-
-                                            <div
-                                                key={item.id}
-                                                className={`bg-black/20 border-2 border-slate-700/50 rounded-xl p-5 shadow-lg hover:border-fuchsia-500/30 transition-all duration-300 flex flex-col justify-between group overflow-hidden relative${isText ? ' md:col-span-2' : ''}`}
-                                            >
-                                                <div className="absolute -top-10 -left-10 w-24 h-24 bg-fuchsia-500/5 rounded-full blur-2xl group-hover:bg-fuchsia-500/10 transition-all duration-500"></div>
-
-                                                <div className="space-y-4">
-                                                    {/* Header: Title and Type Badge */}
-                                                    <div className="flex justify-between items-start gap-4">
-                                                        <h4 className="font-bold text-white text-lg group-hover:text-fuchsia-300 transition-colors leading-snug">
-                                                            {item.title}
-                                                        </h4>
-                                                        <span className={`text-[10px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider shrink-0 ${item.content_type === 'link' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' :
-                                                            isAudio ? 'bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30' :
-                                                                item.content_type === 'file' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
-                                                                    item.content_type === 'video' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' :
-                                                                        item.content_type === 'image' ? 'bg-pink-500/20 text-pink-300 border border-pink-500/30' :
-                                                                            isText ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
-                                                                                'bg-slate-500/20 text-slate-300 border border-slate-500/30'
-                                                            }`}>
-                                                            {item.content_type === 'link' ? 'رابط' :
-                                                                isAudio ? 'صوت' :
-                                                                    item.content_type === 'file' ? 'ملف' :
-                                                                        item.content_type === 'video' ? 'فيديو' :
-                                                                            item.content_type === 'image' ? 'صورة' :
-                                                                                isText ? 'نص' :
-                                                                                    'محتوى'}
-                                                        </span>
-                                                    </div>
-
-                                                    {/* Main Content Area */}
-                                                    <div className="relative rounded-xl overflow-hidden bg-black/20 border border-slate-700/30 p-1">
-                                                        {isText && (
-                                                            <ExpandableText text={item.value} />
-                                                        )}
-
-                                                        {item.content_type === 'image' && (
-                                                            <div className="relative group/img overflow-hidden rounded-lg aspect-video flex items-center justify-center bg-black/40">
-                                                                <img
-                                                                    src={item.value}
-                                                                    alt={item.title}
-                                                                    className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-500 cursor-pointer"
-                                                                    onClick={() => window.open(item.value, '_blank')}
-                                                                />
-                                                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-                                                                    <span className="text-white text-xs bg-black/60 px-3 py-1.5 rounded-full border border-white/10 font-bold flex items-center gap-1.5">
-                                                                        <EyeIcon className="w-4 h-4" />
-                                                                        عرض الصورة كاملة
-                                                                    </span>
-                                                                </div>
-                                                            </div>
-                                                        )}
-
-                                                        {item.content_type === 'video' && (
-                                                            <video
-                                                                controls
-                                                                controlsList="nodownload"
-                                                                onContextMenu={(e: React.MouseEvent) => e.preventDefault()}
-                                                                src={item.value}
-                                                                className="w-full aspect-video object-cover rounded-lg"
-                                                            >
-                                                                متصفحك لا يدعم تشغيل الفيديو.
-                                                            </video>
-                                                        )}
-
-                                                        {isAudio && (
-                                                            <div className="p-3 space-y-2">
-                                                                <div className="rounded-xl overflow-hidden border border-fuchsia-500/20 bg-black/40">
-                                                                    <div className="p-2">
-                                                                        <AudioPlayer src={item.value} className="w-full" />
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        )}
-
-                                                        {item.content_type === 'file' && !isAudio && (
-                                                            <button
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    const urlName = item.value.split('?')[0].split('/').pop() || item.title || 'مذكرة.pdf';
-                                                                    onDownloadNote({
-                                                                        name: item.title || urlName,
-                                                                        type: 'file',
-                                                                        value: item.value
-                                                                    });
-                                                                }}
-                                                                className="w-full flex items-center gap-x-4 p-4 text-right rounded-xl bg-gradient-to-r from-slate-800/80 to-slate-900/80 border border-white/5 hover:border-green-500/30 transition-all duration-300 group/note shadow-lg"
-                                                            >
-                                                                <div className="w-10 h-10 flex items-center justify-center rounded-full bg-green-500/10 text-green-400 flex-shrink-0 group-hover/note:bg-green-500/20 transition-colors">
-                                                                    <DocumentTextIcon className="w-5 h-5" />
-                                                                </div>
-                                                                <div className="flex-grow flex flex-col items-start text-right">
-                                                                    <span className="font-bold text-white text-sm sm:text-base group-hover/note:text-green-300 transition-colors truncate max-w-[200px] sm:max-w-none">
-                                                                        {item.title || 'المذكرة'}
-                                                                    </span>
-                                                                    <span className="text-[10px] text-slate-400 mt-0.5">اضغط لتحميل الملف</span>
-                                                                </div>
-                                                            </button>
-                                                        )}
-
-                                                        {item.content_type === 'link' && (
-                                                            <div className="p-4 flex items-center gap-3 text-right">
-                                                                <div className="w-12 h-12 rounded-full bg-blue-500/10 text-blue-400 flex items-center justify-center shrink-0">
-                                                                    <LinkIcon className="w-6 h-6" />
-                                                                </div>
-                                                                <div className="min-w-0 flex-grow">
-                                                                    <span className="text-white font-bold text-sm block truncate">{item.title}</span>
-                                                                    <span className="text-[10px] text-blue-400/80 block mt-0.5 font-medium" dir="ltr">
-                                                                        {(() => {
-                                                                            try {
-                                                                                return new URL(item.value).hostname.replace('www.', '');
-                                                                            } catch (e) {
-                                                                                return 'رابط خارجي';
-                                                                            }
-                                                                        })()}
-                                                                    </span>
-                                                                </div>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                {/* Action Button/Footer */}
-                                                {item.content_type === 'link' && (
-                                                    <div className="mt-4 pt-4 border-t border-white/5 flex justify-end">
-                                                        <a
-                                                            href={item.value}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="w-full sm:w-auto text-xs font-bold py-2.5 px-5 rounded-xl flex items-center justify-center gap-2 transition-all transform hover:scale-105 active:scale-95 bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/20"
-                                                        >
-                                                            <LinkIcon className="w-4 h-4" />
-                                                            <span>زيارة الرابط</span>
-                                                        </a>
-                                                    </div>
-                                                )}
-
-
-                                                {/* Date Badge */}
-                                                <div className="mt-4 flex items-center justify-end gap-1.5 text-[10px] text-slate-400 font-medium">
-                                                    <ClockIcon className="w-3.5 h-3.5 opacity-60" />
-                                                    <span>نُشر في: {item.created_at}</span>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </section>
                     )}
 
+                </div>
+                </div>
                 </div>
             </div >
 

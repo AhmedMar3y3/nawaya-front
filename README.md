@@ -1,20 +1,21 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Nawaya frontend
 
-# Run and deploy your AI Studio app
+React and Vite frontend for the Nawaya public website.
 
-This contains everything you need to run your app locally.
+## Local development
 
-View your app in AI Studio: https://ai.studio/apps/drive/15dWpIraCMZ7Mv4LS2AfU2ynKJ9nK4RUt
+Install dependencies with `npm ci`, then start Vite with `npm run dev`. The default port is 3000.
 
-## Run Locally
+To enable the chatbot, set `GEMINI_API_KEY` in `.env.local`. Vite embeds this value in the browser bundle, so use a key intended for browser use.
 
-**Prerequisites:**  Node.js
+## Build
 
+Run `npm run build` to generate `dist/`. Run `npm run preview` to serve the build locally.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Project layout
+
+- `pages/` contains public routes and page-level flows.
+- `components/` contains shared UI, dialogs, and styles.
+- `context/` contains shared application state.
+- `hooks/` and `utils/` contain reusable helpers.
+- `public/` contains static assets and hosting files.

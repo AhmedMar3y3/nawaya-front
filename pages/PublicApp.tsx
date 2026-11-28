@@ -1,11 +1,13 @@
+import IntroAnimation from '../components/IntroAnimation';
 
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, lazy, memo } from 'react';
 import { useUser } from '../context/UserContext';
 import { Page, Workshop, Package, User, Subscription, ConsultationRequest, NoteResource, Recording, PaymentIntent, OrderStatus, SubscriptionStatus, SubscriptionCreateResponse, CharityCreateResponse, EarliestWorkshopData } from '../types';
 import Header from '../components/Header';
+import PublicDestination from './PublicDestination';
+import { publicLinks } from '../publicNavigation';
 import { InformationCircleIcon, CloseIcon, SparklesIcon } from '../components/icons';
 import Footer from '../components/Footer';
-import IntroAnimation from '../components/IntroAnimation';
 import Toast from '../components/Toast';
 import WhatsAppButton from '../components/WhatsAppButton';
 import Chatbot from '../components/Chatbot';
@@ -33,7 +35,10 @@ const CertificateModal = lazy(() => import('../components/CertificateModal').the
 const ConsultationRequestModal = lazy(() => import('../components/ConsultationRequestModal'));
 const ReviewsModal = lazy(() => import('../components/ReviewsModal'));
 const PartnersModal = lazy(() => import('../components/PartnersModal'));
-const BoutiqueModal = lazy(() => import('../components/BoutiqueModal'));
+const BoutiqueStorefront = lazy(() => import('./BoutiqueStorefront'));
+const PrivateWorkshopRequestModal = lazy(() => import('../components/PrivateWorkshopRequestModal'));
+const DrHopeContactModal = lazy(() => import('../components/DrHopeContactModal'));
+const directDialogs = ['/drhope/contact', '/drhope/private-workshop', '/drhope/consultation', '/partners', '/instagram-lives', '/reviews'];
 const ProductCheckoutModal = lazy(() => import('../components/ProductCheckoutModal'));
 const LegalModal = lazy(() => import('../components/LegalModal'));
 const NoteDownloadModal = lazy(() => import('../components/NoteDownloadModal').then(module => ({ default: module.NoteDownloadModal })));
@@ -61,11 +66,10 @@ const PublicApp: React.FC = () => {
     const [currentPage, setCurrentPage] = useState<Page>(Page.WORKSHOPS);
 
     // UI State
-    const [introStage, setIntroStage] = useState<'loading' | 'welcome' | 'done'>('loading');
     const [toasts, setToasts] = useState<{ id: string, message: string, type: 'success' | 'warning' | 'error' }[]>([]);
 
     // Modals & Menus State
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [publicPath, setPublicPath] = useState(() => directDialogs.includes(window.location.pathname) ? '/' : window.location.pathname);
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
     const [showSubscriptionAlert, setShowSubscriptionAlert] = useState(false);
     const [showLinkSoonAlert, setShowLinkSoonAlert] = useState(false);
@@ -75,19 +79,23 @@ const PublicApp: React.FC = () => {
     const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
     const [isGiftModalOpen, setIsGiftModalOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
+    const [introStage, setIntroStage] = useState<'loading' | 'welcome' | 'done'>(() => {
+        const { pathname, search, hash } = window.location;
+        return (pathname === '/' || pathname === '/index.html' || pathname === '/index.php') && !search && !hash ? 'loading' : 'done';
+    });
     const [isNavigationHubOpen, setIsNavigationHubOpen] = useState(false);
     const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
     const [isPhotoAlbumModalOpen, setIsPhotoAlbumModalOpen] = useState(false);
     const [isInstagramModalOpen, setIsInstagramModalOpen] = useState(false);
     const [isCvModalOpen, setIsCvModalOpen] = useState(false);
+    const [contactOpen, setContactOpen] = useState(false);
+    const [privateWorkshopOpen, setPrivateWorkshopOpen] = useState(false);
     const [isConsultationRequestModalOpen, setIsConsultationRequestModalOpen] = useState(false);
     const [isReviewsModalOpen, setIsReviewsModalOpen] = useState(false);
     const [isPartnersModalOpen, setIsPartnersModalOpen] = useState(false);
     const [legalModalContent, setLegalModalContent] = useState<{ title: string; content: React.ReactNode } | null>(null);
-    const [isBoutiqueModalOpen, setIsBoutiqueModalOpen] = useState(false);
-    const [boutiqueInitialView, setBoutiqueInitialView] = useState<'products' | 'cart'>('products');
     const [isProductCheckoutOpen, setIsProductCheckoutOpen] = useState(false);
-    const [is404, setIs404] = useState(false);
+    const [offerWorkshop, setOfferWorkshop] = useState<{ id: number; title: string } | null>(null);
     const [lastScrollPos, setLastScrollPos] = useState(0);
 
 
@@ -123,47 +131,44 @@ const PublicApp: React.FC = () => {
 
     const initialHubOpenRef = useRef(false);
 
-    // --- Path Check for 404 ---
-    useEffect(() => {
-        const path = window.location.pathname;
-        
-        // Handle legacy PHP paths or default index files by redirecting to root
-        if (path === '/index.php' || path === '/index.html') {
-            window.history.replaceState({}, '', '/');
-            setIs404(false);
-            return;
-        }
-
-        if (path !== '/' && path !== '') {
-            setIs404(true);
-        }
+    const finishIntro = useCallback(() => {
+        setIntroStage('done');
+        if (initialHubOpenRef.current) return;
+        initialHubOpenRef.current = true;
+        setIsNavigationHubOpen(true);
     }, []);
 
+    useEffect(() => {
+        if (introStage === 'loading' && !isInitialLoading) setIntroStage('welcome');
+        if (introStage !== 'welcome') return;
+        const timer = window.setTimeout(finishIntro, 1500);
+        return () => window.clearTimeout(timer);
+    }, [introStage, isInitialLoading, finishIntro]);
+
+    const knownPath = publicPath === '/' || publicPath === '/offers' || publicPath === '/boutique' || publicPath === '/boutique/cart' || publicLinks.some(link => link.path === publicPath);
+    const is404 = !knownPath && !['/index.php', '/index.html'].includes(publicPath);
+    const isWorkshopPath = publicPath === '/' || publicPath.startsWith('/workshops/');
+
+    const updatePath = useCallback((path: string, replace = false) => {
+        if (path !== window.location.pathname) {
+            if (replace) window.history.replaceState({}, '', path);
+            else window.history.pushState({}, '', path);
+        }
+        setPublicPath(path);
+        setCurrentPage(Page.WORKSHOPS);
+        setOpenedWorkshopId(null);
+        setOfferWorkshop(null);
+        window.scrollTo(0, 0);
+    }, []);
+
+    useEffect(() => {
+        if (['/index.php', '/index.html'].includes(window.location.pathname)) updatePath('/', true);
+        const pop = () => updatePath(window.location.pathname);
+        window.addEventListener('popstate', pop);
+        return () => window.removeEventListener('popstate', pop);
+    }, [updatePath]);
+
     // --- Effects ---
-
-    // Intro Logic: loading -> welcome -> done
-    useEffect(() => {
-        if (!isInitialLoading && introStage === 'loading') {
-            setIntroStage('welcome');
-        }
-    }, [isInitialLoading, introStage]);
-
-    useEffect(() => {
-        if (introStage === 'welcome') {
-            const timer = setTimeout(() => {
-                setIntroStage('done');
-            }, 1500); // Show welcome message for 1.5 seconds
-
-            return () => clearTimeout(timer);
-        }
-    }, [introStage]);
-
-    useEffect(() => {
-        if (introStage === 'done' && !initialHubOpenRef.current) {
-            setIsNavigationHubOpen(true);
-            initialHubOpenRef.current = true;
-        }
-    }, [introStage]);
 
     useEffect(() => {
         if (currentUser) {
@@ -245,11 +250,7 @@ const PublicApp: React.FC = () => {
 
 
     // Determine if there is an active live stream right now
-    const isLiveStreamActive = useMemo(() => {
-        const inList = workshops.some(w => w.isVisible && !!w.zoomLink && !w.isRecorded);
-        const inEarliest = !!earliestWorkshop && !!earliestWorkshop.online_link;
-        return inList || inEarliest;
-    }, [workshops, earliestWorkshop]);
+
 
     // --- Handlers ---
 
@@ -477,7 +478,6 @@ const PublicApp: React.FC = () => {
     }, [fetchEarliestWorkshop, fetchProfile, pendingHubAction, processLiveStreamAccess, showToast]);
 
     const handleNavigate = useCallback((target: Page | string) => {
-        setIsMobileMenuOpen(false);
         if (target === Page.PROFILE) {
             if (currentUser) {
                 fetchProfile(); // Sync profile data before opening
@@ -488,14 +488,34 @@ const PublicApp: React.FC = () => {
         }
         else if (target === Page.REVIEWS) setIsReviewsModalOpen(true);
         else if (target === Page.PARTNERS) setIsPartnersModalOpen(true);
-        else if (target === Page.BOUTIQUE) { setBoutiqueInitialView('products'); setIsBoutiqueModalOpen(true); }
-        else if (target === 'cart') { setBoutiqueInitialView('cart'); setIsBoutiqueModalOpen(true); }
-        else if (target === Page.WORKSHOPS) setCurrentPage(Page.WORKSHOPS);
-    }, [currentUser, fetchProfile, handleLoginClick]);
+        else if (target === Page.BOUTIQUE) updatePath('/boutique');
+        else if (target === 'cart') updatePath('/boutique/cart');
+        else if (target === Page.WORKSHOPS) updatePath('/');
+    }, [currentUser, fetchProfile, handleLoginClick, updatePath]);
+
+    const openDestination = useCallback((path: string) => {
+        switch (path) {
+            case '/drhope/contact': setContactOpen(true); break;
+            case '/drhope/private-workshop': setPrivateWorkshopOpen(true); break;
+            case '/drhope/consultation': setIsConsultationRequestModalOpen(true); break;
+            case '/partners': setIsPartnersModalOpen(true); break;
+            case '/instagram-lives': setIsInstagramModalOpen(true); break;
+            case '/reviews': setIsReviewsModalOpen(true); break;
+            default: updatePath(path);
+        }
+    }, [updatePath]);
+
+    useEffect(() => {
+        const directPath = window.location.pathname;
+        if (!directDialogs.includes(directPath)) return;
+        updatePath('/', true);
+        openDestination(directPath);
+    }, [openDestination, updatePath]);
 
     const handleScrollToSection = useCallback((sectionId: string) => {
-        if (currentPage !== Page.WORKSHOPS) {
-            setCurrentPage(Page.WORKSHOPS);
+        if (currentPage !== Page.WORKSHOPS || !isWorkshopPath) {
+            if (!isWorkshopPath) updatePath('/');
+            else setCurrentPage(Page.WORKSHOPS);
             // Wait for WorkshopsPage to mount if it was lazy-loaded or not active
             setTimeout(() => {
                 const element = document.getElementById(sectionId);
@@ -507,11 +527,11 @@ const PublicApp: React.FC = () => {
             const element = document.getElementById(sectionId);
             if (element) element.scrollIntoView({ behavior: 'smooth' });
         }
-    }, [currentPage]);
+    }, [currentPage, isWorkshopPath, updatePath]);
 
 
 
-    const handleCheckout = useCallback(() => { if (currentUser) { setIsBoutiqueModalOpen(false); setIsProductCheckoutOpen(true); } else { setIsBoutiqueModalOpen(false); handleLoginClick(false); } }, [currentUser, handleLoginClick]);
+    const handleCheckout = () => { if (currentUser) setIsProductCheckoutOpen(true); else handleLoginClick(false); };
 
     const handleProductOrderConfirm = useCallback((isCard: boolean) => {
         if (!currentUser || !cart || !cart.items) return;
@@ -741,13 +761,8 @@ const PublicApp: React.FC = () => {
     const isHomePage = currentPage === Page.WORKSHOPS || currentPage === Page.ANNUAL_PACKAGE;
 
     return (
-        <div className={`min-h-screen font-sans selection:bg-fuchsia-500/30 ${isHomePage ? 'bg-white text-slate-900' : 'bg-theme-gradient text-slate-200'}`}>
-            {is404 && <Custom404 onBackToHome={() => {
-                setIs404(false);
-                setCurrentPage(Page.WORKSHOPS);
-                window.history.pushState({}, '', '/');
-            }} />}
-            {introStage !== 'done' && <IntroAnimation stage={introStage === 'loading' ? 'loading' : 'welcome'} />}
+        <div className={`min-h-screen flex flex-col font-sans selection:bg-fuchsia-500/30 ${isHomePage ? 'bg-white text-slate-900' : 'bg-theme-gradient text-slate-200'}`}>
+            {is404 && <Custom404 onBackToHome={() => updatePath('/', true)} />}
 
             {showSubscriptionAlert && currentUser && earliestWorkshop && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6 pointer-events-none">
@@ -848,30 +863,30 @@ const PublicApp: React.FC = () => {
 
 
 
-            <Header
-                onLoginClick={handleLoginClick}
-                onRegisterClick={handleRegisterClick}
-                onNavigate={handleNavigate}
-                onScrollToSection={handleScrollToSection}
-                onShowVideo={() => setIsVideoModalOpen(true)}
-                onShowPhotoAlbum={() => setIsPhotoAlbumModalOpen(true)}
-                onShowInstagram={() => setIsInstagramModalOpen(true)}
-                isMobileMenuOpen={isMobileMenuOpen}
-                setIsMobileMenuOpen={setIsMobileMenuOpen}
-                onBoutiqueClick={() => { setIsBoutiqueModalOpen(true); setBoutiqueInitialView('products'); }}
-                onRequestConsultationClick={() => setIsConsultationRequestModalOpen(true)}
-                onOpenNavigationHub={() => setIsNavigationHubOpen(true)}
-                isHomePage={isHomePage}
-                isVisible={introStage === 'done'}
-            />
+            {introStage !== 'done' && <IntroAnimation stage={introStage} />}
+            <Header path={publicPath} onRoute={openDestination} onNavigate={handleNavigate} onQuickMenu={() => setIsNavigationHubOpen(true)} />
 
-            <main className={`min-h-screen pb-12 ${currentPage === Page.ANNUAL_PACKAGE ? 'pt-40 md:pt-30' : 'pt-24'}`}>
+            <main dir="rtl" className="nawaya-public flex-1 pb-8">
+                {(publicPath === '/boutique' || publicPath === '/boutique/cart') && <Suspense fallback={<LoadingFallback />}>
+                    <BoutiqueStorefront view={publicPath === '/boutique/cart' ? 'cart' : 'products'} onRoute={updatePath}
+                        onCheckout={handleCheckout} onRequestLogin={() => handleLoginClick(false)} />
+                </Suspense>}
+                {!isWorkshopPath && knownPath && !publicPath.startsWith('/boutique') && <PublicDestination
+                    key={publicPath} path={publicPath} onRoute={openDestination}
+                    onWorkshop={(id, title) => { setOfferWorkshop({ id, title }); setOpenedWorkshopId(id); }}
+                />}
                 <Suspense fallback={<LoadingFallback />}>
-                    {currentPage === Page.WORKSHOPS && (
+                    {currentPage === Page.WORKSHOPS && isWorkshopPath && (
                         <WorkshopsPage
+                            key={publicPath}
+                            mode={publicPath === '/workshops/recorded' ? 'recorded' : publicPath === '/workshops/live' ? 'live' : 'home'}
                             onLiveStreamLoginRequest={handleLiveStreamCardLogin}
                             onScrollToSection={handleScrollToSection}
-                            onOpenWorkshopDetails={(id) => setOpenedWorkshopId(id)}
+                            onOpenWorkshopDetails={(id) => {
+                                if (id && Number(earliestWorkshop?.id) === id) setOfferWorkshop({ id, title: earliestWorkshop.title });
+                                else setOfferWorkshop(null);
+                                setOpenedWorkshopId(id);
+                            }}
                             onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })}
                             showToast={showToast}
                             onShowSubscriptionAlert={() => setShowSubscriptionAlert(true)}
@@ -905,6 +920,7 @@ const PublicApp: React.FC = () => {
             </main>
 
             <Footer
+                onRoute={openDestination}
                 onShippingClick={() => setLegalModalContent({ title: 'سياسة الشحن والتوصيل', content: <ShippingPolicyContent /> })}
                 onTermsClick={() => setLegalModalContent({ title: 'الشروط والأحكام', content: <TermsContent /> })}
                 onAboutClick={() => setLegalModalContent({ title: 'من نحن', content: <AboutContent /> })}
@@ -918,7 +934,7 @@ const PublicApp: React.FC = () => {
                 initialView={authModalInitialView}
                 showRegisterView={true}
             />
-            {openedWorkshopId && <Suspense fallback={null}><WorkshopDetailsModal workshop={workshops.find(w => w.id === openedWorkshopId)!} onClose={() => setOpenedWorkshopId(null)} onEnrollRequest={handleEnrollRequest} onGiftRequest={handleGiftRequest} showToast={showToast} /></Suspense>}
+            {openedWorkshopId && (offerWorkshop?.id === openedWorkshopId || workshops.some(w => w.id === openedWorkshopId)) && <Suspense fallback={null}><WorkshopDetailsModal key={openedWorkshopId} workshop={workshops.find(w => w.id === openedWorkshopId) || { ...offerWorkshop!, packages: [], isVisible: true } as Workshop} onClose={() => setOpenedWorkshopId(null)} onEnrollRequest={handleEnrollRequest} onGiftRequest={handleGiftRequest} showToast={showToast} /></Suspense>}
             {isPaymentModalOpen && paymentModalIntent && (
                 <Suspense fallback={null}>
                     <PaymentModal
@@ -977,7 +993,6 @@ const PublicApp: React.FC = () => {
                     />
                 </Suspense>
             )}
-            {isBoutiqueModalOpen && <Suspense fallback={null}><BoutiqueModal isOpen={isBoutiqueModalOpen} onClose={() => setIsBoutiqueModalOpen(false)} onCheckout={handleCheckout} onRequestLogin={() => handleLoginClick(false)} initialView={boutiqueInitialView} /></Suspense>}
             {isProductCheckoutOpen && (
                 <Suspense fallback={null}>
                     <ProductCheckoutModal
@@ -985,8 +1000,7 @@ const PublicApp: React.FC = () => {
                         onClose={() => setIsProductCheckoutOpen(false)}
                         onBack={() => {
                             setIsProductCheckoutOpen(false);
-                            setBoutiqueInitialView('cart');
-                            setIsBoutiqueModalOpen(true);
+                            updatePath('/boutique/cart');
                         }}
                         onConfirm={() => handleProductOrderConfirm(false)}
                         onCardPaymentConfirm={() => handleProductOrderConfirm(true)}
@@ -1004,7 +1018,9 @@ const PublicApp: React.FC = () => {
             {isVideoModalOpen && <Suspense fallback={null}><VideoModal isOpen={isVideoModalOpen} onClose={() => setIsVideoModalOpen(false)} /></Suspense>}
             {isPhotoAlbumModalOpen && <Suspense fallback={null}><PhotoAlbumModal isOpen={isPhotoAlbumModalOpen} onClose={() => setIsPhotoAlbumModalOpen(false)} /></Suspense>}
             {isInstagramModalOpen && <Suspense fallback={null}><InstagramModal isOpen={isInstagramModalOpen} onClose={() => setIsInstagramModalOpen(false)} /></Suspense>}
-            {isConsultationRequestModalOpen && <Suspense fallback={null}><ConsultationRequestModal isOpen={isConsultationRequestModalOpen} onClose={() => setIsConsultationRequestModalOpen(false)} onSuccess={() => showToast('تم إرسال طلبك بنجاح', 'success')} /></Suspense>}
+            {contactOpen && <Suspense fallback={null}><DrHopeContactModal onClose={() => setContactOpen(false)} /></Suspense>}
+            {privateWorkshopOpen && <Suspense fallback={null}><PrivateWorkshopRequestModal onClose={() => setPrivateWorkshopOpen(false)} /></Suspense>}
+            {isConsultationRequestModalOpen && <Suspense fallback={null}><ConsultationRequestModal isOpen={isConsultationRequestModalOpen} onClose={() => setIsConsultationRequestModalOpen(false)} onRequestLogin={() => handleLoginClick(false)} onSuccess={() => { setIsConsultationRequestModalOpen(false); showToast('تم إرسال طلبك بنجاح', 'success'); }} /></Suspense>}
             {isReviewsModalOpen && <Suspense fallback={null}><ReviewsModal isOpen={isReviewsModalOpen} onClose={() => setIsReviewsModalOpen(false)} /></Suspense>}
             {isPartnersModalOpen && <Suspense fallback={null}><PartnersModal isOpen={isPartnersModalOpen} onClose={() => setIsPartnersModalOpen(false)} /></Suspense>}
             {attachmentToView && <Suspense fallback={null}><AttachmentViewerModal note={attachmentToView} onClose={handleAttachmentClose} /></Suspense>}
@@ -1013,7 +1029,7 @@ const PublicApp: React.FC = () => {
             {certificateToView && currentUser && <Suspense fallback={null}><CertificateModal isOpen={!!certificateToView} onClose={() => setCertificateToView(null)} user={currentUser} subscription={certificateToView.subscription} workshop={certificateToView.workshop} /></Suspense>}
             {isCvModalOpen && <Suspense fallback={null}><CvModal isOpen={isCvModalOpen} onClose={() => setIsCvModalOpen(false)} /></Suspense>}
             {isNavigationHubOpen && <Suspense fallback={null}><NavigationHubModal
-                isOpen={isNavigationHubOpen}
+                onClose={() => setIsNavigationHubOpen(false)}
                 userFullName={currentUser?.fullName}
                 onNavigate={(target) => {
                     setIsNavigationHubOpen(false);
@@ -1034,11 +1050,9 @@ const PublicApp: React.FC = () => {
                             handleLoginClick(false);
                         }
                     } else if (target === 'new') {
-                        setCurrentPage(Page.WORKSHOPS);
-                        setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 100);
+                        handleScrollToSection('workshops_section');
                     }
                 }}
-                hasActiveLiveStream={isLiveStreamActive}
             /></Suspense>}
             {legalModalContent && <Suspense fallback={null}><LegalModal isOpen={!!legalModalContent} onClose={() => setLegalModalContent(null)} title={legalModalContent.title} content={legalModalContent.content} /></Suspense>}
             <Chatbot />

@@ -1,3 +1,4 @@
+import EmptyState from './EmptyState';
 
 import React from 'react';
 import { CloseIcon, InstagramIcon } from './icons';
@@ -14,11 +15,11 @@ const InstagramModal: React.FC<InstagramModalProps> = ({ isOpen, onClose }) => {
 
   return (
     <div 
-      className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50 p-4 transition-opacity"
+      className="nawaya-modal-backdrop fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50 p-4 transition-opacity"
       onClick={onClose}
     >
       <div 
-        className="bg-theme-gradient backdrop-blur-2xl rounded-2xl shadow-2xl w-full max-w-lg border border-violet-500/50 relative flex flex-col text-center max-h-[85vh] sm:max-h-[90vh] overflow-hidden"
+        role="dialog" aria-modal="true" aria-label="بثوث إنستجرام" className="nawaya-modal-panel bg-theme-gradient backdrop-blur-2xl rounded-2xl shadow-2xl w-full max-w-lg border border-violet-500/50 relative flex flex-col text-center max-h-[85vh] sm:max-h-[90vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         style={{ animation: 'fade-in-up 0.3s ease-out forwards' }}
       >
@@ -73,7 +74,7 @@ const InstagramModal: React.FC<InstagramModalProps> = ({ isOpen, onClose }) => {
                   </a>
                 ))
               ) : (
-                 <p className="text-slate-400 py-4">لم يتم إضافة روابط بثوث بعد.</p>
+                 <EmptyState kind="video" title="لا توجد بثوث منشورة حاليًا" />
               )}
             </div>
         </div>

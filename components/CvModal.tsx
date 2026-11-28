@@ -13,11 +13,11 @@ const CvModal: React.FC<CvModalProps> = ({ isOpen, onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50 p-4 transition-opacity"
+      className="nawaya-modal-backdrop fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50 p-4 transition-opacity"
       onClick={onClose}
     >
       <div
-        className="bg-slate-900/70 backdrop-blur-2xl rounded-lg shadow-2xl w-full max-w-2xl border border-fuchsia-500/50 relative max-h-[90vh] flex flex-col"
+        role="dialog" aria-modal="true" aria-label="السيرة الذاتية" className="nawaya-modal-panel bg-slate-900/70 backdrop-blur-2xl rounded-lg shadow-2xl w-full max-w-2xl border border-fuchsia-500/50 relative max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside
         style={{ animation: 'fade-in-up 0.3s ease-out forwards' }}
       >
