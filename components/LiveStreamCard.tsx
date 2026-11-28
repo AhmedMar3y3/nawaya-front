@@ -112,6 +112,21 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
     };
 
     return (
+        <div className="nawaya-live-stack">
+            {secondsLeft > 0 && (
+                <section className="nawaya-upcoming-panel" aria-labelledby="nawaya-upcoming-title">
+                    <span className="nawaya-upcoming-label">الورشة القادمة</span>
+                    <h2 id="nawaya-upcoming-title">{workshopTitle}</h2>
+                    <div className="nawaya-live-countdown" role="timer" aria-label="الوقت المتبقي حتى بدء الورشة" dir="ltr">
+                        {countdown.map(({ label, value }) => <div key={label}>
+                            <bdi>{String(value).padStart(2, '0')}</bdi><span dir="rtl">{label}</span>
+                        </div>)}
+                    </div>
+                    <button type="button" className="bg-theme-gradient-btn rounded-xl px-6 py-2.5 font-bold text-white" onClick={onOpenDetails}>
+                        {isSubscribed ? 'عرض تفاصيل الورشة' : 'احجز مقعدك الآن'}
+                    </button>
+                </section>
+            )}
         <div className="group relative max-w-lg mx-auto my-6 sm:my-8">
             <div className="absolute -inset-0.5 bg-gradient-to-r from-purple-700 via-fuchsia-600 to-pink-600 rounded-2xl blur opacity-30 group-hover:opacity-60 transition duration-500 animate-pulse"></div>
 
@@ -153,19 +168,9 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                         : secondsLeft > 0 ? 'موعد البث المباشر عبر زوم' : 'انضم إلى البث المباشر عبر زوم.'}
                 </p>
 
-                {secondsLeft > 0 && <div className="nawaya-live-countdown" role="timer" aria-label="الوقت المتبقي حتى بدء الورشة" dir="ltr">
-                    {countdown.map(({ label, value }) => <div key={label}>
-                        <bdi>{String(value).padStart(2, '0')}</bdi><span dir="rtl">{label}</span>
-                    </div>)}
-                </div>}
-
                 {/* Dynamic Action Section - Outside the bottom card */}
                 <div className="mb-6 w-full flex justify-center">
-                    {secondsLeft > 0 && !isSubscribed ? (
-                        <button type="button" className="bg-theme-gradient-btn rounded-xl px-7 py-3 font-bold text-white" onClick={onOpenDetails}>
-                            احجز مقعدك الآن
-                        </button>
-                    ) : effectiveOnsite && isSubscribed ? (
+                    {effectiveOnsite && isSubscribed ? (
                         <div className="bg-white/5 px-6 py-3 rounded-xl border border-white/10 text-slate-400 text-sm font-bold flex items-center gap-2">
                             <CalendarIcon className="w-5 h-5 text-fuchsia-400" />
                             <span>مؤكد حضورك الشخصي</span>
@@ -173,19 +178,19 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     ) : (
                         !user ? (
                             <button
-                                onClick={handleGuestClick}
+                                onClick={secondsLeft > 0 ? onOpenDetails : handleGuestClick}
                                 className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-3 px-10 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg text-sm sm:text-base border border-white/10"
                             >
                                 <LoginIcon className="w-5 h-5" />
-                                <span>{effectiveOnsite ? 'التسجيل في الورشة' : 'الدخول الى البث'}</span>
+                                <span>{secondsLeft > 0 ? 'عرض تفاصيل الورشة' : effectiveOnsite ? 'التسجيل في الورشة' : 'الدخول الى البث'}</span>
                             </button>
                         ) : (
                             <button
-                                onClick={handleLinkClick}
+                                onClick={secondsLeft > 0 ? onOpenDetails : handleLinkClick}
                                 className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 px-8 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg shadow-purple-900/30 hover:shadow-pink-500/30 text-sm sm:text-base border border-white/10"
                             >
                                 <LoginIcon className="w-5 h-5" />
-                                <span>{isSubscribed ? (effectiveOnsite ? 'مؤكد الحضور' : 'ادخل الان') : (effectiveOnsite ? 'احجز مقعدك الآن' : 'ادخل الان')}</span>
+                                <span>{secondsLeft > 0 ? 'عرض تفاصيل الورشة' : isSubscribed ? (effectiveOnsite ? 'مؤكد الحضور' : 'ادخل الان') : (effectiveOnsite ? 'احجز مقعدك الآن' : 'ادخل الان')}</span>
                             </button>
                         )
                     )}
@@ -218,6 +223,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     </div>
                 </div>
             </div>
+        </div>
         </div>
     );
 };

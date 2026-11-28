@@ -10,6 +10,7 @@ import { isWorkshopExpired, parseWorkshopDateTime } from '../utils';
 import HowToAttendModal from '../components/HowToAttendModal';
 import AnnualPackageSection from '../components/AnnualPackageSection';
 import AnnualPackageSelection from '../components/AnnualPackageSelection';
+import BackToHomeLink from '../components/BackToHomeLink';
 
 type WorkshopFilter = 'all' | 'أونلاين' | 'حضوري' | 'أونلاين وحضوري' | 'مسجلة';
 const filterToType: Record<WorkshopFilter, string> = {
@@ -17,7 +18,8 @@ const filterToType: Record<WorkshopFilter, string> = {
 };
 
 interface WorkshopsPageProps {
-  mode: 'home' | 'live' | 'recorded';
+  mode: 'home' | 'all' | 'live' | 'recorded';
+  onRoute: (path: string) => void;
   onLiveStreamLoginRequest: () => void;
   onScrollToSection: (sectionId: string) => void;
   onOpenWorkshopDetails: (workshopId: number | null) => void;
@@ -30,6 +32,7 @@ interface WorkshopsPageProps {
 
 const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   mode,
+  onRoute,
   onLiveStreamLoginRequest,
   onScrollToSection,
   onOpenWorkshopDetails,
@@ -40,11 +43,21 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   onNavigateToAnnualPackage
 }) => {
   const { currentUser: user, workshops, fetchWorkshops, paginationMeta, earliestWorkshop, isInitialLoading, drhopeData } = useUser();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [activeFilter, setActiveFilter] = useState<WorkshopFilter>(mode === 'recorded' ? 'مسجلة' : 'all');
+  const savedFilters = window.history.state?.nawayaWorkshopFilters;
+  const [searchTerm, setSearchTerm] = useState(() => typeof savedFilters?.search === 'string' ? savedFilters.search : '');
+  const [activeFilter, setActiveFilter] = useState<WorkshopFilter>(() =>
+    Object.hasOwn(filterToType, savedFilters?.type) ? savedFilters.type : mode === 'recorded' ? 'مسجلة' : 'all');
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() =>
+    Number.isSafeInteger(savedFilters?.page) && savedFilters.page > 0 ? savedFilters.page : 1);
+
+  React.useEffect(() => {
+    window.history.replaceState({
+      ...window.history.state,
+      nawayaWorkshopFilters: { search: searchTerm, type: activeFilter, page: currentPage },
+    }, '');
+  }, [searchTerm, activeFilter, currentPage]);
 
   React.useEffect(() => {
     let active = true;
@@ -70,7 +83,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   };
 
   const visibleWorkshops = workshops.filter(workshop => workshop.isVisible &&
-    (mode === 'home' || workshop.isRecorded === (mode === 'recorded')));
+    (mode === 'home' || mode === 'all' || workshop.isRecorded === (mode === 'recorded')));
 
   // Split for sectional display - ensure upcoming live workshops are sorted with closest upcoming first
   const paginatedUpcoming = useMemo(() => {
@@ -118,7 +131,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   }, [earliestWorkshop, workshops]);
 
   const filters: WorkshopFilter[] = ['all', 'أونلاين', 'حضوري', 'أونلاين وحضوري'];
-  if (mode === 'home') filters.push('مسجلة');
+  if (mode === 'home' || mode === 'all') filters.push('مسجلة');
   const filterLabels = {
     'all': 'الكل',
     'أونلاين': 'أونلاين',
@@ -132,9 +145,12 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
 
   return (
     <>
-      {mode !== 'home' && <header className="nawaya-page-masthead"><div>
-        <h1>{mode === 'recorded' ? 'الورش المسجلة' : 'الورش المباشرة'}</h1>
-        <p>{mode === 'recorded' ? 'اختاري ورشة وشاهديها في الوقت الذي يناسبك.' : 'اختاري بين الورش الأونلاين والحضورية حسب ما يناسبك.'}</p>
+      {mode !== 'home' && <header className="nawaya-page-masthead nawaya-masthead-with-home"><div>
+        <div>
+          <h1>{mode === 'recorded' ? 'الورش المسجلة' : mode === 'live' ? 'الورش المباشرة' : 'الورش'}</h1>
+          {mode !== 'all' && <p>{mode === 'recorded' ? 'اختاري ورشة وشاهديها في الوقت الذي يناسبك.' : 'اختاري بين الورش الأونلاين والحضورية حسب ما يناسبك.'}</p>}
+        </div>
+        <BackToHomeLink onRoute={onRoute} />
       </div></header>}
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">

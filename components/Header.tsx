@@ -2,15 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Page } from '../types';
 import { useUser } from '../context/UserContext';
 import { activeDiscounts, publicNavigation } from '../publicNavigation';
-import { BellIcon, MenuIcon, ChevronDownIcon, UserIcon, LogoutIcon, UserCircleIcon, VideoIcon, GlobeAltIcon, ChatBubbleIcon, CalendarIcon, InstagramIcon, ShoppingCartIcon, UsersIcon, StarIcon, LinkIcon, SparklesIcon, PlayCircleIcon } from './icons';
+import { BellIcon, LoginIcon, ChevronDownIcon, UserIcon, LogoutIcon, UserCircleIcon, GlobeAltIcon, SparklesIcon } from './icons';
 import NotificationsPanel from './NotificationsPanel';
 import './public-shell.css';
 import './public-redesign.css';
-
-const navigationIcons = [
-  [UserCircleIcon, VideoIcon, GlobeAltIcon, ChatBubbleIcon, CalendarIcon, LinkIcon],
-  [CalendarIcon, PlayCircleIcon, ShoppingCartIcon, UsersIcon, InstagramIcon, StarIcon],
-];
 
 interface HeaderProps {
   path: string;
@@ -65,19 +60,14 @@ export function followRoute(event: React.MouseEvent<HTMLAnchorElement>, onRoute:
 export default function Header({ path, onRoute, onNavigate, onQuickMenu }: HeaderProps) {
   const { currentUser, logout, notifications, drhopeData } = useUser();
   const [desktopGroup, setDesktopGroup] = useState<number | null>(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [mobileGroups, setMobileGroups] = useState<number[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const header = useRef<HTMLElement>(null);
-  const mobileTrigger = useRef<HTMLButtonElement>(null);
   const notificationTrigger = useRef<HTMLButtonElement>(null);
   const desktopTriggers = useRef<(HTMLButtonElement | null)[]>([]);
   const unread = currentUser ? notifications.filter(item => !item.read).length : 0;
 
   function closeNavigation() {
     setDesktopGroup(null);
-    setMobileOpen(false);
-    setMobileGroups([]);
   }
 
   useEffect(() => {
@@ -94,7 +84,6 @@ export default function Header({ path, onRoute, onNavigate, onQuickMenu }: Heade
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (notificationsOpen) notificationTrigger.current?.focus();
-      else if (mobileOpen) mobileTrigger.current?.focus();
       else if (desktopGroup !== null) desktopTriggers.current[desktopGroup]?.focus();
       closeNavigation();
       setNotificationsOpen(false);
@@ -105,20 +94,20 @@ export default function Header({ path, onRoute, onNavigate, onQuickMenu }: Heade
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('keydown', escape);
     };
-  }, [desktopGroup, mobileOpen, notificationsOpen]);
+  }, [desktopGroup, notificationsOpen]);
 
-  const links = (index: number) => publicNavigation[index].links.map((link, position) => {
-    const Icon = navigationIcons[index][position];
+  const links = (index: number) => publicNavigation[index].links.map(link => {
+    const { Icon } = link;
     return <li key={link.path}>
       <a href={link.path} aria-current={path === link.path ? 'page' : undefined} className="nawaya-nav-link"
         onClick={event => followRoute(event, target => {
-          const opener = mobileOpen ? mobileTrigger.current : desktopTriggers.current[index];
+          const opener = desktopTriggers.current[index];
           closeNavigation();
           opener?.focus();
           onRoute(target);
         })}>
-        <span className="nawaya-nav-symbol" aria-hidden="true"><Icon className="h-5 w-5" /></span>
-        <span>{link.label}</span>
+        <span className="nawaya-nav-symbol" aria-hidden="true"><Icon className="h-6 w-6" /></span>
+        <span className="nawaya-nav-copy"><strong>{link.label}</strong><small>{link.description}</small></span>
       </a>
     </li>;
   });
@@ -130,8 +119,8 @@ export default function Header({ path, onRoute, onNavigate, onQuickMenu }: Heade
       <a href="/" aria-label="نوايا، الصفحة الرئيسية" onClick={event => followRoute(event, onRoute)} className="nawaya-header-brand">
         <img src={drhopeData.logoUrl || '/logo-icon.svg'} alt="" />
       </a>
-      <nav aria-label="التنقل الرئيسي" className="hidden items-center gap-2 lg:flex">
-        {publicNavigation.map((group, index) => <div key={group.label} className="relative">
+      <nav aria-label="التنقل الرئيسي" className="nawaya-header-nav flex items-center gap-2">
+        {publicNavigation.map((group, index) => <div key={group.label} className="nawaya-header-group">
           <button ref={element => { desktopTriggers.current[index] = element; }} aria-expanded={desktopGroup === index} aria-controls={`desktop-nav-${index}`}
             onClick={() => setDesktopGroup(value => value === index ? null : index)}
             className={`nawaya-menu-trigger ${group.links.some(link => link.path === path) ? 'text-pink-300' : ''}`}>
@@ -139,42 +128,30 @@ export default function Header({ path, onRoute, onNavigate, onQuickMenu }: Heade
             {group.label}<ChevronDownIcon className={`h-4 w-4 ${desktopGroup === index ? 'rotate-180' : ''}`} />
           </button>
           <div id={`desktop-nav-${index}`} hidden={desktopGroup !== index} className={`nawaya-mega-menu nawaya-mega-${index}`}>
-            <div className="nawaya-mega-top"><span>{group.label}</span></div>
             <ul>{links(index)}</ul>
           </div>
         </div>)}
       </nav>
       <div className="nawaya-header-actions flex items-center gap-1 sm:gap-2">
-        <button ref={mobileTrigger} className={`${iconClass} nawaya-mobile-trigger`} aria-label="القائمة" title="القائمة" aria-expanded={mobileOpen} aria-controls="mobile-nav"
-          onClick={() => { setNotificationsOpen(false); setMobileOpen(value => !value); }}>
-          <MenuIcon className="h-5 w-5" />
-        </button>
         <button ref={notificationTrigger} className={`${iconClass} relative`} aria-label="الإشعارات" title="الإشعارات" aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? 'nawaya-notifications' : undefined}
           onClick={() => { closeNavigation(); setNotificationsOpen(value => !value); }}>
           <BellIcon className="h-5 w-5" />
           {unread > 0 && <span className="absolute end-0 top-0 rounded-full bg-fuchsia-600 px-1 text-xs text-white">{unread}</span>}
         </button>
-        <button type="button" className={iconClass} aria-label="القائمة السريعة" title="القائمة السريعة" aria-haspopup="dialog"
+        <button type="button" className={`${iconClass} nawaya-header-quick`} aria-label="القائمة السريعة" title="القائمة السريعة" aria-haspopup="dialog"
           onClick={() => { closeNavigation(); setNotificationsOpen(false); onQuickMenu(); }}>
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-            <rect x="3" y="3" width="7" height="7" rx="1.4" /><rect x="14" y="3" width="7" height="7" rx="1.4" />
-            <rect x="3" y="14" width="7" height="7" rx="1.4" /><rect x="14" y="14" width="7" height="7" rx="1.4" />
-          </svg>
+          <GlobeAltIcon className="h-5 w-5" />
         </button>
-        <button className={iconClass} aria-label={currentUser ? 'الملف الشخصي' : 'تسجيل الدخول'} title={currentUser ? 'الملف الشخصي' : 'تسجيل الدخول'} onClick={() => onNavigate(Page.PROFILE)}><UserIcon className="h-5 w-5" /></button>
+        <button className={`${iconClass} nawaya-desktop-profile`} aria-label={currentUser ? 'الملف الشخصي' : 'تسجيل الدخول'} title={currentUser ? 'الملف الشخصي' : 'تسجيل الدخول'} onClick={() => onNavigate(Page.PROFILE)}><UserIcon className="h-5 w-5" />{currentUser && <span>الملف الشخصي</span>}</button>
         {currentUser && <button className={`${iconClass} nawaya-logout`} aria-label="تسجيل الخروج" title="تسجيل الخروج" onClick={logout}><LogoutIcon className="h-5 w-5" /></button>}
+      {!currentUser && <button type="button" className="nawaya-header-icon nawaya-mobile-login" aria-label="تسجيل الدخول" onClick={() => onNavigate(Page.PROFILE)}><LoginIcon className="h-4 w-4" /></button>}
       </div>
     </div>
-    <nav id="mobile-nav" hidden={!mobileOpen} aria-label="التنقل الرئيسي" className="nawaya-mobile-nav absolute inset-x-0 top-full overflow-auto border-t border-white/10 bg-theme-header-gradient p-3 shadow-xl lg:hidden">
-      {publicNavigation.map((group, index) => <div key={group.label}>
-        <button className="flex w-full items-center justify-between rounded-lg px-4 py-3 text-start font-bold hover:bg-white/10" aria-expanded={mobileGroups.includes(index)}
-          aria-controls={`mobile-nav-${index}`}
-          onClick={() => setMobileGroups(value => value.includes(index) ? value.filter(item => item !== index) : [...value, index])}>
-          <span className="flex items-center gap-2">{index === 1 && <GlobeAltIcon className="h-5 w-5 text-pink-300" />}{group.label}</span><ChevronDownIcon className={`h-4 w-4 ${mobileGroups.includes(index) ? 'rotate-180' : ''}`} />
-        </button>
-        <ul id={`mobile-nav-${index}`} hidden={!mobileGroups.includes(index)} className={`nawaya-mobile-links nawaya-mobile-links-${index}`}>{links(index)}</ul>
-      </div>)}
-    </nav>
+    <div className="nawaya-mobile-profile">
+      <button type="button" className="nawaya-mobile-profile-action" onClick={() => onNavigate(Page.PROFILE)}>
+        <UserIcon className="h-5 w-5" />{currentUser ? 'الملف الشخصي' : 'تسجيل الدخول للملف الشخصي'}
+      </button>
+    </div>
     {notificationsOpen && <div id="nawaya-notifications" className="nawaya-notification-anchor">
       {currentUser ? <NotificationsPanel onClose={() => { setNotificationsOpen(false); notificationTrigger.current?.focus(); }} />
         : <p role="status" className="nawaya-notification-popover p-4 text-sm text-white">سجّلي الدخول لمتابعة إشعارات الورش.</p>}

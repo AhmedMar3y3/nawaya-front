@@ -203,14 +203,14 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
 
                     </div>
                     {activeWorkshop.subject_of_discussion && (
-                        <div className="my-6 p-4 bg-black/20 rounded-lg prose prose-invert max-w-none">
+                        <div className="my-6 p-4 nawaya-workshop-text-panel rounded-lg prose prose-invert max-w-none">
                             <h3 className="text-sm font-bold mb-3 text-fuchsia-400 flex items-center gap-x-2"><AcademicCapIcon className="w-5 h-5" /> موضوع النقاش</h3>
                             <div className="text-slate-200 text-sm sm:text-base" dangerouslySetInnerHTML={{ __html: activeWorkshop.subject_of_discussion }} />
                         </div>
                     )}
 
                     {activeWorkshop.description && (
-                        <div className="my-6 p-4 bg-black/20 rounded-lg">
+                        <div className="my-6 p-4 nawaya-workshop-text-panel rounded-lg">
                             <h3 className="text-sm font-bold mb-3 text-fuchsia-400 flex items-center gap-x-2"><AcademicCapIcon className="w-5 h-5" /> عن الورشة</h3>
                             <p className="text-slate-200 whitespace-pre-wrap text-sm sm:text-base">{activeWorkshop.description}</p>
                         </div>
@@ -243,7 +243,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                 )}
                             </div>
                             {activeWorkshop.isRecorded && drhopeData.recordedWorkshopTerms && (
-                                <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
+                                <div className="mt-8 text-right p-4 nawaya-workshop-text-panel rounded-lg text-xs sm:text-sm">
                                     <h4 className="font-bold text-fuchsia-400 mb-3">شروط عامة :</h4>
                                     <ul className="list-decimal list-inside space-y-2 text-slate-300">
                                         {drhopeData.recordedWorkshopTerms.split('\n').map((line, index) => (
@@ -379,7 +379,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                     </section>
                     </div>
                     {((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy) && (
-                        <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
+                        <div className="mt-8 text-right p-4 nawaya-workshop-text-panel rounded-lg text-xs sm:text-sm">
                             <h4 className="text-sm font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
                             <div className="text-slate-300 space-y-2 workshop-policy-content" dangerouslySetInnerHTML={{ __html: ((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy) }} />
                         </div>
@@ -388,7 +388,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         <>
                             {activeWorkshop.isRecorded ? (
                                 drhopeData.recordedWorkshopTerms && (
-                                    <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
+                                    <div className="mt-8 text-right p-4 nawaya-workshop-text-panel rounded-lg text-xs sm:text-sm">
                                         <h4 className="text-sm font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
                                         <ul className="list-decimal list-inside space-y-2 text-slate-300">
                                             {drhopeData.recordedWorkshopTerms.split('\n').map((line, index) => (
@@ -399,7 +399,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                 )
                             ) : (
                                 drhopeData.liveWorkshopRefundPolicy && (
-                                    <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
+                                    <div className="mt-8 text-right p-4 nawaya-workshop-text-panel rounded-lg text-xs sm:text-sm">
                                         <h4 className="text-sm font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
                                         <ul className="list-decimal list-inside space-y-2 text-slate-300">
                                             {drhopeData.liveWorkshopRefundPolicy.split('\n').map((line, index) => (

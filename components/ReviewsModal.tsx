@@ -1,12 +1,21 @@
 import EmptyState from './EmptyState';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useUser } from '../context/UserContext';
+import { API_BASE_URL, API_ENDPOINTS } from '../constants';
 import { CloseIcon, StarIcon, AcademicCapIcon, ChatBubbleLeftRightIcon } from './icons';
 
 interface ReviewsModalProps {
   isOpen: boolean;
   onClose: () => void;
+}
+
+interface PublicReview {
+  id: number;
+  user_name_and_date: string;
+  workshop_title: string;
+  rating: number;
+  review: string | null;
 }
 
 const RatingStars: React.FC<{ rating: number }> = ({ rating }) => (
@@ -18,49 +27,63 @@ const RatingStars: React.FC<{ rating: number }> = ({ rating }) => (
 );
 
 const ReviewsModal: React.FC<ReviewsModalProps> = ({ isOpen, onClose }) => {
-  const { workshops, drhopeData } = useUser();
+  const { workshops } = useUser();
+  const [reviews, setReviews] = useState<PublicReview[]>([]);
+  const [nextPage, setNextPage] = useState<number | null>(1);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const request = useRef<AbortController | null>(null);
 
-  const allReviews = useMemo(() => {
-    // 1. Try to use reviews from DrHope API (Global Reviews)
-    if (drhopeData.reviews && drhopeData.reviews.length > 0) {
-
-      return drhopeData.reviews.map(r => {
-        // Parse "Name Date" format if possible
-        let name = r.user_name_and_date || 'Unknown';
-        let dateObj = new Date();
-
-        if (r.user_name_and_date) {
-          const lastSpaceIndex = r.user_name_and_date.lastIndexOf(' ');
-          if (lastSpaceIndex !== -1) {
-            name = r.user_name_and_date.substring(0, lastSpaceIndex);
-            const dateStr = r.user_name_and_date.substring(lastSpaceIndex + 1);
-            // Try DD/MM/YYYY
-            const parts = dateStr.split('/');
-            if (parts.length === 3) {
-              dateObj = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
-            }
-          }
-        }
-
-        return {
-          id: r.id.toString(),
-          fullName: name,
-          rating: r.rating,
-          comment: r.review,
-          date: dateObj.toISOString(),
-          workshopTitle: r.workshop_title,
-          workshopInstructor: r.workshop_teacher
-        };
-      }); // Return directly without filtering/sorting to trust API order
+  async function loadPage(page: number) {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setStatus('loading');
+    try {
+      const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.DRHOPE.REVIEWS}?page=${page}`, {
+        headers: { Accept: 'application/json' }, signal: controller.signal,
+      });
+      const result = await response.json();
+      if (!response.ok || result.key !== 'success' || !Array.isArray(result.data)) throw new Error();
+      if (controller.signal.aborted) return;
+      setReviews(previous => page === 1 ? result.data : [...new Map<number, PublicReview>(
+        [...previous, ...result.data].map(review => [review.id, review]),
+      ).values()]);
+      const pagination = result.pagination;
+      setNextPage(pagination?.has_more_pages ? pagination.current_page + 1 : null);
+      setStatus('ready');
+    } catch {
+      if (!controller.signal.aborted) setStatus('error');
+    } finally {
+      if (request.current === controller) request.current = null;
     }
+  }
 
-    // 2. Fallback to extracting from workshops (Original Logic)
+  useEffect(() => {
+    if (!isOpen) return;
+    setReviews([]);
+    setNextPage(1);
+    void loadPage(1);
+    return () => {
+      request.current?.abort();
+      request.current = null;
+    };
+  }, [isOpen]);
 
-    return workshops
-      .flatMap(w => (w.reviews || []).map(r => ({ ...r, workshopTitle: w.title, workshopInstructor: w.instructor })))
-      .filter(r => !r.isDeleted)
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [workshops, drhopeData.reviews]);
+  const allReviews = reviews.length ? reviews.map(review => {
+    const rawName = review.user_name_and_date?.trim() || '';
+    const date = rawName.match(/\s+(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    return {
+      id: String(review.id),
+      fullName: (date ? rawName.slice(0, date.index) : rawName) || 'مشتركة',
+      rating: review.rating,
+      comment: review.review,
+      workshopTitle: review.workshop_title,
+      date: date ? `${date[3]}-${date[2].padStart(2, '0')}-${date[1].padStart(2, '0')}` : '',
+    };
+  }) : status !== 'loading' ? workshops
+    .flatMap(workshop => (workshop.reviews || []).map(review => ({ ...review, workshopTitle: workshop.title })))
+    .filter(review => !review.isDeleted)
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()) : [];
 
   if (!isOpen) return null;
 
@@ -116,14 +139,22 @@ const ReviewsModal: React.FC<ReviewsModalProps> = ({ isOpen, onClose }) => {
                   </div>
 
                   <div className="text-left text-[10px] text-slate-500 mt-4 font-medium">
-                    {new Date(review.date).toLocaleDateString('ar-EG-u-nu-latn')}
+                    {review.date && Number.isFinite(Date.parse(review.date)) && new Date(review.date).toLocaleDateString('ar-EG-u-nu-latn')}
                   </div>
                 </div>
               ))}
             </div>
-          ) : (
+          ) : status === 'ready' && (
             <EmptyState kind="reviews" title="لا توجد آراء منشورة حاليًا" />
           )}
+          {status === 'loading' && <p className="py-4 text-center" role="status">جارٍ تحميل الآراء…</p>}
+          {status === 'error' && <p className="py-4 text-center" role="status">تعذّر تحميل الآراء.</p>}
+          {nextPage !== null && status !== 'loading' && <div className="mt-4 text-center">
+            <button type="button" className="rounded-lg bg-fuchsia-700 px-4 py-2 font-bold text-white hover:bg-fuchsia-600"
+              onClick={() => void loadPage(nextPage)}>
+              {status === 'error' ? 'إعادة المحاولة' : 'تحميل المزيد من الآراء'}
+            </button>
+          </div>}
         </div>
       </div>
     </div>

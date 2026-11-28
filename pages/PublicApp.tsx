@@ -38,6 +38,16 @@ const PartnersModal = lazy(() => import('../components/PartnersModal'));
 const BoutiqueStorefront = lazy(() => import('./BoutiqueStorefront'));
 const PrivateWorkshopRequestModal = lazy(() => import('../components/PrivateWorkshopRequestModal'));
 const DrHopeContactModal = lazy(() => import('../components/DrHopeContactModal'));
+function isPageReload() {
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    return navigation?.type === 'reload';
+}
+
+function restoredWorkshop(): { id: number; title: string } | null {
+    const saved = window.history.state?.nawayaWorkshop;
+    return isPageReload() && Number.isSafeInteger(saved?.id) && typeof saved.title === 'string' ? saved : null;
+}
+
 const directDialogs = ['/drhope/contact', '/drhope/private-workshop', '/drhope/consultation', '/partners', '/instagram-lives', '/reviews'];
 const ProductCheckoutModal = lazy(() => import('../components/ProductCheckoutModal'));
 const LegalModal = lazy(() => import('../components/LegalModal'));
@@ -80,6 +90,8 @@ const PublicApp: React.FC = () => {
     const [isGiftModalOpen, setIsGiftModalOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [introStage, setIntroStage] = useState<'loading' | 'welcome' | 'done'>(() => {
+        const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+        if (navigation?.type === 'reload' || navigation?.type === 'back_forward') return 'done';
         const { pathname, search, hash } = window.location;
         return (pathname === '/' || pathname === '/index.html' || pathname === '/index.php') && !search && !hash ? 'loading' : 'done';
     });
@@ -95,12 +107,12 @@ const PublicApp: React.FC = () => {
     const [isPartnersModalOpen, setIsPartnersModalOpen] = useState(false);
     const [legalModalContent, setLegalModalContent] = useState<{ title: string; content: React.ReactNode } | null>(null);
     const [isProductCheckoutOpen, setIsProductCheckoutOpen] = useState(false);
-    const [offerWorkshop, setOfferWorkshop] = useState<{ id: number; title: string } | null>(null);
+    const [offerWorkshop, setOfferWorkshop] = useState(restoredWorkshop);
     const [lastScrollPos, setLastScrollPos] = useState(0);
 
 
 
-    const [openedWorkshopId, setOpenedWorkshopId] = useState<number | null>(null);
+    const [openedWorkshopId, setOpenedWorkshopId] = useState<number | null>(() => restoredWorkshop()?.id ?? null);
     const [noteToDownload, setNoteToDownload] = useState<NoteResource | null>(null);
 
     const [attachmentToView, setAttachmentToView] = useState<any>(null);
@@ -130,6 +142,7 @@ const PublicApp: React.FC = () => {
     const [isPaymentSuccess, setIsPaymentSuccess] = useState(false);
 
     const initialHubOpenRef = useRef(false);
+    const initialPublicPath = useRef(publicPath);
 
     const finishIntro = useCallback(() => {
         setIntroStage('done');
@@ -145,15 +158,16 @@ const PublicApp: React.FC = () => {
         return () => window.clearTimeout(timer);
     }, [introStage, isInitialLoading, finishIntro]);
 
-    const knownPath = publicPath === '/' || publicPath === '/offers' || publicPath === '/boutique' || publicPath === '/boutique/cart' || publicLinks.some(link => link.path === publicPath);
+    const knownPath = ['/', '/offers', '/boutique/cart', '/workshops/live', '/workshops/recorded'].includes(publicPath) || publicLinks.some(link => link.path === publicPath);
     const is404 = !knownPath && !['/index.php', '/index.html'].includes(publicPath);
-    const isWorkshopPath = publicPath === '/' || publicPath.startsWith('/workshops/');
+    const isWorkshopPath = publicPath === '/' || publicPath === '/workshops' || publicPath.startsWith('/workshops/');
 
     const updatePath = useCallback((path: string, replace = false) => {
         if (path !== window.location.pathname) {
             if (replace) window.history.replaceState({}, '', path);
             else window.history.pushState({}, '', path);
         }
+        initialPublicPath.current = '';
         setPublicPath(path);
         setCurrentPage(Page.WORKSHOPS);
         setOpenedWorkshopId(null);
@@ -167,6 +181,63 @@ const PublicApp: React.FC = () => {
         window.addEventListener('popstate', pop);
         return () => window.removeEventListener('popstate', pop);
     }, [updatePath]);
+
+    useEffect(() => {
+        const key = `nawaya:scroll:${window.location.pathname}`;
+        const target = isPageReload() && initialPublicPath.current === publicPath ? Number(sessionStorage.getItem(key) || 0) : 0;
+        let observer: ResizeObserver | undefined;
+        let settleTimer: number | undefined;
+        let restoring = target > 0;
+
+        const stopRestoring = () => {
+            restoring = false;
+            observer?.disconnect();
+            window.clearTimeout(settleTimer);
+        };
+        const restore = () => {
+            if (!restoring) return;
+            window.clearTimeout(settleTimer);
+            if (document.documentElement.scrollHeight - window.innerHeight < target) return;
+            settleTimer = window.setTimeout(() => {
+                window.scrollTo({ top: target, behavior: 'instant' });
+                stopRestoring();
+            }, 300);
+        };
+        if (restoring) {
+            observer = new ResizeObserver(restore);
+            observer.observe(document.body);
+            restore();
+        }
+        const savePosition = () => {
+            if (!restoring && window.location.pathname === publicPath) sessionStorage.setItem(key, String(window.scrollY));
+        };
+        const stopOnKeyboardScroll = (event: KeyboardEvent) => {
+            if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) stopRestoring();
+        };
+        window.addEventListener('scroll', savePosition, { passive: true });
+        window.addEventListener('pagehide', savePosition);
+        window.addEventListener('wheel', stopRestoring, { passive: true });
+        window.addEventListener('touchstart', stopRestoring, { passive: true });
+        window.addEventListener('keydown', stopOnKeyboardScroll);
+        return () => {
+            stopRestoring();
+            window.removeEventListener('scroll', savePosition);
+            window.removeEventListener('pagehide', savePosition);
+            window.removeEventListener('wheel', stopRestoring);
+            window.removeEventListener('touchstart', stopRestoring);
+            window.removeEventListener('keydown', stopOnKeyboardScroll);
+        };
+    }, [publicPath]);
+
+    const openedWorkshopTitle = workshops.find(workshop => workshop.id === openedWorkshopId)?.title
+        ?? (offerWorkshop?.id === openedWorkshopId ? offerWorkshop.title : undefined);
+    useEffect(() => {
+        const state = window.history.state;
+        window.history.replaceState({
+            ...state,
+            nawayaWorkshop: openedWorkshopId && openedWorkshopTitle ? { id: openedWorkshopId, title: openedWorkshopTitle } : null,
+        }, '');
+    }, [openedWorkshopId, openedWorkshopTitle]);
 
     // --- Effects ---
 
@@ -879,7 +950,8 @@ const PublicApp: React.FC = () => {
                     {currentPage === Page.WORKSHOPS && isWorkshopPath && (
                         <WorkshopsPage
                             key={publicPath}
-                            mode={publicPath === '/workshops/recorded' ? 'recorded' : publicPath === '/workshops/live' ? 'live' : 'home'}
+                            onRoute={updatePath}
+                            mode={publicPath === '/workshops/recorded' ? 'recorded' : publicPath === '/workshops/live' ? 'live' : publicPath === '/workshops' ? 'all' : 'home'}
                             onLiveStreamLoginRequest={handleLiveStreamCardLogin}
                             onScrollToSection={handleScrollToSection}
                             onOpenWorkshopDetails={(id) => {

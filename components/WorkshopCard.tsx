@@ -93,7 +93,7 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onOpenDetai
         : <p><CoverIcon className="h-4 w-4 shrink-0" /><span>{format}</span></p>}
     </div>
 
-    <div className="nawaya-card-strip" data-split={Boolean(offer && gift?.title)}>
+    <div className="nawaya-card-strip">
       {offer && <div className="nawaya-card-discount" title={offer.title || undefined}>
         <div className="nawaya-card-campaign">
           <span>{offer.title || 'عرض الورش'}</span>

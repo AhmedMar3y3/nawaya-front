@@ -4,6 +4,7 @@ import EmptyState from '../components/EmptyState';
 import ProductCard from '../components/ProductCard';
 import { ShoppingCartIcon, TrashIcon, CollectionIcon } from '../components/icons';
 import { followRoute } from '../components/Header';
+import BackToHomeLink from '../components/BackToHomeLink';
 
 export default function BoutiqueStorefront({ view, onRoute, onCheckout, onRequestLogin }: {
   view: 'products' | 'cart';
@@ -42,7 +43,10 @@ export default function BoutiqueStorefront({ view, onRoute, onCheckout, onReques
           </a>
         </nav>
         </div>
-        <span className="nawaya-store-emblem" aria-hidden="true">{view === 'cart' ? <ShoppingCartIcon /> : <CollectionIcon />}</span>
+        <div className="nawaya-store-masthead-actions">
+          <BackToHomeLink onRoute={onRoute} />
+          <span className="nawaya-store-emblem" aria-hidden="true">{view === 'cart' ? <ShoppingCartIcon /> : <CollectionIcon />}</span>
+        </div>
       </div>
     </header>
     <div className="nawaya-page-content">

@@ -1,7 +1,8 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { CloseIcon } from './icons';
 
-export default function PublicServiceDialog({ title, description, Icon, onClose, children }: {
+export default function PublicServiceDialog({ title, description, Icon, onClose, children, className }: {
+  className?: string;
   title: string;
   description?: string;
   Icon: React.ComponentType<{ className?: string }>;
@@ -21,7 +22,7 @@ export default function PublicServiceDialog({ title, description, Icon, onClose,
     };
   }, []);
 
-  return <dialog ref={dialog} className="nawaya-modal-panel nawaya-service-panel nawaya-request-dialog" dir="rtl"
+  return <dialog ref={dialog} className={`nawaya-modal-panel nawaya-service-panel nawaya-request-dialog ${className ?? ''}`} dir="rtl"
     aria-labelledby={titleId} onCancel={event => { event.preventDefault(); onClose(); }}>
     <header>
       <Icon className="h-6 w-6 shrink-0 text-fuchsia-300" />

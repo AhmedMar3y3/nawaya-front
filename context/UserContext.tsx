@@ -571,18 +571,17 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 return res.json();
             };
 
-            // Fetch Dr Hope Specifics (Videos, Gallery, Insta, Reviews)
+            // Fetch Dr Hope videos, gallery, and Instagram links.
             const results = await Promise.allSettled([
                 fetchData(API_ENDPOINTS.DRHOPE.ALL_VIDEOS),
                 fetchData(API_ENDPOINTS.DRHOPE.GALLERY),
-                fetchData(API_ENDPOINTS.DRHOPE.INSTAGRAM_LIVES),
-                fetchData(API_ENDPOINTS.DRHOPE.REVIEWS)
+                fetchData(API_ENDPOINTS.DRHOPE.INSTAGRAM_LIVES)
             ]);
 
             setDrhopeData(prev => {
                 const newData = { ...prev };
 
-                const [videosRes, galleryRes, instaRes, reviewsRes] = results;
+                const [videosRes, galleryRes, instaRes] = results;
 
                 // Videos
                 if (videosRes.status === 'fulfilled' && videosRes.value.key === 'success') {
@@ -606,11 +605,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         title: l.title,
                         url: l.link || l.url
                     }));
-                }
-
-                // Reviews
-                if (reviewsRes.status === 'fulfilled' && reviewsRes.value.key === 'success') {
-                    newData.reviews = reviewsRes.value.data;
                 }
 
                 return newData;
