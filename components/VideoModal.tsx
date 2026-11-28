@@ -1,5 +1,3 @@
-import EmptyState from './EmptyState';
-import { PublicVideo } from './PublicMedia';
 
 import React, { useState, useEffect } from 'react';
 import { DrhopeData } from '../types';
@@ -31,7 +29,9 @@ const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose }) => {
   const renderContent = () => {
     if (!selectedVideo) {
       return (
-        <EmptyState kind="video" title="لا توجد فيديوهات منشورة حاليًا" />
+        <div className="w-full h-full flex items-center justify-center text-slate-400">
+          لم يتم إضافة فيديوهات بعد.
+        </div>
       );
     }
 
@@ -46,7 +46,15 @@ const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose }) => {
 
     if (isDirectVideo) {
       return (
-        <PublicVideo key={url} src={url} title={selectedVideo.title || 'فيديو'} autoPlay />
+        <video
+          controls
+          autoPlay
+          className="w-full h-full"
+          src={url}
+          key={url} // Force re-render for new source
+        >
+          Your browser does not support the video tag.
+        </video>
       );
     }
 
@@ -54,7 +62,7 @@ const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose }) => {
     const embedUrl = getEmbedUrl(url);
     return (
       <iframe
-        className="aspect-video w-full rounded-lg"
+        className="w-full h-full rounded-lg"
         src={embedUrl}
         title="Video player"
         frameBorder="0"
@@ -67,11 +75,11 @@ const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose }) => {
 
   return (
     <div
-      className="nawaya-modal-backdrop fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50 p-4 transition-opacity"
+      className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-50 p-4 transition-opacity"
       onClick={onClose}
     >
       <div
-        role="dialog" aria-modal="true" aria-label="عرض الفيديو" className="nawaya-modal-panel bg-theme-gradient backdrop-blur-2xl rounded-lg shadow-2xl w-full max-w-3xl border border-violet-500/50 relative overflow-hidden"
+        className="bg-theme-gradient backdrop-blur-2xl rounded-lg shadow-2xl w-full max-w-3xl border border-violet-500/50 relative overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         style={{ animation: 'fade-in-up 0.3s ease-out forwards' }}
       >
@@ -86,7 +94,7 @@ const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose }) => {
           </button>
         </header>
         <div className="p-4">
-          <div className="bg-black rounded-lg flex items-center justify-center">
+          <div className="aspect-video bg-black rounded-lg overflow-hidden flex items-center justify-center">
             {renderContent()}
           </div>
           {drhopeData.videos && drhopeData.videos.length > 1 && (

@@ -1,13 +1,11 @@
-import IntroAnimation from '../components/IntroAnimation';
 
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, lazy, memo } from 'react';
 import { useUser } from '../context/UserContext';
 import { Page, Workshop, Package, User, Subscription, ConsultationRequest, NoteResource, Recording, PaymentIntent, OrderStatus, SubscriptionStatus, SubscriptionCreateResponse, CharityCreateResponse, EarliestWorkshopData } from '../types';
 import Header from '../components/Header';
-import PublicDestination from './PublicDestination';
-import { publicLinks } from '../publicNavigation';
 import { InformationCircleIcon, CloseIcon, SparklesIcon } from '../components/icons';
 import Footer from '../components/Footer';
+import IntroAnimation from '../components/IntroAnimation';
 import Toast from '../components/Toast';
 import WhatsAppButton from '../components/WhatsAppButton';
 import Chatbot from '../components/Chatbot';
@@ -15,7 +13,8 @@ import MusicPlayer from '../components/MusicPlayer';
 import AuthModal from '../components/AuthModal';
 import { PrivacyPolicyContent, TermsContent, ShippingPolicyContent, AboutContent } from '../components/LegalContent';
 import Custom404 from '../components/Custom404';
-import { isWorkshopExpired, getPackageEffectivePrice } from '../utils';
+import NotificationTicker from '../components/NotificationTicker';
+import { isWorkshopExpired, getPackageEffectivePrice, isInAppBrowser, PENDING_PAYMENT_KEY, markPaymentRedirect } from '../utils';
 
 // Code Splitting: Lazy load pages and modals for better performance
 import WorkshopsPage from '../pages/WorkshopsPage';
@@ -28,6 +27,9 @@ const AttachmentViewerModal = lazy(() => import('../components/AttachmentViewerM
 const VideoModal = lazy(() => import('../components/VideoModal'));
 const PhotoAlbumModal = lazy(() => import('../components/PhotoAlbumModal'));
 const InstagramModal = lazy(() => import('../components/InstagramModal'));
+const DrHopeInfoModal = lazy(() => import('../components/DrHopeInfoModal'));
+const WorkshopMediaModal = lazy(() => import('../components/WorkshopMediaModal'));
+const ResourcesModal = lazy(() => import('../components/ResourcesModal'));
 const CvModal = lazy(() => import('../components/CvModal'));
 const NavigationHubModal = lazy(() => import('../components/NavigationHubModal'));
 const InvoiceModal = lazy(() => import('../components/InvoiceModal').then(module => ({ default: module.InvoiceModal })));
@@ -35,20 +37,7 @@ const CertificateModal = lazy(() => import('../components/CertificateModal').the
 const ConsultationRequestModal = lazy(() => import('../components/ConsultationRequestModal'));
 const ReviewsModal = lazy(() => import('../components/ReviewsModal'));
 const PartnersModal = lazy(() => import('../components/PartnersModal'));
-const BoutiqueStorefront = lazy(() => import('./BoutiqueStorefront'));
-const PrivateWorkshopRequestModal = lazy(() => import('../components/PrivateWorkshopRequestModal'));
-const DrHopeContactModal = lazy(() => import('../components/DrHopeContactModal'));
-function isPageReload() {
-    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-    return navigation?.type === 'reload';
-}
-
-function restoredWorkshop(): { id: number; title: string } | null {
-    const saved = window.history.state?.nawayaWorkshop;
-    return isPageReload() && Number.isSafeInteger(saved?.id) && typeof saved.title === 'string' ? saved : null;
-}
-
-const directDialogs = ['/drhope/contact', '/drhope/private-workshop', '/drhope/consultation', '/partners', '/instagram-lives', '/reviews'];
+const BoutiqueModal = lazy(() => import('../components/BoutiqueModal'));
 const ProductCheckoutModal = lazy(() => import('../components/ProductCheckoutModal'));
 const LegalModal = lazy(() => import('../components/LegalModal'));
 const NoteDownloadModal = lazy(() => import('../components/NoteDownloadModal').then(module => ({ default: module.NoteDownloadModal })));
@@ -76,10 +65,11 @@ const PublicApp: React.FC = () => {
     const [currentPage, setCurrentPage] = useState<Page>(Page.WORKSHOPS);
 
     // UI State
+    const [introStage, setIntroStage] = useState<'loading' | 'welcome' | 'done'>('loading');
     const [toasts, setToasts] = useState<{ id: string, message: string, type: 'success' | 'warning' | 'error' }[]>([]);
 
     // Modals & Menus State
-    const [publicPath, setPublicPath] = useState(() => directDialogs.includes(window.location.pathname) ? '/' : window.location.pathname);
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
     const [showSubscriptionAlert, setShowSubscriptionAlert] = useState(false);
     const [showLinkSoonAlert, setShowLinkSoonAlert] = useState(false);
@@ -89,30 +79,27 @@ const PublicApp: React.FC = () => {
     const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
     const [isGiftModalOpen, setIsGiftModalOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
-    const [introStage, setIntroStage] = useState<'loading' | 'welcome' | 'done'>(() => {
-        const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-        if (navigation?.type === 'reload' || navigation?.type === 'back_forward') return 'done';
-        const { pathname, search, hash } = window.location;
-        return (pathname === '/' || pathname === '/index.html' || pathname === '/index.php') && !search && !hash ? 'loading' : 'done';
-    });
     const [isNavigationHubOpen, setIsNavigationHubOpen] = useState(false);
     const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
     const [isPhotoAlbumModalOpen, setIsPhotoAlbumModalOpen] = useState(false);
     const [isInstagramModalOpen, setIsInstagramModalOpen] = useState(false);
+    const [infoModalKind, setInfoModalKind] = useState<null | 'press' | 'letters' | 'social'>(null);
     const [isCvModalOpen, setIsCvModalOpen] = useState(false);
-    const [contactOpen, setContactOpen] = useState(false);
-    const [privateWorkshopOpen, setPrivateWorkshopOpen] = useState(false);
+    const [isWorkshopMediaOpen, setIsWorkshopMediaOpen] = useState(false);
+    const [isResourcesOpen, setIsResourcesOpen] = useState(false);
     const [isConsultationRequestModalOpen, setIsConsultationRequestModalOpen] = useState(false);
     const [isReviewsModalOpen, setIsReviewsModalOpen] = useState(false);
     const [isPartnersModalOpen, setIsPartnersModalOpen] = useState(false);
     const [legalModalContent, setLegalModalContent] = useState<{ title: string; content: React.ReactNode } | null>(null);
+    const [isBoutiqueModalOpen, setIsBoutiqueModalOpen] = useState(false);
+    const [boutiqueInitialView, setBoutiqueInitialView] = useState<'products' | 'cart'>('products');
     const [isProductCheckoutOpen, setIsProductCheckoutOpen] = useState(false);
-    const [offerWorkshop, setOfferWorkshop] = useState(restoredWorkshop);
+    const [is404, setIs404] = useState(false);
     const [lastScrollPos, setLastScrollPos] = useState(0);
 
 
 
-    const [openedWorkshopId, setOpenedWorkshopId] = useState<number | null>(() => restoredWorkshop()?.id ?? null);
+    const [openedWorkshopId, setOpenedWorkshopId] = useState<number | null>(null);
     const [noteToDownload, setNoteToDownload] = useState<NoteResource | null>(null);
 
     const [attachmentToView, setAttachmentToView] = useState<any>(null);
@@ -142,104 +129,54 @@ const PublicApp: React.FC = () => {
     const [isPaymentSuccess, setIsPaymentSuccess] = useState(false);
 
     const initialHubOpenRef = useRef(false);
-    const initialPublicPath = useRef(publicPath);
 
-    const finishIntro = useCallback(() => {
-        setIntroStage('done');
-        if (initialHubOpenRef.current) return;
-        initialHubOpenRef.current = true;
-        setIsNavigationHubOpen(true);
-    }, []);
-
+    // --- Path Check for 404 ---
     useEffect(() => {
-        if (introStage === 'loading' && !isInitialLoading) setIntroStage('welcome');
-        if (introStage !== 'welcome') return;
-        const timer = window.setTimeout(finishIntro, 1500);
-        return () => window.clearTimeout(timer);
-    }, [introStage, isInitialLoading, finishIntro]);
-
-    const knownPath = ['/', '/offers', '/boutique/cart', '/workshops/live', '/workshops/recorded'].includes(publicPath) || publicLinks.some(link => link.path === publicPath);
-    const is404 = !knownPath && !['/index.php', '/index.html'].includes(publicPath);
-    const isWorkshopPath = publicPath === '/' || publicPath === '/workshops' || publicPath.startsWith('/workshops/');
-
-    const updatePath = useCallback((path: string, replace = false) => {
-        if (path !== window.location.pathname) {
-            if (replace) window.history.replaceState({}, '', path);
-            else window.history.pushState({}, '', path);
+        const path = window.location.pathname;
+        
+        // Handle legacy PHP paths or default index files by redirecting to root
+        if (path === '/index.php' || path === '/index.html') {
+            window.history.replaceState({}, '', '/');
+            setIs404(false);
+            return;
         }
-        initialPublicPath.current = '';
-        setPublicPath(path);
-        setCurrentPage(Page.WORKSHOPS);
-        setOpenedWorkshopId(null);
-        setOfferWorkshop(null);
-        window.scrollTo(0, 0);
-    }, []);
 
-    useEffect(() => {
-        if (['/index.php', '/index.html'].includes(window.location.pathname)) updatePath('/', true);
-        const pop = () => updatePath(window.location.pathname);
-        window.addEventListener('popstate', pop);
-        return () => window.removeEventListener('popstate', pop);
-    }, [updatePath]);
-
-    useEffect(() => {
-        const key = `nawaya:scroll:${window.location.pathname}`;
-        const target = isPageReload() && initialPublicPath.current === publicPath ? Number(sessionStorage.getItem(key) || 0) : 0;
-        let observer: ResizeObserver | undefined;
-        let settleTimer: number | undefined;
-        let restoring = target > 0;
-
-        const stopRestoring = () => {
-            restoring = false;
-            observer?.disconnect();
-            window.clearTimeout(settleTimer);
-        };
-        const restore = () => {
-            if (!restoring) return;
-            window.clearTimeout(settleTimer);
-            if (document.documentElement.scrollHeight - window.innerHeight < target) return;
-            settleTimer = window.setTimeout(() => {
-                window.scrollTo({ top: target, behavior: 'instant' });
-                stopRestoring();
-            }, 300);
-        };
-        if (restoring) {
-            observer = new ResizeObserver(restore);
-            observer.observe(document.body);
-            restore();
+        if (path !== '/' && path !== '') {
+            setIs404(true);
         }
-        const savePosition = () => {
-            if (!restoring && window.location.pathname === publicPath) sessionStorage.setItem(key, String(window.scrollY));
-        };
-        const stopOnKeyboardScroll = (event: KeyboardEvent) => {
-            if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) stopRestoring();
-        };
-        window.addEventListener('scroll', savePosition, { passive: true });
-        window.addEventListener('pagehide', savePosition);
-        window.addEventListener('wheel', stopRestoring, { passive: true });
-        window.addEventListener('touchstart', stopRestoring, { passive: true });
-        window.addEventListener('keydown', stopOnKeyboardScroll);
-        return () => {
-            stopRestoring();
-            window.removeEventListener('scroll', savePosition);
-            window.removeEventListener('pagehide', savePosition);
-            window.removeEventListener('wheel', stopRestoring);
-            window.removeEventListener('touchstart', stopRestoring);
-            window.removeEventListener('keydown', stopOnKeyboardScroll);
-        };
-    }, [publicPath]);
-
-    const openedWorkshopTitle = workshops.find(workshop => workshop.id === openedWorkshopId)?.title
-        ?? (offerWorkshop?.id === openedWorkshopId ? offerWorkshop.title : undefined);
-    useEffect(() => {
-        const state = window.history.state;
-        window.history.replaceState({
-            ...state,
-            nawayaWorkshop: openedWorkshopId && openedWorkshopTitle ? { id: openedWorkshopId, title: openedWorkshopTitle } : null,
-        }, '');
-    }, [openedWorkshopId, openedWorkshopTitle]);
+    }, []);
 
     // --- Effects ---
+
+    // Intro Logic: loading -> welcome -> done
+    useEffect(() => {
+        if (!isInitialLoading && introStage === 'loading') {
+            setIntroStage('welcome');
+        }
+    }, [isInitialLoading, introStage]);
+
+    useEffect(() => {
+        if (introStage === 'welcome') {
+            const timer = setTimeout(() => {
+                setIntroStage('done');
+            }, 1500); // Show welcome message for 1.5 seconds
+
+            return () => clearTimeout(timer);
+        }
+    }, [introStage]);
+
+    useEffect(() => {
+        if (introStage === 'done' && !initialHubOpenRef.current) {
+            // نافذة «إلى أين تود الذهاب؟» تظهر مرة واحدة في الجلسة، فلا تعود عند تحديث الصفحة
+            let hubSeen = false;
+            try { hubSeen = sessionStorage.getItem('nawaya_hub_seen') === '1'; } catch (e) { /* ignore */ }
+            if (!hubSeen) {
+                setIsNavigationHubOpen(true);
+                try { sessionStorage.setItem('nawaya_hub_seen', '1'); } catch (e) { /* ignore */ }
+            }
+            initialHubOpenRef.current = true;
+        }
+    }, [introStage]);
 
     useEffect(() => {
         if (currentUser) {
@@ -321,7 +258,11 @@ const PublicApp: React.FC = () => {
 
 
     // Determine if there is an active live stream right now
-
+    const isLiveStreamActive = useMemo(() => {
+        const inList = workshops.some(w => w.isVisible && !!w.zoomLink && !w.isRecorded);
+        const inEarliest = !!earliestWorkshop && !!earliestWorkshop.online_link;
+        return inList || inEarliest;
+    }, [workshops, earliestWorkshop]);
 
     // --- Handlers ---
 
@@ -345,12 +286,47 @@ const PublicApp: React.FC = () => {
     // Ref to track the opened payment window
     const paymentWindowRef = useRef<Window | null>(null);
 
+    // Remember that this page is about to be replaced by the payment gateway (same-tab redirect),
+    // so we can resume gracefully when the customer comes back.
+
+    // Resume after returning from the payment gateway in the same tab
+    useEffect(() => {
+        if (!currentUser) return;
+        let ts = 0;
+        try { ts = Number(localStorage.getItem(PENDING_PAYMENT_KEY) || 0); } catch (e) { /* ignore */ }
+        // The payment gateway can send the customer back to /?paid=1 after a successful payment
+        const returnedPaid = new URLSearchParams(window.location.search).get('paid') === '1';
+        if (returnedPaid) {
+            ts = Date.now();
+            const cleanUrl = window.location.pathname + window.location.hash;
+            window.history.replaceState({}, '', cleanUrl);
+        }
+        if (!ts) return;
+        try { localStorage.removeItem(PENDING_PAYMENT_KEY); } catch (e) { /* ignore */ }
+        if (Date.now() - ts > 6 * 60 * 60 * 1000) return;
+        initialHubOpenRef.current = true;
+        setIsNavigationHubOpen(false);
+        fetchProfile();
+        setIsProfileOpen(true);
+        showToast('أهلًا بعودتك. يمكنك متابعة حالة اشتراكك من ملفك الشخصي.', 'success');
+    }, [currentUser]);
+
     const handleOpenPayment = useCallback((url?: string) => {
         if (url === 'CLOSE') {
             if (paymentWindowRef.current && !paymentWindowRef.current.closed) {
                 paymentWindowRef.current.close();
             }
             paymentWindowRef.current = null;
+            return;
+        }
+
+        // In-app browsers (WhatsApp, Instagram...) usually block pop-up tabs: go straight to the gateway
+        // in this tab (state is saved so the customer lands back on her profile after paying).
+        if (isInAppBrowser()) {
+            if (url) {
+                markPaymentRedirect();
+                window.location.href = url;
+            }
             return;
         }
 
@@ -362,6 +338,7 @@ const PublicApp: React.FC = () => {
                     paymentWindowRef.current = null; // Clear ref after use
                 } catch (e) {
                     // If window was closed or disconnected in between
+                    markPaymentRedirect();
                     window.location.href = url;
                 }
             } else {
@@ -369,6 +346,7 @@ const PublicApp: React.FC = () => {
                 // If it fails (blocked), we redirect the current window
                 const newWin = window.open(url, '_blank');
                 if (!newWin || newWin.closed || typeof newWin.closed === 'undefined') {
+                    markPaymentRedirect();
                     window.location.href = url;
                 }
             }
@@ -401,6 +379,9 @@ const PublicApp: React.FC = () => {
             } else {
                 // Pop-up blocked? We'll handle it when the URL comes back by using location.href
                 console.warn('Pop-up blocked or not supported');
+                if (isInAppBrowser()) {
+                    showToast('إن لم تفتح بوابة الدفع، افتحي الموقع من Safari أو Chrome.', 'warning');
+                }
             }
         }
     }, []);
@@ -549,6 +530,7 @@ const PublicApp: React.FC = () => {
     }, [fetchEarliestWorkshop, fetchProfile, pendingHubAction, processLiveStreamAccess, showToast]);
 
     const handleNavigate = useCallback((target: Page | string) => {
+        setIsMobileMenuOpen(false);
         if (target === Page.PROFILE) {
             if (currentUser) {
                 fetchProfile(); // Sync profile data before opening
@@ -559,34 +541,14 @@ const PublicApp: React.FC = () => {
         }
         else if (target === Page.REVIEWS) setIsReviewsModalOpen(true);
         else if (target === Page.PARTNERS) setIsPartnersModalOpen(true);
-        else if (target === Page.BOUTIQUE) updatePath('/boutique');
-        else if (target === 'cart') updatePath('/boutique/cart');
-        else if (target === Page.WORKSHOPS) updatePath('/');
-    }, [currentUser, fetchProfile, handleLoginClick, updatePath]);
-
-    const openDestination = useCallback((path: string) => {
-        switch (path) {
-            case '/drhope/contact': setContactOpen(true); break;
-            case '/drhope/private-workshop': setPrivateWorkshopOpen(true); break;
-            case '/drhope/consultation': setIsConsultationRequestModalOpen(true); break;
-            case '/partners': setIsPartnersModalOpen(true); break;
-            case '/instagram-lives': setIsInstagramModalOpen(true); break;
-            case '/reviews': setIsReviewsModalOpen(true); break;
-            default: updatePath(path);
-        }
-    }, [updatePath]);
-
-    useEffect(() => {
-        const directPath = window.location.pathname;
-        if (!directDialogs.includes(directPath)) return;
-        updatePath('/', true);
-        openDestination(directPath);
-    }, [openDestination, updatePath]);
+        else if (target === Page.BOUTIQUE) { setBoutiqueInitialView('products'); setIsBoutiqueModalOpen(true); }
+        else if (target === 'cart') { setBoutiqueInitialView('cart'); setIsBoutiqueModalOpen(true); }
+        else if (target === Page.WORKSHOPS) setCurrentPage(Page.WORKSHOPS);
+    }, [currentUser, fetchProfile, handleLoginClick]);
 
     const handleScrollToSection = useCallback((sectionId: string) => {
-        if (currentPage !== Page.WORKSHOPS || !isWorkshopPath) {
-            if (!isWorkshopPath) updatePath('/');
-            else setCurrentPage(Page.WORKSHOPS);
+        if (currentPage !== Page.WORKSHOPS) {
+            setCurrentPage(Page.WORKSHOPS);
             // Wait for WorkshopsPage to mount if it was lazy-loaded or not active
             setTimeout(() => {
                 const element = document.getElementById(sectionId);
@@ -598,11 +560,11 @@ const PublicApp: React.FC = () => {
             const element = document.getElementById(sectionId);
             if (element) element.scrollIntoView({ behavior: 'smooth' });
         }
-    }, [currentPage, isWorkshopPath, updatePath]);
+    }, [currentPage]);
 
 
 
-    const handleCheckout = () => { if (currentUser) setIsProductCheckoutOpen(true); else handleLoginClick(false); };
+    const handleCheckout = useCallback(() => { if (currentUser) { setIsBoutiqueModalOpen(false); setIsProductCheckoutOpen(true); } else { setIsBoutiqueModalOpen(false); handleLoginClick(false); } }, [currentUser, handleLoginClick]);
 
     const handleProductOrderConfirm = useCallback((isCard: boolean) => {
         if (!currentUser || !cart || !cart.items) return;
@@ -832,8 +794,13 @@ const PublicApp: React.FC = () => {
     const isHomePage = currentPage === Page.WORKSHOPS || currentPage === Page.ANNUAL_PACKAGE;
 
     return (
-        <div className={`min-h-screen flex flex-col font-sans selection:bg-fuchsia-500/30 ${isHomePage ? 'bg-white text-slate-900' : 'bg-theme-gradient text-slate-200'}`}>
-            {is404 && <Custom404 onBackToHome={() => updatePath('/', true)} />}
+        <div className={`min-h-screen font-sans selection:bg-fuchsia-500/30 ${isHomePage ? 'bg-white text-slate-900' : 'bg-theme-gradient text-slate-200'}`}>
+            {is404 && <Custom404 onBackToHome={() => {
+                setIs404(false);
+                setCurrentPage(Page.WORKSHOPS);
+                window.history.pushState({}, '', '/');
+            }} />}
+            {introStage !== 'done' && <IntroAnimation stage={introStage === 'loading' ? 'loading' : 'welcome'} />}
 
             {showSubscriptionAlert && currentUser && earliestWorkshop && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6 pointer-events-none">
@@ -934,31 +901,37 @@ const PublicApp: React.FC = () => {
 
 
 
-            {introStage !== 'done' && <IntroAnimation stage={introStage} />}
-            <Header path={publicPath} onRoute={openDestination} onNavigate={handleNavigate} onQuickMenu={() => setIsNavigationHubOpen(true)} />
+            <Header
+                onLoginClick={handleLoginClick}
+                onRegisterClick={handleRegisterClick}
+                onNavigate={handleNavigate}
+                onScrollToSection={handleScrollToSection}
+                onShowVideo={() => setIsVideoModalOpen(true)}
+                onShowBio={() => setIsCvModalOpen(true)}
+                onShowWorkshopMedia={() => setIsWorkshopMediaOpen(true)}
+                onShowResources={() => setIsResourcesOpen(true)}
+                onShowPhotoAlbum={() => setIsPhotoAlbumModalOpen(true)}
+                onShowInstagram={() => setIsInstagramModalOpen(true)}
+                onShowPress={() => setInfoModalKind('press')}
+                onShowLetters={() => setInfoModalKind('letters')}
+                onShowSocial={() => setInfoModalKind('social')}
+                isMobileMenuOpen={isMobileMenuOpen}
+                setIsMobileMenuOpen={setIsMobileMenuOpen}
+                onBoutiqueClick={() => { setIsBoutiqueModalOpen(true); setBoutiqueInitialView('products'); }}
+                onRequestConsultationClick={() => setIsConsultationRequestModalOpen(true)}
+                onOpenNavigationHub={() => setIsNavigationHubOpen(true)}
+                isHomePage={isHomePage}
+                isVisible={introStage === 'done'}
+            />
 
-            <main dir="rtl" className="nawaya-public flex-1 pb-8">
-                {(publicPath === '/boutique' || publicPath === '/boutique/cart') && <Suspense fallback={<LoadingFallback />}>
-                    <BoutiqueStorefront view={publicPath === '/boutique/cart' ? 'cart' : 'products'} onRoute={updatePath}
-                        onCheckout={handleCheckout} onRequestLogin={() => handleLoginClick(false)} />
-                </Suspense>}
-                {!isWorkshopPath && knownPath && !publicPath.startsWith('/boutique') && <PublicDestination
-                    key={publicPath} path={publicPath} onRoute={openDestination}
-                    onWorkshop={(id, title) => { setOfferWorkshop({ id, title }); setOpenedWorkshopId(id); }}
-                />}
+            <main style={{ paddingTop: currentPage === Page.ANNUAL_PACKAGE ? undefined : 'calc(6rem + var(--nawaya-ticker-pad, 0px) + var(--nawaya-menus-h, 0px))' }} className={`min-h-screen pb-12 ${currentPage === Page.ANNUAL_PACKAGE ? 'pt-40 md:pt-30' : ''}`}>
+                {currentPage === Page.WORKSHOPS && introStage === 'done' && <NotificationTicker />}
                 <Suspense fallback={<LoadingFallback />}>
-                    {currentPage === Page.WORKSHOPS && isWorkshopPath && (
+                    {currentPage === Page.WORKSHOPS && (
                         <WorkshopsPage
-                            key={publicPath}
-                            onRoute={updatePath}
-                            mode={publicPath === '/workshops/recorded' ? 'recorded' : publicPath === '/workshops/live' ? 'live' : publicPath === '/workshops' ? 'all' : 'home'}
                             onLiveStreamLoginRequest={handleLiveStreamCardLogin}
                             onScrollToSection={handleScrollToSection}
-                            onOpenWorkshopDetails={(id) => {
-                                if (id && Number(earliestWorkshop?.id) === id) setOfferWorkshop({ id, title: earliestWorkshop.title });
-                                else setOfferWorkshop(null);
-                                setOpenedWorkshopId(id);
-                            }}
+                            onOpenWorkshopDetails={(id) => setOpenedWorkshopId(id)}
                             onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })}
                             showToast={showToast}
                             onShowSubscriptionAlert={() => setShowSubscriptionAlert(true)}
@@ -992,7 +965,6 @@ const PublicApp: React.FC = () => {
             </main>
 
             <Footer
-                onRoute={openDestination}
                 onShippingClick={() => setLegalModalContent({ title: 'سياسة الشحن والتوصيل', content: <ShippingPolicyContent /> })}
                 onTermsClick={() => setLegalModalContent({ title: 'الشروط والأحكام', content: <TermsContent /> })}
                 onAboutClick={() => setLegalModalContent({ title: 'من نحن', content: <AboutContent /> })}
@@ -1006,7 +978,7 @@ const PublicApp: React.FC = () => {
                 initialView={authModalInitialView}
                 showRegisterView={true}
             />
-            {openedWorkshopId && (offerWorkshop?.id === openedWorkshopId || workshops.some(w => w.id === openedWorkshopId)) && <Suspense fallback={null}><WorkshopDetailsModal key={openedWorkshopId} workshop={workshops.find(w => w.id === openedWorkshopId) || { ...offerWorkshop!, packages: [], isVisible: true } as Workshop} onClose={() => setOpenedWorkshopId(null)} onEnrollRequest={handleEnrollRequest} onGiftRequest={handleGiftRequest} showToast={showToast} /></Suspense>}
+            {openedWorkshopId && <Suspense fallback={null}><WorkshopDetailsModal workshop={workshops.find(w => w.id === openedWorkshopId)!} onClose={() => setOpenedWorkshopId(null)} onEnrollRequest={handleEnrollRequest} onGiftRequest={handleGiftRequest} showToast={showToast} /></Suspense>}
             {isPaymentModalOpen && paymentModalIntent && (
                 <Suspense fallback={null}>
                     <PaymentModal
@@ -1065,6 +1037,7 @@ const PublicApp: React.FC = () => {
                     />
                 </Suspense>
             )}
+            {isBoutiqueModalOpen && <Suspense fallback={null}><BoutiqueModal isOpen={isBoutiqueModalOpen} onClose={() => setIsBoutiqueModalOpen(false)} onCheckout={handleCheckout} onRequestLogin={() => handleLoginClick(false)} initialView={boutiqueInitialView} /></Suspense>}
             {isProductCheckoutOpen && (
                 <Suspense fallback={null}>
                     <ProductCheckoutModal
@@ -1072,7 +1045,8 @@ const PublicApp: React.FC = () => {
                         onClose={() => setIsProductCheckoutOpen(false)}
                         onBack={() => {
                             setIsProductCheckoutOpen(false);
-                            updatePath('/boutique/cart');
+                            setBoutiqueInitialView('cart');
+                            setIsBoutiqueModalOpen(true);
                         }}
                         onConfirm={() => handleProductOrderConfirm(false)}
                         onCardPaymentConfirm={() => handleProductOrderConfirm(true)}
@@ -1089,19 +1063,20 @@ const PublicApp: React.FC = () => {
 
             {isVideoModalOpen && <Suspense fallback={null}><VideoModal isOpen={isVideoModalOpen} onClose={() => setIsVideoModalOpen(false)} /></Suspense>}
             {isPhotoAlbumModalOpen && <Suspense fallback={null}><PhotoAlbumModal isOpen={isPhotoAlbumModalOpen} onClose={() => setIsPhotoAlbumModalOpen(false)} /></Suspense>}
+            {infoModalKind && <Suspense fallback={null}><DrHopeInfoModal kind={infoModalKind} onClose={() => setInfoModalKind(null)} /></Suspense>}
             {isInstagramModalOpen && <Suspense fallback={null}><InstagramModal isOpen={isInstagramModalOpen} onClose={() => setIsInstagramModalOpen(false)} /></Suspense>}
-            {contactOpen && <Suspense fallback={null}><DrHopeContactModal onClose={() => setContactOpen(false)} /></Suspense>}
-            {privateWorkshopOpen && <Suspense fallback={null}><PrivateWorkshopRequestModal onClose={() => setPrivateWorkshopOpen(false)} /></Suspense>}
-            {isConsultationRequestModalOpen && <Suspense fallback={null}><ConsultationRequestModal isOpen={isConsultationRequestModalOpen} onClose={() => setIsConsultationRequestModalOpen(false)} onRequestLogin={() => handleLoginClick(false)} onSuccess={() => { setIsConsultationRequestModalOpen(false); showToast('تم إرسال طلبك بنجاح', 'success'); }} /></Suspense>}
+            {isConsultationRequestModalOpen && <Suspense fallback={null}><ConsultationRequestModal isOpen={isConsultationRequestModalOpen} onClose={() => setIsConsultationRequestModalOpen(false)} onSuccess={() => showToast('تم إرسال طلبك بنجاح', 'success')} /></Suspense>}
             {isReviewsModalOpen && <Suspense fallback={null}><ReviewsModal isOpen={isReviewsModalOpen} onClose={() => setIsReviewsModalOpen(false)} /></Suspense>}
             {isPartnersModalOpen && <Suspense fallback={null}><PartnersModal isOpen={isPartnersModalOpen} onClose={() => setIsPartnersModalOpen(false)} /></Suspense>}
             {attachmentToView && <Suspense fallback={null}><AttachmentViewerModal note={attachmentToView} onClose={handleAttachmentClose} /></Suspense>}
             {/* Removed ZoomRedirectModal in favor of in-app player */}
             {invoiceToView && <Suspense fallback={null}><InvoiceModal isOpen={!!invoiceToView} onClose={() => setInvoiceToView(null)} user={invoiceToView.user} subscription={invoiceToView.subscription} workshop={workshops.find(w => Number(w.id) === Number(invoiceToView.subscription.workshopId))!} /></Suspense>}
             {certificateToView && currentUser && <Suspense fallback={null}><CertificateModal isOpen={!!certificateToView} onClose={() => setCertificateToView(null)} user={currentUser} subscription={certificateToView.subscription} workshop={certificateToView.workshop} /></Suspense>}
+            {isWorkshopMediaOpen && <Suspense fallback={null}><WorkshopMediaModal isOpen={isWorkshopMediaOpen} onClose={() => setIsWorkshopMediaOpen(false)} /></Suspense>}
+            {isResourcesOpen && <Suspense fallback={null}><ResourcesModal isOpen={isResourcesOpen} onClose={() => setIsResourcesOpen(false)} /></Suspense>}
             {isCvModalOpen && <Suspense fallback={null}><CvModal isOpen={isCvModalOpen} onClose={() => setIsCvModalOpen(false)} /></Suspense>}
             {isNavigationHubOpen && <Suspense fallback={null}><NavigationHubModal
-                onClose={() => setIsNavigationHubOpen(false)}
+                isOpen={isNavigationHubOpen}
                 userFullName={currentUser?.fullName}
                 onNavigate={(target) => {
                     setIsNavigationHubOpen(false);
@@ -1122,9 +1097,11 @@ const PublicApp: React.FC = () => {
                             handleLoginClick(false);
                         }
                     } else if (target === 'new') {
-                        handleScrollToSection('workshops_section');
+                        setCurrentPage(Page.WORKSHOPS);
+                        setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 100);
                     }
                 }}
+                hasActiveLiveStream={isLiveStreamActive}
             /></Suspense>}
             {legalModalContent && <Suspense fallback={null}><LegalModal isOpen={!!legalModalContent} onClose={() => setLegalModalContent(null)} title={legalModalContent.title} content={legalModalContent.content} /></Suspense>}
             <Chatbot />

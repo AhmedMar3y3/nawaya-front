@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Workshop, Package, SubscriptionStatus } from '../types';
 import { CloseIcon, EyeIcon, AcademicCapIcon, GiftIcon, CalendarIcon, HeartIcon, VideoIcon, ClockIcon, GlobeAltIcon } from './icons';
 import { useUser } from '../context/UserContext';
@@ -17,24 +17,7 @@ interface WorkshopDetailsModalProps {
 
 const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, onClose, onEnrollRequest, onGiftRequest, showToast }) => {
     const { currentUser, drhopeData, fetchWorkshopDetails } = useUser();
-    const closeButton = useRef<HTMLButtonElement>(null);
-    const closeAction = useRef(onClose);
-    closeAction.current = onClose;
-    useEffect(() => {
-        const previousFocus = document.activeElement;
-        closeButton.current?.focus();
-        const handleEscape = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') closeAction.current();
-        };
-        document.addEventListener('keydown', handleEscape);
-        return () => {
-            document.removeEventListener('keydown', handleEscape);
-            if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
-        };
-    }, []);
     const [details, setDetails] = useState<Workshop | null>(null);
-    const [detailStatus, setDetailStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-    const [attempt, setAttempt] = useState(0);
 
     const activeWorkshop = details || workshop;
     const allPackages = activeWorkshop.packages || [];
@@ -66,15 +49,11 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
     useEffect(() => {
         trackEvent('view_workshop_details', { workshopId: workshop.id, workshopTitle: workshop.title }, currentUser || undefined);
 
-        let active = true;
-        setDetailStatus('loading');
+        // Fetch full details
         fetchWorkshopDetails(workshop.id).then(data => {
-            if (!active) return;
-            setDetails(data);
-            setDetailStatus(data ? 'ready' : 'error');
+            if (data) setDetails(data);
         });
-        return () => { active = false; };
-    }, [workshop.id, attempt]);
+    }, [workshop.id]);
 
     const handleEnrollClick = () => {
         if (!selectedPackage || selectedPackage.isActive === false) {
@@ -129,20 +108,15 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
     const dateLabel = activeWorkshop.isRecorded ? 'طريقة الحضور' : 'تاريخ الورشة';
 
     return (
-        <div className="nawaya-modal-backdrop fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-50 p-4 cursor-pointer" onClick={onClose}>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-50 p-4 cursor-pointer" onClick={onClose}>
             <div
-                role="dialog" aria-modal="true" aria-labelledby="workshop-dialog-title"
-                className="nawaya-modal-panel nawaya-workshop-dialog"
+                className="bg-theme-gradient text-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl border border-violet-500/50 max-h-[85dvh] sm:max-h-[90vh] flex flex-col relative card-animated-border cursor-default"
                 onClick={(e) => e.stopPropagation()}
+                style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
             >
-                <header className="nawaya-workshop-heading">
-                    <div>
-                        {activeWorkshop.location && <p>{activeWorkshop.location}</p>}
-                        <h2 id="workshop-dialog-title">{activeWorkshop.title}</h2>
-                        {activeWorkshop.instructor && <span>{activeWorkshop.instructor}</span>}
-                    </div>
+                <header className="p-4 flex justify-between items-center border-b border-violet-500/30 flex-shrink-0">
+                    <h2 className="text-lg font-bold text-white truncate pr-4">{activeWorkshop.title}</h2>
                     <button
-                        ref={closeButton}
                         onClick={onClose}
                         aria-label="إغلاق النافذة"
                         className="text-slate-300 bg-slate-800/70 hover:bg-fuchsia-500/80 hover:text-white rounded-full p-2 transition-all duration-300 transform hover:scale-110 shadow-lg border border-slate-600 hover:border-fuchsia-400 flex-shrink-0">
@@ -150,22 +124,13 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                     </button>
                 </header>
 
-                <div className="nawaya-workshop-scroll">
-                    <div className="nawaya-workshop-layout">
-                    <section className="nawaya-workshop-overview" aria-label="عن الورشة">
-                    {activeWorkshop.image && <img className="nawaya-workshop-art" src={activeWorkshop.image} alt="" loading="lazy" />}
-                    {detailStatus === 'loading' && <p role="status" className="mb-4">جارٍ تحميل تفاصيل الورشة…</p>}
-                    {detailStatus === 'error' && <div role="alert" className="mb-4">
-                        <p>تعذّر تحميل تفاصيل الورشة.</p>
-                        <button onClick={() => setAttempt(value => value + 1)} className="mt-2 font-bold text-fuchsia-300 underline">إعادة المحاولة</button>
-                    </div>}
-                    <div className="nawaya-workshop-facts">
+                <div className="flex-grow overflow-y-auto p-3 sm:p-6">
                     {dateDisplay && (
-                        <div className="nawaya-workshop-fact">
+                        <div className="mb-4 p-4 bg-black/20 rounded-lg flex items-center gap-x-6 border border-slate-700">
                             {activeWorkshop.isRecorded ? (
-                                <VideoIcon className="w-6 h-6 text-fuchsia-300 flex-shrink-0" />
+                                <VideoIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
                             ) : (
-                                <CalendarIcon className="w-6 h-6 text-fuchsia-300 flex-shrink-0" />
+                                <CalendarIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
                             )}
                             <div>
                                 <h3 className="text-sm font-bold text-slate-400">{dateLabel}</h3>
@@ -175,8 +140,8 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                     )}
 
                     {!activeWorkshop.isRecorded && (activeWorkshop.start_time || activeWorkshop.startTime) && (
-                        <div className="nawaya-workshop-fact">
-                            <ClockIcon className="w-6 h-6 text-fuchsia-300 flex-shrink-0" />
+                        <div className="mb-4 p-4 bg-black/20 rounded-lg flex items-center gap-x-6 border border-slate-700">
+                            <ClockIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
                             <div>
                                 <h3 className="text-sm font-bold text-slate-400">توقيت الورشة</h3>
                                 <p className="text-lg font-bold text-white">
@@ -190,8 +155,8 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                     )}
 
                     {activeWorkshop.location !== 'مسجلة' && (activeWorkshop.address || activeWorkshop.hotelName || activeWorkshop.hallName) && (
-                        <div className="nawaya-workshop-fact">
-                            <GlobeAltIcon className="w-6 h-6 text-fuchsia-300 flex-shrink-0" />
+                        <div className="mb-4 p-4 bg-black/20 rounded-lg flex items-center gap-x-6 border border-slate-700">
+                            <GlobeAltIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
                             <div>
                                 <h3 className="text-sm font-bold text-slate-400">مكان الإنعقاد</h3>
                                 <p className="text-base sm:text-lg font-bold text-white">
@@ -201,16 +166,15 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         </div>
                     )}
 
-                    </div>
                     {activeWorkshop.subject_of_discussion && (
-                        <div className="my-6 p-4 nawaya-workshop-text-panel rounded-lg prose prose-invert max-w-none">
+                        <div className="my-6 p-4 bg-black/20 rounded-lg prose prose-invert max-w-none">
                             <h3 className="text-sm font-bold mb-3 text-fuchsia-400 flex items-center gap-x-2"><AcademicCapIcon className="w-5 h-5" /> موضوع النقاش</h3>
                             <div className="text-slate-200 text-sm sm:text-base" dangerouslySetInnerHTML={{ __html: activeWorkshop.subject_of_discussion }} />
                         </div>
                     )}
 
                     {activeWorkshop.description && (
-                        <div className="my-6 p-4 nawaya-workshop-text-panel rounded-lg">
+                        <div className="my-6 p-4 bg-black/20 rounded-lg">
                             <h3 className="text-sm font-bold mb-3 text-fuchsia-400 flex items-center gap-x-2"><AcademicCapIcon className="w-5 h-5" /> عن الورشة</h3>
                             <p className="text-slate-200 whitespace-pre-wrap text-sm sm:text-base">{activeWorkshop.description}</p>
                         </div>
@@ -227,9 +191,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         </div>
                     )}
 
-                    </section>
-                    <section className="nawaya-workshop-packages" aria-label="الباقات والأسعار">
-                    {allPackages.length === 0 ? (
+                    {activeWorkshop.isRecorded && allPackages.length === 0 ? (
                         <>
                             <div className="mt-6 text-center border-t border-white/20 pt-4">
                                 <p className="text-sm text-slate-400">السعر</p>
@@ -242,8 +204,8 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                     </>
                                 )}
                             </div>
-                            {activeWorkshop.isRecorded && drhopeData.recordedWorkshopTerms && (
-                                <div className="mt-8 text-right p-4 nawaya-workshop-text-panel rounded-lg text-xs sm:text-sm">
+                            {drhopeData.recordedWorkshopTerms && (
+                                <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
                                     <h4 className="font-bold text-fuchsia-400 mb-3">شروط عامة :</h4>
                                     <ul className="list-decimal list-inside space-y-2 text-slate-300">
                                         {drhopeData.recordedWorkshopTerms.split('\n').map((line, index) => (
@@ -254,8 +216,10 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                             )}
                         </>
                     ) : (
-                        <div>
-                            <h3 className="mb-4 text-xl font-black text-white">
+                        <div className="mt-6 border-t border-white/20 pt-6 sm:pt-10">
+                            {/* Gift Workshop Display */}
+                            {/* Gift Workshop Display - Simple Bordered Design */}
+                            <h3 className="text-sm font-bold mb-6 sm:mb-10 text-center text-white">
                                 {activeWorkshop.isRecorded ? 'اختر الباقة المناسبة للورشة المسجلة' : 'اختر الباقة المناسبة'}
                             </h3>
                             <div className="space-y-4">
@@ -267,12 +231,12 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                     return (
                                         <div
                                             key={pkg.id}
-                                            data-selected={isSelected}
-                                            className={`relative rounded-lg p-4 border-2 transition-all duration-300 ${isInactive ? 'opacity-50 grayscale border-slate-800' : isSelected ? 'border-fuchsia-400 bg-fuchsia-500/20 shadow-lg shadow-fuchsia-500/20' : 'border-slate-700 hover:border-slate-500 bg-white/5'}`}
+                                            onClick={() => handlePackageSelect(pkg)}
+                                            className={`relative rounded-lg p-4 border-2 transition-all duration-300 cursor-pointer ${isInactive ? 'opacity-50 grayscale border-slate-800' : isSelected ? 'border-fuchsia-400 bg-fuchsia-500/20 shadow-lg shadow-fuchsia-500/20' : 'border-slate-700 hover:border-slate-500 bg-white/5'}`}
                                         >
                                             {isInactive && (
                                                 <div className="absolute -top-4 left-4 bg-white text-red-600 text-sm px-4 py-1.5 rounded-full font-bold shadow-xl z-20 border-2 border-red-600 animate-pulse">
-                                                    غير متاحة
+                                                    SOLD OUT
                                                 </div>
                                             )}
                                             {isOfferActive && !isInactive && (
@@ -280,9 +244,10 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                     عرض خاص
                                                 </div>
                                             )}
-                                            <label className="nawaya-package-select">
-                                                <input type="radio" name="workshop-package" checked={isSelected} disabled={isInactive}
-                                                    onChange={() => handlePackageSelect(pkg)} />
+                                            <div className="flex items-center justify-between gap-x-4">
+                                                <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${isSelected ? 'border-fuchsia-400' : 'border-slate-500'}`}>
+                                                    {isSelected && <div className="w-2.5 h-2.5 bg-fuchsia-400 rounded-full"></div>}
+                                                </div>
                                                 <div className="flex-1">
                                                     <h4 className={`font-bold text-sm text-slate-100 text-center ${isInactive ? 'line-through' : ''}`}>
                                                         {pkg.name}
@@ -301,9 +266,9 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                         <span className="text-sm text-slate-400"> {pkg.currency || activeWorkshop.currency || 'درهم'}</span>
                                                     </div>
                                                 </div>
-                                            </label>
+                                            </div>
 
-                                            <div className="mt-3 ps-2">
+                                            <div className="mt-3 pr-8">
                                                 {Array.isArray(pkg.features) ? (
                                                     <ul className="space-y-1 text-slate-300 text-sm">
                                                         {pkg.features.map(f =>
@@ -376,10 +341,8 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         </div>
                     )}
 
-                    </section>
-                    </div>
                     {((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy) && (
-                        <div className="mt-8 text-right p-4 nawaya-workshop-text-panel rounded-lg text-xs sm:text-sm">
+                        <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
                             <h4 className="text-sm font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
                             <div className="text-slate-300 space-y-2 workshop-policy-content" dangerouslySetInnerHTML={{ __html: ((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy) }} />
                         </div>
@@ -388,7 +351,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         <>
                             {activeWorkshop.isRecorded ? (
                                 drhopeData.recordedWorkshopTerms && (
-                                    <div className="mt-8 text-right p-4 nawaya-workshop-text-panel rounded-lg text-xs sm:text-sm">
+                                    <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
                                         <h4 className="text-sm font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
                                         <ul className="list-decimal list-inside space-y-2 text-slate-300">
                                             {drhopeData.recordedWorkshopTerms.split('\n').map((line, index) => (
@@ -399,7 +362,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                 )
                             ) : (
                                 drhopeData.liveWorkshopRefundPolicy && (
-                                    <div className="mt-8 text-right p-4 nawaya-workshop-text-panel rounded-lg text-xs sm:text-sm">
+                                    <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
                                         <h4 className="text-sm font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
                                         <ul className="list-decimal list-inside space-y-2 text-slate-300">
                                             {drhopeData.liveWorkshopRefundPolicy.split('\n').map((line, index) => (
@@ -419,8 +382,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         {!activeWorkshop.isFree && (
                             <button
                                 onClick={handleGiftClick}
-                                disabled={!selectedPackage || selectedPackage.isActive === false || detailStatus === 'loading'}
-                                className="flex items-center justify-center gap-x-2 bg-fuchsia-900/30 hover:bg-fuchsia-500/30 border border-fuchsia-500/50 text-fuchsia-300 font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="flex items-center justify-center gap-x-2 bg-fuchsia-900/30 hover:bg-fuchsia-500/30 border border-fuchsia-500/50 text-fuchsia-300 font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02]"
                             >
                                 <GiftIcon className="w-5 h-5" />
                                 <span>إهداء مقعد</span>
@@ -428,10 +390,9 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         )}
                         <button
                             onClick={handleEnrollClick}
-                            disabled={!selectedPackage || selectedPackage.isActive === false || detailStatus === 'loading'}
-                            className={`bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20 ${activeWorkshop.isFree ? 'w-full max-w-md' : ''}`}
+                            className={`bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20 ${activeWorkshop.isFree ? 'w-full max-w-md' : ''}`}
                         >
-                            {activeWorkshop.isFree ? 'اشتراك مجاني' : expiredSub ? 'تجديد الاشتراك' : 'احجزي مقعدك'}
+                            {activeWorkshop.isFree ? 'اشتراك مجاني' : expiredSub ? 'تجديد الاشتراك لنفسي' : 'إهداء الورشة لنفسي'}
                         </button>
                     </footer>
                 </div>

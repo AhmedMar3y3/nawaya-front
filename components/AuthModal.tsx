@@ -1,8 +1,7 @@
-import './public-dialog.css';
 
-import React, { useState, useEffect, useId, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { CloseIcon, ShieldCheckIcon, UserIcon, InformationCircleIcon, CheckIcon, ExclamationCircleIcon, LoginIcon, ArrowLeftIcon } from './icons';
+import { CloseIcon, ShieldCheckIcon, UserIcon, EnvelopeIcon, InformationCircleIcon, CheckIcon, ExclamationCircleIcon } from './icons';
 import { User, Country } from '../types';
 import { useUser } from '../context/UserContext';
 import { useEnglishOnlyInputV2 } from '../hooks/useEnglishOnlyInput';
@@ -107,40 +106,6 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
       setView(initialView); // Use the initialView prop
     }
   }, [isOpen, initialView]);
-
-  const dialogTitleId = useId();
-  const [submitting, setSubmitting] = useState(false);
-  const submitInFlight = useRef(false);
-  const dialog = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!isOpen) return;
-    const previousFocus = document.activeElement;
-    dialog.current?.focus();
-    return () => {
-      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
-    };
-  }, [isOpen]);
-
-  function handleDialogKeys(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape' && isClosable) {
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-    }
-    if (event.key !== 'Tab') return;
-    const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]'
-    )).filter(element => element.tabIndex >= 0 && element.getClientRects().length > 0);
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && (document.activeElement === first || document.activeElement === event.currentTarget)) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first?.focus();
-    }
-  }
 
   if (!isOpen) return null;
 
@@ -256,10 +221,9 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
 
   const phoneInputSection = (
     <div>
-      <label htmlFor={`${dialogTitleId}-phone`}>رقم الهاتف</label>
-      <div className="nawaya-auth-phone">
+      <label className="block mb-1.5 text-sm font-medium">رقم الهاتف</label>
+      <div className="space-y-2">
         <select
-          aria-label="رمز الدولة"
           value={selectedCountryCode}
           onChange={e => {
             const newCode = e.target.value;
@@ -268,10 +232,11 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
             const currentFullPhoneNumber = newCode === 'OTHER' ? phone : newCode + phone;
             handleCredentialBlur('phone', currentFullPhoneNumber);
           }}
-          className="nawaya-auth-input"
+          style={{ color: 'black', backgroundColor: 'white' }}
+          className="w-full p-2.5 bg-white border border-slate-600 rounded-md text-black"
         >
           <option value="" disabled className="text-gray-500 bg-white" style={{ color: '#6b7280', backgroundColor: 'white' }}>
-            {countriesLoading ? 'جاري التحميل...' : 'رمز الدولة'}
+            {countriesLoading ? 'جاري التحميل...' : `اختر الدولة (${countries.length})`}
           </option>
           {countries.map(country => (
             <option key={country.id} value={country.code} className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>
@@ -280,11 +245,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
           ))}
         </select>
         <input
-          id={`${dialogTitleId}-phone`}
           type="tel"
-          autoComplete="tel-national"
-          inputMode="tel"
-          dir="ltr"
           value={phone}
           onChange={e => {
             let val = e.target.value.replace(/[^0-9]/g, '');
@@ -298,7 +259,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
             setLoginHint(null);
           }}
           onBlur={() => handleCredentialBlur('phone', fullPhoneNumber)}
-          className="nawaya-auth-input"
+          className={`w-full p-2.5 bg-slate-700/50 border border-slate-600 rounded-md ltr-input disabled:cursor-not-allowed`}
           required
           disabled={isPhoneDisabled}
           placeholder={isPhoneDisabled ? "اختر الدولة أولاً" : (isOtherCountrySelected ? "2XXXXXX" : "5XXXXXXX")}
@@ -306,7 +267,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
       </div>
       {
         isOtherCountrySelected && (
-          <p className="text-sm text-slate-600 mt-2">
+          <p className="text-sm text-white font-bold mt-2 text-center">
             اكتب رقم التليفون مع الكود من غير + و 00
           </p>
         )
@@ -318,111 +279,108 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
     const isRegister = view === 'register';
     return (
       <>
-        <form className="nawaya-auth-form" aria-busy={submitting} onSubmit={async event => {
-          event.preventDefault();
-          if (submitInFlight.current) return;
-          submitInFlight.current = true;
-          setSubmitting(true);
-          try {
-            await (isRegister ? handleRegister(event) : handleLogin(event));
-          } catch {
-            setError('تعذّر إكمال الطلب. حاولي مرة أخرى.');
-          } finally {
-            submitInFlight.current = false;
-            setSubmitting(false);
-          }
-        }}>
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-2xl font-bold">{loginOnlyTitle ? loginOnlyTitle : (isRegister ? 'إنشاء حساب جديد' : 'تسجيل الدخول')}</h2>
+          {isClosable && <button onClick={onClose} className="p-2 -m-2 rounded-full hover:bg-white/10"><CloseIcon className="w-6 h-6" /></button>}
+        </div>
+
+        <form onSubmit={isRegister ? handleRegister : handleLogin} className="space-y-3">
           {isRegister && (
             <div>
-              <label htmlFor={`${dialogTitleId}-name`}>الاسم الكامل</label>
-              <input id={`${dialogTitleId}-name`} autoComplete="name" type="text" value={fullName} onChange={e => setFullName(e.target.value)} className="nawaya-auth-input" required />
+              <label className="block mb-1.5 text-sm font-medium flex items-center gap-x-2"><UserIcon className="w-5 h-5" /> الاسم الكامل</label>
+              <input type="text" value={fullName} onChange={e => setFullName(e.target.value)} className="w-full p-2.5 bg-slate-700/50 border border-slate-600 rounded-md" required />
             </div>
           )}
           <div>
-            <label htmlFor={`${dialogTitleId}-email`}>البريد الإلكتروني</label>
+            <label className="block mb-1.5 text-sm font-medium flex items-center gap-x-2"><EnvelopeIcon className="w-5 h-5" /> البريد الإلكتروني</label>
             <input
-              id={`${dialogTitleId}-email`}
               type="email"
-              autoComplete="email"
-              dir="ltr"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
                 setLoginHint(null); // Reset hint while typing
               }}
               onBlur={() => handleCredentialBlur('email', email)}
-              className="nawaya-auth-input"
-              aria-invalid={Boolean(emailWarning)}
+              className={`w-full p-2.5 bg-slate-700/50 border border-slate-600 rounded-md ltr-input ${emailWarning ? 'border-red-500' : ''}`}
               required
             />
-            {emailWarning && <p className="text-sm text-red-700 mt-1">الرجاء استخدام الأحرف الإنجليزية فقط في هذا الحقل.</p>}
+            {emailWarning && <p className="text-xs text-red-400 mt-1">الرجاء استخدام الأحرف الإنجليزية فقط في هذا الحقل.</p>}
             {loginHint?.type === 'phone' && (
-              <div className="mt-1.5 p-2 bg-slate-100 rounded-md text-sm text-slate-700 flex items-center gap-x-2">
-                <InformationCircleIcon className="w-4 h-4 text-purple-800" />
-                <span>هل رقم هاتفك هو: <strong className="font-mono text-purple-800 opacity-90">{loginHint.value}</strong>؟</span>
+              <div className="mt-1.5 p-2 bg-slate-800/50 rounded-md text-xs text-slate-300 flex items-center gap-x-2">
+                <InformationCircleIcon className="w-4 h-4 text-theme-secondary-accent" />
+                <span>هل رقم هاتفك هو: <strong className="font-mono text-theme-secondary-accent opacity-90">{loginHint.value}</strong>؟</span>
               </div>
             )}
           </div>
 
           {phoneInputSection}
           {loginHint?.type === 'email' && (
-            <div className="mt-2 p-2 bg-slate-100 rounded-md text-sm text-slate-700 flex items-center gap-x-2">
-              <InformationCircleIcon className="w-4 h-4 text-purple-800" />
-              <span>هل بريدك الإلكتروني هو: <strong className="font-mono text-purple-800 opacity-90">{loginHint.value}</strong>؟</span>
+            <div className="mt-2 p-2 bg-slate-800/50 rounded-md text-xs text-slate-300 flex items-center gap-x-2">
+              <InformationCircleIcon className="w-4 h-4 text-theme-secondary-accent" />
+              <span>هل بريدك الإلكتروني هو: <strong className="font-mono text-theme-secondary-accent opacity-90">{loginHint.value}</strong>؟</span>
             </div>
           )}
 
 
           {isRegister && (
             <div>
-              <label className="nawaya-auth-verification">
+              <label className="captcha-checkbox-container">
                 <input type="checkbox" checked={isVerified} onChange={() => setIsVerified(!isVerified)} />
-                <span>أنا لست برنامج روبوت</span>
+                <div className="checkbox-visual">
+                  <CheckIcon className="check-icon w-4 h-4" />
+                </div>
+                <span className="checkbox-label">أنا لست برنامج روبوت</span>
               </label>
             </div>
           )}
 
-          {error && <p role="alert" className="nawaya-auth-error"><ExclamationCircleIcon className="h-5 w-5 shrink-0" />{error}</p>}
-          {info && <p role="status" className="rounded-xl bg-slate-100 p-3 text-sm text-slate-700">{info}</p>}
+          {error && <p className="text-pink-400 font-bold text-center mt-3 bg-pink-500/10 p-2.5 rounded-md border border-pink-500/30 flex items-center gap-x-2"><ExclamationCircleIcon className="w-5 h-5" /> {error}</p>}
+          {info && <p className="text-sky-300 font-bold text-center mt-3 bg-sky-500/10 p-2.5 rounded-md border border-sky-500/30">{info}</p>}
 
-          <div className="nawaya-auth-action">
-            <span aria-hidden="true">{submitting ? 'جارٍ المتابعة…' : isRegister ? 'إنشاء الحساب' : loginButtonText === 'دخول' ? 'تسجيل الدخول' : loginButtonText}</span>
-            <button type="submit" className="bg-theme-gradient-btn" aria-label={isRegister ? 'إنشاء الحساب' : loginButtonText}
-              title={isRegister ? 'إنشاء الحساب' : loginButtonText} disabled={submitting || (isRegister && !isVerified)}>
-              {submitting ? <span className="nawaya-auth-spinner" /> : isRegister ? <CheckIcon className="h-6 w-6" /> : <LoginIcon className="h-6 w-6" />}
-            </button>
-          </div>
+          <button
+            type="submit"
+            className="w-full bg-theme-gradient-btn text-white font-bold py-3 rounded-lg transition-all transform hover:scale-105 shadow-lg shadow-theme-accent disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={isRegister && !isVerified}
+          >
+            {isRegister ? 'إنشاء حساب' : loginButtonText}
+          </button>
         </form>
+        {isRegister ? (
+          <p className="mt-4 text-center text-sm">
+            لديك حساب بالفعل؟
+            <button type="button" onClick={() => { setView('login'); setIsVerified(false); setLoginHint(null); }} className="font-bold text-fuchsia-400 hover:underline mx-2">
+              سجل الدخول
+            </button>
+          </p>
+        ) : (
+          <p className="mt-4 text-center text-sm">
+            ليس لديك حساب؟
+            <button type="button" onClick={() => { setView('register'); setIsVerified(false); setLoginHint(null); }} className="font-bold text-fuchsia-400 hover:underline mx-2">
+              أنشئ حساباً
+            </button>
+          </p>
+        )}
       </>
     );
   };
 
   return (
-    <div className="nawaya-modal-backdrop fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-[200] p-4 cursor-pointer" onClick={isClosable ? onClose : undefined}>
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-[200] p-4 cursor-pointer" onClick={isClosable ? onClose : undefined}>
       <div
-        ref={dialog} tabIndex={-1} onKeyDown={handleDialogKeys}
-        role="dialog" aria-modal="true" aria-labelledby={dialogTitleId} className="nawaya-modal-panel nawaya-auth-panel w-full overflow-y-auto cursor-default"
+        className="bg-theme-gradient backdrop-blur-2xl text-slate-200 rounded-lg shadow-2xl w-full max-w-md border border-violet-500/50 relative cursor-default max-h-[85dvh] sm:max-h-none overflow-y-auto pb-[env(safe-area-inset-bottom)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="nawaya-auth-identity">
-          <div className="nawaya-auth-top">
-            {onBack && <button type="button" onClick={onBack} aria-label="عودة" title="عودة"><ArrowLeftIcon className="h-5 w-5" /></button>}
-            {isClosable && <button type="button" onClick={onClose} aria-label="إغلاق" title="إغلاق"><CloseIcon className="h-5 w-5" /></button>}
+        <div className="p-6">
+          {onBack && (
+            <button onClick={onBack} className="absolute top-4 left-4 p-2 text-slate-400 hover:text-white">&larr; عودة</button>
+          )}
+
+          <div className="text-center mb-4">
+            <ShieldCheckIcon className="w-12 h-12 text-fuchsia-400 mx-auto" />
           </div>
-          <span className="nawaya-auth-emblem" aria-hidden="true"><ShieldCheckIcon className="h-7 w-7" /></span>
-          <p className="nawaya-auth-brand">حساب نوايا</p>
-          <h2 id={dialogTitleId}>{loginOnlyTitle || (view === 'register' ? 'إنشاء حساب جديد' : 'تسجيل الدخول')}</h2>
-          <p className="nawaya-auth-description">تابعي اشتراكاتك وورش العمل من حسابك.</p>
-        </div>
-        <div className="nawaya-auth-content">
-          {showRegisterView && <div className="nawaya-auth-switch" role="group" aria-label="طريقة المتابعة">
-            {(['login', 'register'] as const).map(option => <button type="button" key={option} aria-pressed={view === option} disabled={submitting}
-              onClick={() => { setView(option); setError(''); setInfo(''); setIsVerified(false); setLoginHint(null); }}>
-              {option === 'login' ? <LoginIcon className="h-5 w-5" /> : <UserIcon className="h-5 w-5" />}
-              {option === 'login' ? 'تسجيل الدخول' : 'حساب جديد'}
-            </button>)}
-          </div>}
-          {renderLoginRegisterView()}
+
+          {view === 'login' && renderLoginRegisterView()}
+          {view === 'register' && renderLoginRegisterView()}
         </div>
       </div>
     </div>
