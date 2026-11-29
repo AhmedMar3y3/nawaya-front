@@ -1,4 +1,3 @@
-import EmptyState from './EmptyState';
 
 import React, { useState } from 'react';
 import { useUser } from '../context/UserContext';
@@ -73,9 +72,9 @@ const PartnersModal: React.FC<PartnersModalProps> = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="nawaya-modal-backdrop fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-50 p-4 cursor-pointer" onClick={handleClose}>
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-50 p-4 cursor-pointer" onClick={handleClose}>
       <div
-        role="dialog" aria-modal="true" aria-label="شركاء النجاح" className="nawaya-modal-panel bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] text-slate-200 rounded-2xl shadow-2xl w-full max-w-4xl border border-fuchsia-500/30 flex flex-col h-[85dvh] sm:h-[90vh] pb-[env(safe-area-inset-bottom)] cursor-default"
+        className="bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] text-slate-200 rounded-2xl shadow-2xl w-full max-w-4xl border border-fuchsia-500/30 flex flex-col h-[85dvh] sm:h-[90vh] pb-[env(safe-area-inset-bottom)] cursor-default"
         onClick={(e) => e.stopPropagation()}
         style={{ animation: 'fade-in-up 0.3s ease-out forwards' }}
       >
@@ -114,7 +113,9 @@ const PartnersModal: React.FC<PartnersModalProps> = ({ isOpen, onClose }) => {
                 ))}
               </div>
             ) : (
-              <EmptyState kind="contact" title="لا يوجد شركاء منشورون حاليًا" />
+              <div className="flex items-center justify-center h-full text-slate-400">
+                <p>لم يتم إضافة شركاء نجاح بعد.</p>
+              </div>
             )
           ) : (
             // Detail View

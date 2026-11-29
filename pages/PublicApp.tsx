@@ -1,9 +1,11 @@
 import IntroAnimation from '../components/IntroAnimation';
 
+import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, lazy, memo } from 'react';
 import { useUser } from '../context/UserContext';
 import { Page, Workshop, Package, User, Subscription, ConsultationRequest, NoteResource, Recording, PaymentIntent, OrderStatus, SubscriptionStatus, SubscriptionCreateResponse, CharityCreateResponse, EarliestWorkshopData } from '../types';
 import Header from '../components/Header';
+import SiteNotices from '../components/SiteNotices';
 import PublicDestination from './PublicDestination';
 import { publicLinks } from '../publicNavigation';
 import { InformationCircleIcon, CloseIcon, SparklesIcon } from '../components/icons';
@@ -35,7 +37,17 @@ const CertificateModal = lazy(() => import('../components/CertificateModal').the
 const ConsultationRequestModal = lazy(() => import('../components/ConsultationRequestModal'));
 const ReviewsModal = lazy(() => import('../components/ReviewsModal'));
 const PartnersModal = lazy(() => import('../components/PartnersModal'));
-const BoutiqueStorefront = lazy(() => import('./BoutiqueStorefront'));
+const BoutiqueModal = lazy(() => import('../components/BoutiqueModal'));
+import DestinationModal from '../components/DestinationModal';
+import OffersContent from '../components/OffersContent';
+import { usePublicContent } from '../hooks/usePublicContent';
+const OverTop: React.FC<{ children: React.ReactNode }> = ({ children }) => createPortal(<div className="relative z-[100]">{children}</div>, document.body);
+const DrHopeInfoModal = lazy(() => import('../components/DrHopeInfoModal'));
+const WorkshopMediaModal = lazy(() => import('../components/WorkshopMediaModal'));
+const ResourcesModal = lazy(() => import('../components/ResourcesModal'));
+const AnnualPackageModalShell: React.FC<{ onClose: () => void; children: React.ReactNode }> = ({ onClose, children }) => (
+    <DestinationModal title="الباقة السنوية" onClose={onClose}>{children}</DestinationModal>
+);
 const PrivateWorkshopRequestModal = lazy(() => import('../components/PrivateWorkshopRequestModal'));
 const DrHopeContactModal = lazy(() => import('../components/DrHopeContactModal'));
 function isPageReload() {
@@ -90,12 +102,11 @@ const PublicApp: React.FC = () => {
     const [isGiftModalOpen, setIsGiftModalOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [introStage, setIntroStage] = useState<'loading' | 'welcome' | 'done'>(() => {
-        const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-        if (navigation?.type === 'reload' || navigation?.type === 'back_forward') return 'done';
         const { pathname, search, hash } = window.location;
         return (pathname === '/' || pathname === '/index.html' || pathname === '/index.php') && !search && !hash ? 'loading' : 'done';
     });
     const [isNavigationHubOpen, setIsNavigationHubOpen] = useState(false);
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
     const [isPhotoAlbumModalOpen, setIsPhotoAlbumModalOpen] = useState(false);
     const [isInstagramModalOpen, setIsInstagramModalOpen] = useState(false);
@@ -160,7 +171,11 @@ const PublicApp: React.FC = () => {
 
     const knownPath = ['/', '/offers', '/boutique/cart', '/workshops/live', '/workshops/recorded'].includes(publicPath) || publicLinks.some(link => link.path === publicPath);
     const is404 = !knownPath && !['/index.php', '/index.html'].includes(publicPath);
-    const isWorkshopPath = publicPath === '/' || publicPath === '/workshops' || publicPath.startsWith('/workshops/');
+    const modalPaths = ['/drhope/about', '/drhope/media', '/drhope/press', '/drhope/moments-album', '/drhope/hope-messages', '/drhope/workshop-media', '/drhope/exercises-content', '/offers'];
+    const modalPath = modalPaths.includes(publicPath) ? publicPath : null;
+    usePublicContent(modalPath ?? (contactOpen ? 'contact' : ''));
+    const isBoutiquePath = publicPath === '/boutique' || publicPath === '/boutique/cart';
+    const isWorkshopPath = publicPath === '/' || publicPath === '/workshops' || publicPath.startsWith('/workshops/') || modalPath !== null || isBoutiquePath;
 
     const updatePath = useCallback((path: string, replace = false) => {
         if (path !== window.location.pathname) {
@@ -329,6 +344,8 @@ const PublicApp: React.FC = () => {
         const id = Date.now().toString();
         setToasts(prev => [...prev, { id, message, type }]);
     };
+
+    useEffect(() => { if (is404) updatePath('/', true); }, [is404, updatePath]);
 
     const handleLoginClick = (hideRegister = false) => {
         setAuthModalInitialView('login');
@@ -833,7 +850,6 @@ const PublicApp: React.FC = () => {
 
     return (
         <div className={`min-h-screen flex flex-col font-sans selection:bg-fuchsia-500/30 ${isHomePage ? 'bg-white text-slate-900' : 'bg-theme-gradient text-slate-200'}`}>
-            {is404 && <Custom404 onBackToHome={() => updatePath('/', true)} />}
 
             {showSubscriptionAlert && currentUser && earliestWorkshop && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6 pointer-events-none">
@@ -935,19 +951,53 @@ const PublicApp: React.FC = () => {
 
 
             {introStage !== 'done' && <IntroAnimation stage={introStage} />}
-            <Header path={publicPath} onRoute={openDestination} onNavigate={handleNavigate} onQuickMenu={() => setIsNavigationHubOpen(true)} />
+            <Header
+                onLoginClick={handleLoginClick}
+                onRegisterClick={handleRegisterClick}
+                onNavigate={handleNavigate}
+                onScrollToSection={handleScrollToSection}
+                onShowVideo={() => openDestination('/drhope/media')}
+                onShowBio={() => openDestination('/drhope/about')}
+                onShowWorkshopMedia={() => openDestination('/drhope/workshop-media')}
+                onShowResources={() => openDestination('/drhope/exercises-content')}
+                onShowPhotoAlbum={() => openDestination('/drhope/moments-album')}
+                onShowInstagram={() => openDestination('/instagram-lives')}
+                onShowPress={() => openDestination('/drhope/press')}
+                onShowLetters={() => openDestination('/drhope/hope-messages')}
+                onShowSocial={() => openDestination('/drhope/contact')}
+                isMobileMenuOpen={isMobileMenuOpen}
+                setIsMobileMenuOpen={setIsMobileMenuOpen}
+                onBoutiqueClick={() => openDestination('/boutique')}
+                onRequestConsultationClick={() => openDestination('/drhope/consultation')}
+                onOpenNavigationHub={() => setIsNavigationHubOpen(true)}
+                isHomePage={publicPath === '/'}
+                isVisible={introStage === 'done'}
+            />
 
-            <main dir="rtl" className="nawaya-public flex-1 pb-8">
-                {(publicPath === '/boutique' || publicPath === '/boutique/cart') && <Suspense fallback={<LoadingFallback />}>
-                    <BoutiqueStorefront view={publicPath === '/boutique/cart' ? 'cart' : 'products'} onRoute={updatePath}
-                        onCheckout={handleCheckout} onRequestLogin={() => handleLoginClick(false)} />
+            <main dir="rtl" style={{ paddingTop: 'max(6rem, calc(var(--nawaya-header-h, 6rem) + var(--nawaya-ticker-pad, 0px)))' }} className="nawaya-public flex-1 pb-8">
+                <SiteNotices onRoute={openDestination} />
+                {isBoutiquePath && <Suspense fallback={null}>
+                    {createPortal(<div className="relative z-[100]"><BoutiqueModal isOpen onClose={() => updatePath('/')} initialView={publicPath === '/boutique/cart' ? 'cart' : 'products'}
+                        onCheckout={() => { updatePath('/'); handleCheckout(); }} onRequestLogin={() => handleLoginClick(false)} /></div>, document.body)}
                 </Suspense>}
+                {modalPath && <Suspense fallback={null}><OverTop>
+                    {modalPath === '/drhope/about' && <CvModal isOpen onClose={() => updatePath('/')} />}
+                    {modalPath === '/drhope/media' && <VideoModal isOpen onClose={() => updatePath('/')} />}
+                    {modalPath === '/drhope/moments-album' && <PhotoAlbumModal isOpen onClose={() => updatePath('/')} />}
+                    {modalPath === '/drhope/press' && <DrHopeInfoModal kind="press" onClose={() => updatePath('/')} />}
+                    {modalPath === '/drhope/hope-messages' && <DrHopeInfoModal kind="letters" onClose={() => updatePath('/')} />}
+                    {modalPath === '/drhope/workshop-media' && <WorkshopMediaModal isOpen onClose={() => updatePath('/')} />}
+                    {modalPath === '/drhope/exercises-content' && <ResourcesModal isOpen onClose={() => updatePath('/')} />}
+                </OverTop></Suspense>}
+                {modalPath === '/offers' && <DestinationModal title="عروض الورش" onClose={() => updatePath('/')}>
+                    <OffersContent onWorkshop={(id, title) => { setOfferWorkshop({ id, title }); setOpenedWorkshopId(id); }} />
+                </DestinationModal>}
                 {!isWorkshopPath && knownPath && !publicPath.startsWith('/boutique') && <PublicDestination
                     key={publicPath} path={publicPath} onRoute={openDestination}
                     onWorkshop={(id, title) => { setOfferWorkshop({ id, title }); setOpenedWorkshopId(id); }}
                 />}
                 <Suspense fallback={<LoadingFallback />}>
-                    {currentPage === Page.WORKSHOPS && isWorkshopPath && (
+                    {(currentPage === Page.WORKSHOPS || currentPage === Page.ANNUAL_PACKAGE) && isWorkshopPath && (
                         <WorkshopsPage
                             key={publicPath}
                             onRoute={updatePath}
@@ -966,11 +1016,11 @@ const PublicApp: React.FC = () => {
                             onNavigateToAnnualPackage={() => {
                                 setLastScrollPos(window.scrollY);
                                 setCurrentPage(Page.ANNUAL_PACKAGE);
-                                window.scrollTo({ top: 0, behavior: 'instant' });
                             }}
                         />
                     )}
                     {currentPage === Page.ANNUAL_PACKAGE && (
+                        <AnnualPackageModalShell onClose={() => { setPostLoginAnnualPackageIntent(null); setCurrentPage(Page.WORKSHOPS); }}>
                         <AnnualPackageSelection
                             onClose={() => {
                                 setPostLoginAnnualPackageIntent(null);
@@ -987,6 +1037,7 @@ const PublicApp: React.FC = () => {
                             onShowToast={showToast}
                             initialSelectedIds={postLoginAnnualPackageIntent || []}
                         />
+                        </AnnualPackageModalShell>
                     )}
                 </Suspense>
             </main>
@@ -1090,7 +1141,7 @@ const PublicApp: React.FC = () => {
             {isVideoModalOpen && <Suspense fallback={null}><VideoModal isOpen={isVideoModalOpen} onClose={() => setIsVideoModalOpen(false)} /></Suspense>}
             {isPhotoAlbumModalOpen && <Suspense fallback={null}><PhotoAlbumModal isOpen={isPhotoAlbumModalOpen} onClose={() => setIsPhotoAlbumModalOpen(false)} /></Suspense>}
             {isInstagramModalOpen && <Suspense fallback={null}><InstagramModal isOpen={isInstagramModalOpen} onClose={() => setIsInstagramModalOpen(false)} /></Suspense>}
-            {contactOpen && <Suspense fallback={null}><DrHopeContactModal onClose={() => setContactOpen(false)} /></Suspense>}
+            {contactOpen && <Suspense fallback={null}><DrHopeInfoModal kind="social" onClose={() => setContactOpen(false)} /></Suspense>}
             {privateWorkshopOpen && <Suspense fallback={null}><PrivateWorkshopRequestModal onClose={() => setPrivateWorkshopOpen(false)} /></Suspense>}
             {isConsultationRequestModalOpen && <Suspense fallback={null}><ConsultationRequestModal isOpen={isConsultationRequestModalOpen} onClose={() => setIsConsultationRequestModalOpen(false)} onRequestLogin={() => handleLoginClick(false)} onSuccess={() => { setIsConsultationRequestModalOpen(false); showToast('تم إرسال طلبك بنجاح', 'success'); }} /></Suspense>}
             {isReviewsModalOpen && <Suspense fallback={null}><ReviewsModal isOpen={isReviewsModalOpen} onClose={() => setIsReviewsModalOpen(false)} /></Suspense>}

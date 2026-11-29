@@ -346,8 +346,8 @@ function PublicFeed({ endpoint, onRoute }: { endpoint: string; onRoute: (path: s
   </div>;
 }
 
-export default function PublicDestination({ path, onWorkshop, onRoute }: {
-  path: string; onRoute: (path: string) => void; onWorkshop: (id: number, title: string) => void;
+export default function PublicDestination({ path, onWorkshop, onRoute, embedded = false }: {
+  path: string; onRoute: (path: string) => void; onWorkshop: (id: number, title: string) => void; embedded?: boolean;
 }) {
   const { publicSettings, cairoDate } = useUser();
   const offers = activeDiscounts(publicSettings, cairoDate);
@@ -355,9 +355,9 @@ export default function PublicDestination({ path, onWorkshop, onRoute }: {
 
 
   return <section className="nawaya-editorial-page">
-    <header className={`nawaya-page-masthead nawaya-masthead-with-home ${path === '/offers' ? 'nawaya-offers-masthead' : path === '/drhope/about' ? 'nawaya-bio-masthead' : ''}`}>
+    {!embedded && <header className={`nawaya-page-masthead nawaya-masthead-with-home ${path === '/offers' ? 'nawaya-offers-masthead' : path === '/drhope/about' ? 'nawaya-bio-masthead' : ''}`}>
       <div><h1>{title}</h1><BackToHomeLink onRoute={onRoute} /></div>
-    </header>
+    </header>}
     <div className="nawaya-page-content">
     {['/drhope/about', '/drhope/media', '/drhope/press', ...contentSections].includes(path) && <PublicFeed key={path} endpoint={`/api${path}`} onRoute={onRoute} />}
     {path === '/offers' && (offers.length ? <div className="nawaya-offer-campaigns">

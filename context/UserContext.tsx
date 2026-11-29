@@ -330,14 +330,20 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         zoomLink: w.online_link || w.zoom_link || '',
                         isVisible: true,
                         has_multiple_packages: w.has_multiple_packages,
+                        demo_video_url: w.demo_video_url || null,
+                        is_offer: w.is_offer,
+                        offer_price: w.offer_price,
+                        offer_percent: w.offer_percent,
+                        offer_expiry_date: w.offer_expiry_date,
+                        offer_occasion: w.offer_occasion || w.offer_title || null,
                         price: w.price || 0,
-                        demo_video_url: w.demo_video_url,
                         image: w.image,
                         currency: w.currency || w.currency_symbol || w.currency_name || w.currency_code || 'درهم',
                         packages: [],
                         reviews: [],
                         certificatesIssued: true,
                         has_gift_workshop: w.has_gift_workshop,
+                        time_zones: w.time_zones || w.timezones,
                         gift_workshop: w.gift_workshop,
                         created_at: w.created_at,
                     };
@@ -472,6 +478,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     isVisible: true,
                     has_gift_workshop: w.has_gift_workshop,
                     gift_workshop: w.gift_workshop,
+                    time_zones: w.time_zones || w.timezones || existing?.time_zones,
                 } as Workshop;
 
                 return details;
@@ -575,13 +582,20 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const results = await Promise.allSettled([
                 fetchData(API_ENDPOINTS.DRHOPE.ALL_VIDEOS),
                 fetchData(API_ENDPOINTS.DRHOPE.GALLERY),
-                fetchData(API_ENDPOINTS.DRHOPE.INSTAGRAM_LIVES)
+                fetchData(API_ENDPOINTS.DRHOPE.INSTAGRAM_LIVES),
+                fetchData(API_ENDPOINTS.DRHOPE.PRESS),
+                fetchData(API_ENDPOINTS.DRHOPE.LETTERS)
             ]);
 
             setDrhopeData(prev => {
                 const newData = { ...prev };
 
-                const [videosRes, galleryRes, instaRes] = results;
+                const [videosRes, galleryRes, instaRes, pressRes, lettersRes] = results;
+                const mapItems = (res: any) => (res.status === 'fulfilled' && res.value.key === 'success' && Array.isArray(res.value.data))
+                    ? res.value.data.map((i: any) => ({ id: String(i.id), title: i.title || '', description: i.description || i.text || i.content, image: i.image || i.photo, url: i.url || i.link, source: i.source, date: i.date }))
+                    : undefined;
+                const pressItems = mapItems(pressRes); if (pressItems) newData.press = pressItems;
+                const lettersItems = mapItems(lettersRes); if (lettersItems) newData.letters = lettersItems;
 
                 // Videos
                 if (videosRes.status === 'fulfilled' && videosRes.value.key === 'success') {
@@ -724,7 +738,23 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 setDrhopeData(prev => ({
                     ...prev,
                     introText: settings.welcome_message || prev.introText,
+                    workshopMedia: Array.isArray(settings.workshop_media) ? settings.workshop_media.map((f: any, i: number) => ({
+                        id: String(f.id ?? i),
+                        title: f.title || f.name || '',
+                        cover: f.cover || f.image || undefined,
+                        videos: Array.isArray(f.videos) ? f.videos.map((v: any, j: number) => ({ id: String(v.id ?? j), title: v.title || `فيديو ${j + 1}`, url: v.url || v.video_url || '', type: v.type })).filter((v: any) => v.url) : [],
+                        photos: Array.isArray(f.photos) ? f.photos.map((p: any) => (typeof p === 'string' ? p : (p?.url || p?.image || ''))).filter(Boolean) : [],
+                    })) : prev.workshopMedia,
+                    resources: Array.isArray(settings.resources) ? settings.resources.map((r: any, i: number) => ({
+                        id: String(r.id ?? i),
+                        title: r.title || r.name || '',
+                        description: r.description || undefined,
+                        cover: r.cover || r.image || undefined,
+                        blocks: Array.isArray(r.blocks) ? r.blocks.filter((b: any) => ['text', 'video', 'image', 'file', 'link'].includes(b?.type)).map((b: any) => ({ type: b.type, title: b.title || undefined, text: b.text || undefined, url: b.url || undefined })) : [],
+                    })) : prev.resources,
+                    bio: settings.biography || settings.bio || settings.about_drhope || settings.drhope_bio || prev.bio,
                     logoUrl: settings.logo || prev.logoUrl,
+                    tickerMessages: Array.isArray(settings.ticker_messages) ? settings.ticker_messages.map((m: any) => typeof m === 'string' ? m : (m?.text || m?.message || '')).filter(Boolean) : (prev.tickerMessages || []),
                     whatsappNumber: settings.whatsapp || settings.phone || prev.whatsappNumber || '966581234567',
                     companyPhone: settings.phone || prev.companyPhone,
                     companyAddress: settings.address || prev.companyAddress,

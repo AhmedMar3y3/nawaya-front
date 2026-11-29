@@ -32,6 +32,8 @@ export const API_ENDPOINTS = {
         PARTNERS: '/api/drhope/partners',
         PRODUCTS: '/api/drhope/products',
         REVIEWS: '/api/drhope/reviews',
+        PRESS: '/api/drhope/press',
+        LETTERS: '/api/drhope/letters',
         SUPPORT: '/api/drhope/support',
         IMPORTANT_FILES: '/api/drhope/important-files',
     },
