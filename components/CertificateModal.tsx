@@ -93,8 +93,8 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({ isOpen, onCl
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-70 flex justify-center items-center z-[100] p-4" onClick={onClose}>
-            <div className="bg-slate-900 border border-yellow-500/50 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col animate-chatbot-in" onClick={(e) => e.stopPropagation()}>
+        <div className="nawaya-modal-backdrop fixed inset-0 bg-black bg-opacity-70 flex justify-center items-center z-[100] p-4" onClick={onClose}>
+            <div role="dialog" aria-modal="true" aria-label="الشهادة" className="nawaya-modal-panel bg-slate-900 border border-yellow-500/50 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col animate-chatbot-in" onClick={(e) => e.stopPropagation()}>
                 <header className="p-4 bg-slate-800 border-b border-yellow-500/20 flex justify-between items-center flex-shrink-0">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-yellow-500/10 rounded-lg">

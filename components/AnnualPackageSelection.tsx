@@ -79,22 +79,22 @@ const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose
     }, [initialSelectedIds, currentUser, minRequired, hasAutoCheckedOut, handleCheckout]);
 
     return (
-        <div className="flex flex-col p-2 md:p-4 pt-2 md:pt-0 animate-fadeIn" dir="rtl">
+        <div className="nawaya-annual-builder" dir="rtl">
             {/* Main Selection Container */}
             <div className="max-w-6xl mx-auto w-full bg-white rounded-[2.5rem] shadow-xl overflow-hidden flex flex-col border-2 border-fuchsia-100/80 relative">
 
                 {/* Header */}
-                <div className="p-2.5 md:py-3.5 md:px-10 flex items-center justify-between border-b border-slate-50 bg-white/80 backdrop-blur-sm sticky top-0 z-20">
+                <div className="nawaya-annual-builder-heading">
                     {/* Title and Gift Icon Group (Right in RTL) */}
                     <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-lg flex items-center justify-center shadow-md transform rotate-6 bg-[var(--color-text-accent)]">
                             <GiftIcon className="w-5 h-5 text-white" />
                         </div>
                         <div className="text-right px-3">
-                            <h2 className="text-lg md:text-xl font-black text-slate-900 leading-tight">
+                            <h2 className="text-xl md:text-3xl font-black text-white leading-tight">
                                 صممي باقة DR HOPE السنوية
                             </h2>
-                            <p className="font-bold text-[10px] md:text-xs text-[var(--color-text-accent)]">
+                            <p className="font-bold text-sm text-pink-300">
                                 اختاري ورشك المفضلة لعام كامل من الوعي
                             </p>
                         </div>
@@ -103,6 +103,7 @@ const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose
                     {/* Close Button (Left in RTL) */}
                     <button
                         onClick={onClose}
+                        aria-label="إغلاق اختيار الباقة"
                         className="w-9 h-9 rounded-full border border-slate-300 flex items-center justify-center bg-slate-100/50 hover:bg-slate-200 transition-all shadow-sm active:scale-95 group/close"
                     >
                         <CloseIcon className="w-5 h-5 text-slate-600 group-hover/close:text-slate-900 transition-colors" />

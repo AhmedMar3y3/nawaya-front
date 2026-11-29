@@ -1,19 +1,26 @@
+import {
+  AcademicCapIcon, ArchiveBoxIcon, ChatBubbleIcon, DocumentTextIcon, EnvelopeIcon,
+  GlobeAltIcon, HeartIcon, InstagramIcon, LightBulbIcon, PlayCircleIcon, ShoppingCartIcon, UsersIcon,
+} from './components/icons';
+
 export const publicNavigation = [
   { label: 'دكتور هوب', links: [
-    { path: '/drhope/about', label: 'من هي دكتورة أمل العتيبي' },
-    { path: '/drhope/media', label: 'دكتور هوب في الميديا' },
-    { path: '/drhope/contact', label: 'أين تجد دكتور هوب' },
-    { path: '/drhope/consultation', label: 'طلب استشارة' },
-    { path: '/drhope/private-workshop', label: 'طلب ورشة خاصة' },
-    { path: '/drhope/press', label: 'دكتور هوب في الصحافة والإعلام' },
+    { path: '/drhope/about', label: 'تعرّفي على د. هوب', description: 'قصتها ورسالتها', Icon: DocumentTextIcon },
+    { path: '/drhope/media', label: 'مقاطع ولقاءات', description: 'شاهدي كلماتها وحواراتها', Icon: PlayCircleIcon },
+    { path: '/drhope/press', label: 'د. هوب في الإعلام', description: 'ما كُتب عنها في الصحافة', Icon: DocumentTextIcon },
+    { path: '/drhope/moments-album', label: 'ألبوم اللحظات', description: 'صور من ورشنا ولقاءاتنا', Icon: ArchiveBoxIcon },
+    { path: '/drhope/hope-messages', label: 'رسائل أسرار الأمل', description: 'كلمات من القلب إلى القلب', Icon: EnvelopeIcon },
+    { path: '/drhope/contact', label: 'تابعيها على منصاتها', description: 'نواياها اليومية بين يديك', Icon: GlobeAltIcon },
   ] },
   { label: 'عالمنا', links: [
-    { path: '/workshops/live', label: 'الورش المباشرة (أونلاين - حضورية)' },
-    { path: '/workshops/recorded', label: 'الورش المسجلة' },
-    { path: '/boutique', label: 'البوتيك' },
-    { path: '/partners', label: 'شركاء النجاح' },
-    { path: '/instagram-lives', label: 'بثوث إنستجرام' },
-    { path: '/reviews', label: 'آراء المشتركات' },
+    { path: '/workshops', label: 'الورش', description: 'اختاري ورشتك وابدئي رحلتك', Icon: AcademicCapIcon },
+    { path: '/reviews', label: 'آراء المشتركات', description: 'تجارب حقيقية من القلب', Icon: HeartIcon },
+    { path: '/partners', label: 'شركاء النجاح', description: 'من يسير معنا في الرحلة', Icon: UsersIcon },
+    { path: '/instagram-lives', label: 'لقاءات إنستغرام المباشرة', description: 'لقاءات حيّة مع د. هوب', Icon: InstagramIcon },
+    { path: '/drhope/workshop-media', label: 'فيديوهات وصور الورش', description: 'مجلد لكل ورشة بما فيها', Icon: PlayCircleIcon },
+    { path: '/drhope/exercises-content', label: 'تمارين ومحتوى', description: 'تمارين وملفات وروابط للجميع', Icon: LightBulbIcon },
+    { path: '/drhope/consultation', label: 'استشارة خاصة', description: 'تحدثي مباشرة مع المختصين', Icon: ChatBubbleIcon },
+    { path: '/boutique', label: 'البوتيك', description: 'منتجات مختارة بعناية لك', Icon: ShoppingCartIcon },
   ] },
 ];
 

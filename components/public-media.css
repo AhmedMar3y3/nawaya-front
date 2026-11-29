@@ -1,0 +1,223 @@
+.nawaya-player {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  inline-size: 100%;
+  max-block-size: 100%;
+  background: #0f172a;
+  color: #fff;
+}
+
+.nawaya-player-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000;
+}
+
+.nawaya-player-stage video,
+.nawaya-image-trigger img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.nawaya-player-start {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(to right, #6b21a8, #db2777);
+}
+
+.nawaya-player-error {
+  position: absolute;
+  padding: 1rem;
+  text-align: center;
+}
+
+.nawaya-player-controls {
+  padding: .5rem .75rem .75rem;
+}
+
+.nawaya-player-progress {
+  inline-size: 100%;
+  accent-color: var(--color-accent-fuchsia);
+}
+
+.nawaya-player-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .375rem;
+  font-size: .875rem;
+}
+
+.nawaya-player-actions button,
+.nawaya-image-panel button {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 1px solid rgb(255 255 255 / .1);
+  border-radius: .5rem;
+  background: #2e1065;
+  color: #fff;
+  font-weight: 700;
+}
+
+.nawaya-player-actions button:hover,
+.nawaya-image-panel button:hover { background: #581c87; }
+.nawaya-player-time { color: #e2e8f0; font-variant-numeric: tabular-nums; }
+.nawaya-player-fullscreen { margin-inline-start: auto; }
+
+.nawaya-player:fullscreen,
+.nawaya-player-expanded {
+  block-size: 100%;
+  inline-size: 100%;
+}
+
+.nawaya-player-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+}
+
+.nawaya-player:fullscreen .nawaya-player-stage,
+.nawaya-player-expanded .nawaya-player-stage {
+  flex: 1;
+  aspect-ratio: auto;
+}
+
+.nawaya-image-trigger {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #0f172a;
+  color: #fff;
+}
+
+.nawaya-image-trigger[data-square="true"] { aspect-ratio: 1; border-radius: .75rem; }
+.nawaya-image-trigger img { object-fit: cover; }
+.nawaya-image-trigger span {
+  position: absolute;
+  inset-block-end: .75rem;
+  inset-inline-end: .75rem;
+  padding: .375rem .625rem;
+  border-radius: .5rem;
+  background: #2e1065;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.nawaya-image-unavailable { padding: 1rem; }
+
+.nawaya-image-dialog {
+  position: fixed;
+  inset: 0;
+  inline-size: min(70rem, calc(100% - 2rem));
+  max-inline-size: none;
+  max-block-size: calc(100% - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / .1);
+  border-radius: 1rem;
+  color: #fff;
+  background: #0f172a;
+}
+
+.nawaya-image-dialog::backdrop { background: rgb(0 0 0 / .8); }
+.nawaya-image-dialog[data-expanded="true"] {
+  inline-size: 100%;
+  block-size: 100%;
+  max-block-size: none;
+  border-radius: 0;
+}
+
+.nawaya-image-panel {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+}
+
+.nawaya-image-panel header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: .75rem;
+  background: #2e1065;
+}
+
+.nawaya-image-panel h2 { margin-inline-end: auto; font-weight: 700; }
+.nawaya-image-panel img {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 80dvh;
+  min-block-size: 0;
+  object-fit: contain;
+}
+
+.nawaya-image-dialog[data-expanded="true"] img {
+  flex: 1;
+  max-block-size: none;
+}
+
+.nawaya-player :focus-visible,
+.nawaya-image-dialog :focus-visible {
+  outline: 2px solid var(--color-accent-fuchsia);
+  outline-offset: 2px;
+}
+
+.nawaya-player-speed { position: relative; }
+
+.nawaya-speed-options {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: calc(100% + .5rem);
+  inset-inline-start: 0;
+  display: grid;
+  gap: .125rem;
+  min-inline-size: 6rem;
+  padding: .375rem;
+  border: 1px solid rgb(255 255 255 / .15);
+  border-radius: .75rem;
+  background: var(--color-bg-primary);
+  color: #fff;
+  box-shadow: 0 12px 30px rgb(0 0 0 / .4);
+}
+
+.nawaya-player-actions .nawaya-speed-options button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  inline-size: 100%;
+  block-size: 2.125rem;
+  padding-inline: .625rem;
+  border-color: transparent;
+  background: transparent;
+  color: #fff;
+}
+
+.nawaya-player-actions .nawaya-speed-options button:is(:hover, :focus-visible) {
+  background: #581c87;
+}
+
+.nawaya-player-actions .nawaya-speed-options button[aria-pressed="true"] {
+  background: var(--color-bg-secondary);
+  color: #fff;
+}
+
+.nawaya-player-actions svg,
+.nawaya-image-panel button svg,
+.nawaya-image-trigger span svg { inline-size: 1.25rem; block-size: 1.25rem; }
+.nawaya-player-start svg { inline-size: 1.75rem; block-size: 1.75rem; }
