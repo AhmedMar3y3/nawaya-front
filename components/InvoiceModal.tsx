@@ -103,9 +103,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, use
     if (!isOpen) return null;
 
     return (
-        <div className="nawaya-modal-backdrop fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-[130] p-4 cursor-pointer" onClick={onClose}>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-[130] p-4 cursor-pointer" onClick={onClose}>
 
-            <div role="dialog" aria-modal="true" aria-label="الفاتورة" className="nawaya-modal-panel bg-slate-900 text-black rounded-lg shadow-2xl w-full max-w-md border border-fuchsia-500/50 flex flex-col cursor-default pb-[env(safe-area-inset-bottom)]" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-slate-900 text-black rounded-lg shadow-2xl w-full max-w-md border border-fuchsia-500/50 flex flex-col cursor-default pb-[env(safe-area-inset-bottom)]" onClick={(e) => e.stopPropagation()}>
                 <header className="p-3 bg-slate-800 flex justify-between items-center flex-shrink-0 rounded-t-lg">
                     <h2 className="text-lg font-bold text-white">تحميل الفاتورة</h2>
                     <button onClick={onClose} className="p-2 rounded-full text-white hover:bg-white/10">

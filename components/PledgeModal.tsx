@@ -14,11 +14,11 @@ export const PledgeModal: React.FC<PledgeModalProps> = ({ isOpen, onClose, onAcc
 
     return (
         <div
-            className="nawaya-modal-backdrop fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center z-[100] p-4 animate-in fade-in duration-300"
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center z-[100] p-4 animate-in fade-in duration-300"
             onClick={onClose}
         >
             <div
-                role="dialog" aria-modal="true" aria-label="الموافقة على شروط الورشة" className="nawaya-modal-panel bg-gradient-to-br from-[#270e4f] to-[#5b21b6] border border-white/20 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl transform transition-all animate-chatbot-in"
+                className="bg-gradient-to-br from-[#270e4f] to-[#5b21b6] border border-white/20 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl transform transition-all animate-chatbot-in"
                 onClick={(e) => e.stopPropagation()}
                 dir="rtl"
             >

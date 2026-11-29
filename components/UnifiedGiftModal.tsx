@@ -114,9 +114,9 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
     const labelClass = "block text-xs font-bold text-fuchsia-300 mb-1.5 text-right";
 
     return (
-        <div className="nawaya-modal-backdrop fixed inset-0 bg-black/80 z-[70] flex items-center justify-center p-4 backdrop-blur-sm cursor-pointer" onClick={onClose}>
+        <div className="fixed inset-0 bg-black/80 z-[70] flex items-center justify-center p-4 backdrop-blur-sm cursor-pointer" onClick={onClose}>
             <div
-                role="dialog" aria-modal="true" aria-label="إهداء ورشة" className="nawaya-modal-panel bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] w-full max-w-2xl rounded-2xl shadow-2xl border border-fuchsia-500/30 flex flex-col max-h-[85dvh] sm:max-h-[90vh] animate-fade-in-up cursor-default pb-[env(safe-area-inset-bottom)]"
+                className="bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] w-full max-w-2xl rounded-2xl shadow-2xl border border-fuchsia-500/30 flex flex-col max-h-[85dvh] sm:max-h-[90vh] animate-fade-in-up cursor-default pb-[env(safe-area-inset-bottom)]"
                 onClick={(e) => e.stopPropagation()}
             >
 
@@ -211,20 +211,20 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                                             {/* Row 2: Country and Phone */}
                                             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                                                 <div className="md:col-span-4">
-                                                    <label htmlFor={`gift-country-${recipient.id}`} className={labelClass}>الدولة</label>
+                                                    <label className={labelClass}>الدولة</label>
                                                     <select
-                                                        id={`gift-country-${recipient.id}`}
                                                         value={recipient.countryCode}
                                                         onChange={e => updateRecipient(recipient.id, 'countryCode', e.target.value)}
-                                                        className={`${inputClass} nawaya-country-select cursor-pointer`}
+                                                        className={`${inputClass} !bg-white !text-black border-slate-600 cursor-pointer`}
+                                                        style={{ color: 'black', backgroundColor: 'white' }}
                                                     >
-                                                        <option value="" disabled>اختر الدولة</option>
+                                                        <option value="" disabled className="text-gray-500 bg-white" style={{ color: '#6b7280', backgroundColor: 'white' }}>اختر الدولة</option>
                                                         {countries.map(c => (
-                                                            <option key={c.id} value={c.code}>
+                                                            <option key={c.id} value={c.code} className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>
                                                                 {c.name} (+{c.code})
                                                             </option>
                                                         ))}
-                                                        <option value="OTHER">أخرى</option>
+                                                        <option value="OTHER" className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>أخرى</option>
                                                     </select>
                                                 </div>
 

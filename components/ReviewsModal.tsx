@@ -1,5 +1,3 @@
-import EmptyState from './EmptyState';
-
 import React, { useEffect, useRef, useState } from 'react';
 import { useUser } from '../context/UserContext';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
@@ -89,11 +87,11 @@ const ReviewsModal: React.FC<ReviewsModalProps> = ({ isOpen, onClose }) => {
 
   return (
     <div
-      className="nawaya-modal-backdrop fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center z-50 p-4 transition-opacity cursor-pointer"
+      className="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center z-50 p-4 transition-opacity cursor-pointer"
       onClick={onClose}
     >
       <div
-        role="dialog" aria-modal="true" aria-label="آراء المشتركات" className="nawaya-modal-panel bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] text-slate-200 rounded-2xl shadow-2xl w-full max-w-4xl border border-fuchsia-500/30 flex flex-col h-[85dvh] sm:h-[90vh] pb-[env(safe-area-inset-bottom)] cursor-default"
+        className="bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] text-slate-200 rounded-2xl shadow-2xl w-full max-w-4xl border border-fuchsia-500/30 flex flex-col h-[85dvh] sm:h-[90vh] pb-[env(safe-area-inset-bottom)] cursor-default"
         onClick={(e) => e.stopPropagation()}
         style={{ animation: 'fade-in-up 0.3s ease-out forwards' }}
       >
@@ -145,7 +143,10 @@ const ReviewsModal: React.FC<ReviewsModalProps> = ({ isOpen, onClose }) => {
               ))}
             </div>
           ) : status === 'ready' && (
-            <EmptyState kind="reviews" title="لا توجد آراء منشورة حاليًا" />
+            <div className="flex flex-col items-center justify-center h-full text-slate-400 opacity-60">
+              <ChatBubbleLeftRightIcon className="w-16 h-16 mb-4 text-slate-500" />
+              <p>لا توجد آراء متاحة حالياً.</p>
+            </div>
           )}
           {status === 'loading' && <p className="py-4 text-center" role="status">جارٍ تحميل الآراء…</p>}
           {status === 'error' && <p className="py-4 text-center" role="status">تعذّر تحميل الآراء.</p>}

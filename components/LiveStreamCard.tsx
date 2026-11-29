@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { User, SubscriptionStatus } from '../types';
 import { VideoIcon, LoginIcon, InformationCircleIcon, CalendarIcon } from './icons';
-import { formatArabicDate, formatArabicTime, parseWorkshopDateTime } from '../utils';
+import { formatArabicDate, formatArabicTime } from '../utils';
 import { useUser } from '../context/UserContext';
 
 interface LiveStreamCardProps {
@@ -15,7 +15,6 @@ interface LiveStreamCardProps {
     onPlayLive: (link: string, workshopId: number) => void;
     onShowToast: (message: string, type?: 'success' | 'warning' | 'error') => void;
     onShowHelp: () => void;
-    onOpenDetails: () => void;
     onShowSubscriptionAlert?: () => void;
     onShowLinkSoonAlert?: () => void;
     packageType?: string;
@@ -25,7 +24,7 @@ interface LiveStreamCardProps {
 
 const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
     workshopId, workshopTitle, zoomLink, startDate, startTime,
-    user, onLoginRequest, onPlayLive, onShowToast, onShowHelp, onOpenDetails,
+    user, onLoginRequest, onPlayLive, onShowToast, onShowHelp,
     onShowSubscriptionAlert, onShowLinkSoonAlert, packageType: propPackageType, location, isLoading = false
 }) => {
     const { earliestWorkshop } = useUser();
@@ -36,6 +35,9 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
         sub => Number(sub.workshopId) === Number(workshopId) &&
             !sub.isPayItForwardDonation
     );
+
+    // Auto-Join Logic
+    const hasAutoJoined = React.useRef(false);
 
     const getStatusMessage = () => {
         if (isLoading) return "جاري التحقق من حالة الاشتراك...";
@@ -51,32 +53,79 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
         return "تم التحقق من اشتراكك، استعد للانضمام!";
     };
 
-    const [secondsLeft, setSecondsLeft] = useState(0);
+    const [timeLeft, setTimeLeft] = useState<{ days: number, hours: number, mins: number, secs: number } | null>(null);
 
     useEffect(() => {
-        const date = startDate && startTime ? parseWorkshopDateTime(startDate, startTime) : new Date(NaN);
-        if (!Number.isFinite(date.getTime())) {
-            setSecondsLeft(0);
-            return;
-        }
-        // The scheduled start shown on the card is in UAE time (UTC+04:00).
-        const target = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours() - 4, date.getMinutes());
-        const update = () => {
-            const remaining = Math.max(0, Math.ceil((target - Date.now()) / 1000));
-            setSecondsLeft(remaining);
-            if (remaining === 0) window.clearInterval(timer);
-        };
-        const timer = window.setInterval(update, 1000);
-        update();
-        return () => window.clearInterval(timer);
-    }, [startDate, startTime]);
+        if (!startDate || !startTime) return;
 
-    const countdown = [
-        { label: 'أيام', value: Math.floor(secondsLeft / 86400) },
-        { label: 'ساعات', value: Math.floor(secondsLeft / 3600) % 24 },
-        { label: 'دقائق', value: Math.floor(secondsLeft / 60) % 60 },
-        { label: 'ثوانٍ', value: secondsLeft % 60 },
-    ];
+        const parseTime = (timeStr: string) => {
+            if (!timeStr) return [0, 0];
+            const cleanTime = timeStr.toLowerCase().trim();
+            const isPM = cleanTime.includes('pm') || cleanTime.includes('مساءً');
+            const isAM = cleanTime.includes('am') || cleanTime.includes('صباحاً');
+
+            const match = cleanTime.match(/(\d{1,2}):(\d{2})/);
+            if (!match) return [0, 0];
+
+            let hours = parseInt(match[1]);
+            const minutes = parseInt(match[2]);
+
+            if (isPM && hours !== 12) hours += 12;
+            else if (isAM && hours === 12) hours = 0;
+            else if (!isPM && !isAM && hours >= 1 && hours <= 11) {
+                // Heuristic: if no AM/PM, and hours 1-11, usually it's PM for events
+                // But let's be safe and only convert if it matches common patterns
+            }
+
+            return [hours, minutes];
+        };
+
+        const calculate = () => {
+            try {
+                if (!startDate || !startTime) return;
+
+                const dParts = startDate.split(/[-/]/).map(p => parseInt(p));
+                const [hours, minutes] = parseTime(startTime);
+
+                if (dParts.some(isNaN)) {
+                    setTimeLeft(null);
+                    return;
+                }
+
+                let year, month, day;
+                if (dParts[0] > 1000) {
+                    [year, month, day] = dParts;
+                } else if (dParts[2] > 1000) {
+                    [day, month, year] = dParts;
+                } else {
+                    setTimeLeft(null);
+                    return;
+                }
+
+                const target = new Date(year, month - 1, day, hours, minutes, 0);
+                const now = new Date();
+                const diff = target.getTime() - now.getTime();
+
+                if (diff > 0) {
+                    setTimeLeft({
+                        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+                        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+                        mins: Math.floor((diff / 1000 / 60) % 60),
+                        secs: Math.floor((diff / 1000) % 60)
+                    });
+                } else {
+                    setTimeLeft(null);
+                }
+            } catch (e) {
+
+                setTimeLeft(null);
+            }
+        };
+
+        calculate();
+        const timer = setInterval(calculate, 1000);
+        return () => clearInterval(timer);
+    }, [startDate, startTime]);
 
     const handleLinkClick = (e: React.MouseEvent<HTMLButtonElement>) => {
         if (!user) {
@@ -112,21 +161,6 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
     };
 
     return (
-        <div className="nawaya-live-stack">
-            {secondsLeft > 0 && (
-                <section className="nawaya-upcoming-panel" aria-labelledby="nawaya-upcoming-title">
-                    <span className="nawaya-upcoming-label">الورشة القادمة</span>
-                    <h2 id="nawaya-upcoming-title">{workshopTitle}</h2>
-                    <div className="nawaya-live-countdown" role="timer" aria-label="الوقت المتبقي حتى بدء الورشة" dir="ltr">
-                        {countdown.map(({ label, value }) => <div key={label}>
-                            <bdi>{String(value).padStart(2, '0')}</bdi><span dir="rtl">{label}</span>
-                        </div>)}
-                    </div>
-                    <button type="button" className="bg-theme-gradient-btn rounded-xl px-6 py-2.5 font-bold text-white" onClick={onOpenDetails}>
-                        {isSubscribed ? 'عرض تفاصيل الورشة' : 'احجز مقعدك الآن'}
-                    </button>
-                </section>
-            )}
         <div className="group relative max-w-lg mx-auto my-6 sm:my-8">
             <div className="absolute -inset-0.5 bg-gradient-to-r from-purple-700 via-fuchsia-600 to-pink-600 rounded-2xl blur opacity-30 group-hover:opacity-60 transition duration-500 animate-pulse"></div>
 
@@ -153,7 +187,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     </span>
                     <span className={`flex items-center gap-1.5 ${effectiveOnsite ? 'bg-fuchsia-600' : 'bg-red-600'} text-white text-[9px] font-black px-2 py-0.5 rounded-full animate-pulse shadow-lg shadow-purple-900/50 border border-purple-400/50 tracking-wider`}>
                         <span className="w-1 h-1 rounded-full bg-white"></span>
-                        {secondsLeft > 0 ? 'الورشة القادمة' : effectiveOnsite ? 'إعلان' : 'LIVE'}
+                        {effectiveOnsite ? 'إعلان' : 'LIVE'}
                     </span>
                 </div>
 
@@ -165,7 +199,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                 <p className="text-slate-200 mb-6 max-w-sm text-[16px] font-bold leading-relaxed">
                     {effectiveOnsite 
                         ? 'انضم إلينا في موقع الورشة لتجربة تفاعلية ملهمة.' 
-                        : secondsLeft > 0 ? 'موعد البث المباشر عبر زوم' : 'انضم إلى البث المباشر عبر زوم.'}
+                        : 'أنضم الآن لتجربة تفاعلية مباشر . تأكد انك في مكان هادئ !'}
                 </p>
 
                 {/* Dynamic Action Section - Outside the bottom card */}
@@ -178,19 +212,19 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     ) : (
                         !user ? (
                             <button
-                                onClick={secondsLeft > 0 ? onOpenDetails : handleGuestClick}
+                                onClick={handleGuestClick}
                                 className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-3 px-10 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg text-sm sm:text-base border border-white/10"
                             >
                                 <LoginIcon className="w-5 h-5" />
-                                <span>{secondsLeft > 0 ? 'عرض تفاصيل الورشة' : effectiveOnsite ? 'التسجيل في الورشة' : 'الدخول الى البث'}</span>
+                                <span>{effectiveOnsite ? 'التسجيل في الورشة' : 'الدخول الى البث'}</span>
                             </button>
                         ) : (
                             <button
-                                onClick={secondsLeft > 0 ? onOpenDetails : handleLinkClick}
+                                onClick={handleLinkClick}
                                 className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 px-8 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg shadow-purple-900/30 hover:shadow-pink-500/30 text-sm sm:text-base border border-white/10"
                             >
                                 <LoginIcon className="w-5 h-5" />
-                                <span>{secondsLeft > 0 ? 'عرض تفاصيل الورشة' : isSubscribed ? (effectiveOnsite ? 'مؤكد الحضور' : 'ادخل الان') : (effectiveOnsite ? 'احجز مقعدك الآن' : 'ادخل الان')}</span>
+                                <span>{isSubscribed ? (effectiveOnsite ? 'مؤكد الحضور' : 'ادخل الان') : (effectiveOnsite ? 'احجز مقعدك الآن' : 'ادخل الان')}</span>
                             </button>
                         )
                     )}
@@ -223,7 +257,6 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     </div>
                 </div>
             </div>
-        </div>
         </div>
     );
 };
