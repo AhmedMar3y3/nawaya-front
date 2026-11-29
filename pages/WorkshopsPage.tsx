@@ -34,11 +34,12 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   onShowLinkSoonAlert,
   onNavigateToAnnualPackage
 }) => {
-  const { currentUser: user, workshops, fetchWorkshops, paginationMeta, earliestWorkshop, isInitialLoading, drhopeData } = useUser();
+  const { currentUser: user, workshops, fetchWorkshops, paginationMeta, workshopListStatus, earliestWorkshop, isInitialLoading, drhopeData } = useUser();
   const [searchTerm, setSearchTerm] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'أونلاين' | 'حضوري' | 'أونلاين وحضوري' | 'مسجلة'>(mode === 'recorded' ? 'مسجلة' : 'all');
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const isLoading = workshopListStatus === 'loading';
   const [currentPage, setCurrentPage] = useState(1);
 
   // Map filters to API slugs
@@ -50,35 +51,26 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
     'مسجلة': 'recorded'
   };
 
-  const handleFetch = async (page: number, search: string, filter: string) => {
-    setIsLoading(true);
-    await fetchWorkshops({
-      page,
-      search,
-      type: filterToType[filter]
-    });
-    setIsLoading(false);
-  };
+  const workshopType = filterToType[activeFilter];
+  const query = { page: currentPage, search: searchQuery, type: workshopType };
 
-  // Immediate effect for filter changes
-  React.useEffect(() => {
-    setCurrentPage(1);
-    handleFetch(1, searchTerm, activeFilter);
-  }, [activeFilter]);
+  useEffect(() => {
+    void fetchWorkshops({ page: currentPage, search: searchQuery, type: workshopType });
+  }, [fetchWorkshops, currentPage, searchQuery, workshopType]);
 
-  // Debounced search
-  React.useEffect(() => {
+  const trimmedSearch = searchTerm.trim();
+  useEffect(() => {
+    if (trimmedSearch === searchQuery) return;
     const timer = setTimeout(() => {
       setCurrentPage(1);
-      handleFetch(1, searchTerm, activeFilter);
+      setSearchQuery(trimmedSearch);
     }, 500);
     return () => clearTimeout(timer);
-  }, [searchTerm]);
+  }, [trimmedSearch, searchQuery]);
 
   const handlePageChange = (page: number) => {
     if (page < 1 || (paginationMeta && page > paginationMeta.last_page)) return;
     setCurrentPage(page);
-    handleFetch(page, searchTerm, activeFilter);
     onScrollToSection('workshops_section');
   };
 
@@ -217,22 +209,55 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
               {filters.map(filter => (
                 <button
                   key={filter}
-                  onClick={() => setActiveFilter(filter)}
+                  onClick={() => {
+                    if (filter === activeFilter) return;
+                    setActiveFilter(filter);
+                    setSearchQuery(trimmedSearch);
+                    setCurrentPage(1);
+                  }}
                   className={`px-4 py-2 text-sm font-bold rounded-md transition-all duration-300 ${activeFilter === filter ? 'bg-gradient-to-r from-purple-800 to-pink-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-200 hover:text-slate-800'}`}
                 >
                   {filterLabels[filter]}
                 </button>
               ))}
+              {(searchTerm || activeFilter !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setSearchQuery('');
+                    setActiveFilter('all');
+                    setCurrentPage(1);
+                  }}
+                  className="px-4 py-2 text-sm font-bold rounded-md text-purple-800 hover:bg-slate-200"
+                >
+                  مسح الفلاتر
+                </button>
+              )}
             </div>
           </div>
         </div>
 
-        {(visibleWorkshops.length === 0) ? (
+        {(workshopListStatus !== 'success' || visibleWorkshops.length === 0) ? (
           <div className="text-center text-lg sm:text-2xl text-slate-500 bg-slate-50 py-16 rounded-xl border border-slate-200">
-            {searchTerm || activeFilter !== 'all'
-              ? 'عفواً، لم نجد ورشات تطابق بحثك. حاول بكلمات أخرى.'
-              : 'انتظرونا قريبا...'
-            }
+            <p role="status">
+              {isLoading
+                ? 'جارٍ تحميل الورش...'
+                : workshopListStatus === 'error'
+                  ? 'تعذّر تحميل الورش.'
+                  : searchQuery || activeFilter !== 'all'
+                    ? 'عفواً، لم نجد ورشات تطابق بحثك. حاول بكلمات أخرى.'
+                    : 'انتظرونا قريبا...'}
+            </p>
+            {workshopListStatus === 'error' && (
+              <button
+                type="button"
+                onClick={() => void fetchWorkshops(query)}
+                className="mt-4 rounded-lg border border-purple-200 bg-white px-4 py-2 text-sm font-bold text-purple-800 hover:bg-purple-50"
+              >
+                إعادة المحاولة
+              </button>
+            )}
           </div>
         ) : (
           <>

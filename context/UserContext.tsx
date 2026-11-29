@@ -83,6 +83,7 @@ interface UserContextType {
     users: User[];
     workshops: Workshop[];
     paginationMeta: PaginationMeta | null;
+    workshopListStatus: 'loading' | 'success' | 'error';
     fetchWorkshops: (options?: { page?: number; type?: string; search?: string }) => Promise<void>;
     fetchWorkshopDetails: (id: number) => Promise<Workshop | null>;
     earliestWorkshop: EarliestWorkshopData | null;
@@ -234,6 +235,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [workshops, setWorkshops] = useState<Workshop[]>(initialWorkshops);
     const [earliestWorkshop, setEarliestWorkshop] = useState<EarliestWorkshopData | null>(null);
     const [paginationMeta, setPaginationMeta] = useState<PaginationMeta | null>(null);
+    const [workshopListStatus, setWorkshopListStatus] = useState<UserContextType['workshopListStatus']>('loading');
     const [products, setProducts] = useState<Product[]>(initialProducts);
     const [partners, setPartners] = useState<Partner[]>(initialPartners);
     const [pendingGifts, setPendingGifts] = useState<PendingGift[]>([]);
@@ -277,28 +279,26 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const fetchWorkshops = React.useCallback(async (options?: { page?: number; type?: string; search?: string }) => {
         const requestId = ++workshopRequest.current;
+        setWorkshopListStatus('loading');
         try {
             const queryParams = new URLSearchParams();
             queryParams.append('per_page', '10');
             if (options?.page) queryParams.append('page', options.page.toString());
             if (options?.type) queryParams.append('type', options.type);
             if (options?.search) queryParams.append('search', options.search);
-            queryParams.append('_t', Date.now().toString());
 
             const url = `${API_BASE_URL}${API_ENDPOINTS.GENERAL.WORKSHOPS}?${queryParams.toString()}`;
             const response = await fetch(url, {
                 cache: 'no-store',
                 headers: {
-                    'Accept': 'application/json',
-                    'Cache-Control': 'no-cache, no-store, must-revalidate',
-                    'Pragma': 'no-cache'
+                    'Accept': 'application/json'
                 }
             });
             if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
 
             const data = await response.json();
             if (requestId !== workshopRequest.current) return;
-            if (data.key === 'success' && data.data) {
+            if (data.key === 'success' && Array.isArray(data.data?.live_workshops) && Array.isArray(data.data?.recorded_workshops)) {
                 const { live_workshops = [], recorded_workshops = [] } = data.data;
 
                 // Helper to map API workshop to our Workshop type
@@ -364,14 +364,15 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 // Robust pagination extraction
                 const pagination = data.data.pagination || data.pagination;
                 setPaginationMeta(pagination || null);
+                setWorkshopListStatus('success');
             } else {
-                setWorkshops([]);
-                setPaginationMeta(null);
+                throw new Error('Invalid workshops response');
             }
         } catch {
             if (requestId !== workshopRequest.current) return;
             setWorkshops([]);
             setPaginationMeta(null);
+            setWorkshopListStatus('error');
         }
     }, []);
 
@@ -2191,7 +2192,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 await Promise.allSettled([
                     fetchCountries(),
                     fetchSettings(),
-                    fetchWorkshops(),
+                    workshopRequest.current === 0 ? fetchWorkshops() : undefined,
                     fetchDrHopeContent(),
                     fetchEarliestWorkshop()
                 ]);
@@ -2270,7 +2271,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addUser, updateUser, deleteUser, restoreUser, permanentlyDeleteUser, convertToInternalCredit,
         findUserByCredential, checkRegistrationAvailability,
 
-        addWorkshop, updateWorkshop, deleteWorkshop, restoreWorkshop, permanentlyDeleteWorkshop, fetchWorkshops, fetchWorkshopDetails, earliestWorkshop, fetchEarliestWorkshop, paginationMeta,
+        addWorkshop, updateWorkshop, deleteWorkshop, restoreWorkshop, permanentlyDeleteWorkshop, fetchWorkshops, fetchWorkshopDetails, earliestWorkshop, fetchEarliestWorkshop, paginationMeta, workshopListStatus,
 
         addSubscription, updateSubscription, deleteSubscription, restoreSubscription, permanentlyDeleteSubscription, transferSubscription, reactivateSubscription,
 
@@ -2313,7 +2314,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isInitialLoading
     }), [
         currentUser, users, workshops, products, partners, drhopeData, publicSettings, cairoDate, activeTheme, notifications, consultationRequests, pendingGifts, expenses, broadcastHistory, cart, paginationMeta, countries, countriesDebugInfo, annualPackageWorkshops,
-        createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop, fetchEarliestWorkshop, fetchDrHopeContent, isInitialLoading, fetchAnnualPackageWorkshops, createYearlySubscription,
+        createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop, fetchEarliestWorkshop, fetchDrHopeContent, isInitialLoading, fetchAnnualPackageWorkshops, createYearlySubscription, workshopListStatus,
         login, logout, register, fetchProfile, updateProfile, payForConsultation, adminLogin, fetchWorkshops, fetchWorkshopDetails, fetchCart, addToCart, updateCartItem, removeFromCart, fetchOrderSummary, createOrder,
         markNotificationAsRead, deleteNotification, fetchNotifications, addConsultationRequest // Added critical memoized functions
     ]);
