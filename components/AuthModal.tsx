@@ -367,7 +367,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-[200] p-4 cursor-pointer" onClick={isClosable ? onClose : undefined}>
       <div
-        className="bg-theme-gradient backdrop-blur-2xl text-slate-200 rounded-lg shadow-2xl w-full max-w-md border border-violet-500/50 relative cursor-default max-h-[85dvh] sm:max-h-none overflow-y-auto pb-[env(safe-area-inset-bottom)]"
+        className="bg-theme-gradient backdrop-blur-2xl text-slate-200 rounded-lg shadow-2xl w-full max-w-md border border-fuchsia-500/50 relative cursor-default max-h-[85dvh] sm:max-h-none overflow-y-auto pb-[env(safe-area-inset-bottom)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-6">

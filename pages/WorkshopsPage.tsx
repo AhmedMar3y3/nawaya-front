@@ -34,7 +34,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   onShowLinkSoonAlert,
   onNavigateToAnnualPackage
 }) => {
-  const { currentUser: user, workshops, fetchWorkshops, paginationMeta, earliestWorkshop, isInitialLoading, drhopeData } = useUser();
+  const { currentUser: user, workshops, fetchWorkshops, paginationMeta, earliestWorkshop, isWorkshopsLoading, drhopeData } = useUser();
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'أونلاين' | 'حضوري' | 'أونلاين وحضوري' | 'مسجلة'>(mode === 'recorded' ? 'مسجلة' : 'all');
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
@@ -61,13 +61,24 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   };
 
   // Immediate effect for filter changes
+  // On first open the default list (no filter, no search) was already loaded by the app start, so skip the duplicate request.
+  const skipFirstFilterFetch = React.useRef(true);
+  const skipFirstSearchFetch = React.useRef(true);
   React.useEffect(() => {
     setCurrentPage(1);
+    if (skipFirstFilterFetch.current) {
+      skipFirstFilterFetch.current = false;
+      if (activeFilter === 'all' && !searchTerm) return;
+    }
     handleFetch(1, searchTerm, activeFilter);
   }, [activeFilter]);
 
   // Debounced search
   React.useEffect(() => {
+    if (skipFirstSearchFetch.current) {
+      skipFirstSearchFetch.current = false;
+      if (!searchTerm) return;
+    }
     const timer = setTimeout(() => {
       setCurrentPage(1);
       handleFetch(1, searchTerm, activeFilter);
@@ -167,7 +178,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
         workshop={liveStreamWorkshop}
       />
 
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-3 sm:py-8">
 
 
         {liveStreamWorkshop && (
@@ -191,13 +202,13 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
               onShowSubscriptionAlert={onShowSubscriptionAlert}
               onShowLinkSoonAlert={onShowLinkSoonAlert}
               packageType={(liveStreamWorkshop as any).package_type}
-              isLoading={isInitialLoading} // Pass global loading state
+              isLoading={isWorkshopsLoading} // Cards wait only for the workshops request
             />
           </div>
         )}
 
         {/* Search and Filter UI - Updated for Light Mode */}
-        <div id="workshops_section" className="scroll-mt-36 my-8 p-4 bg-white shadow-xl rounded-2xl border border-slate-200 relative overflow-hidden">
+        <div id="workshops_section" className="scroll-mt-36 my-3 sm:my-8 p-4 bg-white shadow-xl rounded-2xl border border-slate-200 relative overflow-hidden">
           <div className="flex flex-col md:flex-row gap-4 relative z-10">
             <div className="relative flex-grow">
               <input
@@ -213,12 +224,12 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
                 </svg>
               </div>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-2 bg-slate-50 p-1.5 rounded-lg border border-slate-200">
-              {filters.map(filter => (
+            <div className="grid grid-cols-6 gap-1.5 md:flex md:flex-wrap md:items-center md:justify-center md:gap-2 bg-slate-50 p-1.5 rounded-lg border border-slate-200">
+              {filters.map((filter, idx) => (
                 <button
                   key={filter}
                   onClick={() => setActiveFilter(filter)}
-                  className={`px-4 py-2 text-sm font-bold rounded-md transition-all duration-300 ${activeFilter === filter ? 'bg-gradient-to-r from-purple-800 to-pink-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-200 hover:text-slate-800'}`}
+                  className={`${idx < 3 ? 'col-span-2' : 'col-span-3'} md:col-auto px-2 sm:px-4 py-2 text-sm font-bold text-center rounded-md transition-all duration-300 ${activeFilter === filter ? 'bg-gradient-to-r from-purple-800 to-pink-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-200 hover:text-slate-800'}`}
                 >
                   {filterLabels[filter]}
                 </button>
@@ -256,7 +267,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
               <section id="record_events" className="text-right">
                 <div className="relative mb-8">
                   <h2 className="text-xl font-bold text-slate-900 pb-2 tracking-wider inline-flex items-center gap-2">
-                    <span className="w-1.5 h-8 bg-violet-600 rounded-full"></span>
+                    <span className="w-1.5 h-8 bg-fuchsia-600 rounded-full"></span>
                     الورش المسجلة
                   </h2>
                 </div>

@@ -273,7 +273,7 @@ const Header: React.FC<HeaderProps> = ({
       <header ref={headerRef} style={{ top: 'var(--nawaya-ticker-h, 0px)' }} className={`fixed left-0 right-0 z-50 transition-transform duration-1000 ease-in-out ${headerBgClass} ${isVisible ? 'translate-y-0' : '-translate-y-full'}`}>
 
         {/* MOBILE HEADER LAYOUT (Two Rows) */}
-        <div className="md:hidden flex flex-col p-3 gap-3">
+        <div className="md:hidden flex flex-col p-3 gap-2">
           {/* Row 1: Logo & Actions */}
           <div className="relative flex items-center justify-between">
 
@@ -286,7 +286,7 @@ const Header: React.FC<HeaderProps> = ({
             <div className="flex-1 grid grid-cols-3 gap-2 ms-3 cursor-pointer">
 
               {/* Navigation Hub */}
-              <button onClick={onOpenNavigationHub} className={mobileIconButtonClasses} title="إلى أين تود الذهاب؟">
+              <button onClick={onOpenNavigationHub} className={mobileIconButtonClasses} title="إلى أين تودّين الذهاب؟">
                 <GlobeAltIcon className="w-6 h-6" />
               </button>
 
@@ -312,7 +312,7 @@ const Header: React.FC<HeaderProps> = ({
                   title="تسجيل الخروج"
                 >
                   <ArrowLeftOnRectangleIcon className="w-5 h-5 shrink-0" />
-                  <span dir="ltr" className="text-xs font-bold">Log out</span>
+                  <span className="text-xs font-bold">خروج</span>
                 </button>
               ) : (
                 <button
@@ -321,14 +321,14 @@ const Header: React.FC<HeaderProps> = ({
                   title="تسجيل الدخول"
                 >
                   <LoginIcon className="w-5 h-5 shrink-0" />
-                  <span dir="ltr" className="text-xs font-bold">Login</span>
+                  <span className="text-xs font-bold">دخول</span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* Menus stacked like the profile button (easier to tap, tidier on phones) */}
-          <div ref={mobileMenusRef} className="flex flex-col gap-3">
+          {/* The two menus share one row; the profile button keeps its own full-width, prominent row */}
+          <div ref={mobileMenusRef} className="grid grid-cols-2 gap-2">
             {([['hope', 'دكتور هوب', UserCircleIcon], ['nour', 'عالمنا', SparklesIcon]] as const).map(([kind, label, MenuIcon]) => {
               const open = isMobileMenuOpen && mobileMenuKind === kind;
               return (
@@ -336,21 +336,21 @@ const Header: React.FC<HeaderProps> = ({
                   key={kind}
                   onClick={() => handleDrHopeMenuToggle(kind)}
                   aria-expanded={open}
-                  className={`mobile-menu-trigger w-full flex items-center justify-center gap-2 border rounded-xl py-2.5 font-bold shadow-lg active:scale-[0.99] transition-all duration-300 ${open ? 'bg-fuchsia-500/20 border-fuchsia-500/50 text-white' : 'bg-white/5 border-white/10 text-slate-100 hover:bg-white/10'}`}
+                  className={`mobile-menu-trigger flex items-center justify-center gap-2 border rounded-xl px-2 py-2.5 text-sm font-bold shadow-lg active:scale-[0.99] transition-all duration-300 ${open ? 'bg-fuchsia-500/20 border-fuchsia-500/50 text-white' : 'bg-white/5 border-white/10 text-slate-100 hover:bg-white/10'}`}
                 >
-                  <MenuIcon className="w-5 h-5 text-pink-300" />
+                  <MenuIcon className="w-5 h-5 text-pink-300 shrink-0" />
                   <span>{label}</span>
-                  <ChevronDownIcon className={`w-4 h-4 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
+                  <ChevronDownIcon className={`w-4 h-4 shrink-0 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
                 </button>
               );
             })}
           </div>
 
-          {/* Row 2: Large Profile Button */}
+          {/* Large Profile Button (the heart of the site) */}
           <div className="w-full">
             <button
               onClick={handleProfileClick}
-              className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-800 to-fuchsia-700 hover:from-purple-700 hover:to-fuchsia-600 text-white font-bold py-2.5 rounded-xl shadow-lg border border-white/10 active:scale-[0.99] transition-all"
+              className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-800 to-fuchsia-700 hover:from-purple-700 hover:to-fuchsia-600 text-white font-bold py-3 rounded-xl shadow-lg border border-white/10 active:scale-[0.99] transition-all"
             >
               <UserIcon className="w-5 h-5" />
               <span>{user ? 'الملف الشخصي' : 'تسجيل الدخول للملف الشخصي'}</span>
@@ -472,7 +472,7 @@ const Header: React.FC<HeaderProps> = ({
               <span>الملف الشخصي</span>
             </button>
 
-            <button onClick={onOpenNavigationHub} className={iconButtonClasses} title="إلى أين تود الذهاب؟">
+            <button onClick={onOpenNavigationHub} className={iconButtonClasses} title="إلى أين تودّين الذهاب؟">
               <GlobeAltIcon className="w-6 h-6" />
             </button>
 

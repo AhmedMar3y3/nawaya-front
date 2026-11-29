@@ -855,7 +855,7 @@ const PublicApp: React.FC = () => {
                 <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6 pointer-events-none">
                     <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm pointer-events-auto transition-opacity duration-500 animate-fadeIn" onClick={() => setShowSubscriptionAlert(false)}></div>
 
-                    <div className="relative w-full max-w-lg bg-gradient-to-br from-[#2d1b4d] via-[#4a1d64] to-[#2d1b4d] rounded-[2rem] shadow-[0_0_50px_rgba(192,38,211,0.3)] border border-white/10 overflow-hidden transform animate-zoomIn pointer-events-auto">
+                    <div className="relative w-full max-w-lg bg-theme-gradient rounded-[2rem] shadow-[0_0_50px_rgba(192,38,211,0.3)] border border-fuchsia-500/50 overflow-hidden transform animate-zoomIn pointer-events-auto">
                         <div className="absolute top-0 right-0 w-64 h-64 bg-fuchsia-600/10 blur-[100px] rounded-full -translate-y-1/2 translate-x-1/2"></div>
                         <div className="absolute bottom-0 left-0 w-64 h-64 bg-purple-600/10 blur-[100px] rounded-full translate-y-1/2 -translate-x-1/2"></div>
 
@@ -874,10 +874,10 @@ const PublicApp: React.FC = () => {
                             </div>
 
                             <h3 className="text-white text-2xl sm:text-3xl font-black mb-4 tracking-tight leading-tight">
-                                أنت غير مشترك
+                                أنتِ غير مشتركة
                             </h3>
                             <p className="text-slate-300 text-base sm:text-lg mb-8 leading-relaxed font-medium">
-                                للاستمتاع بكافة مميزات الورشة وحضور البث المباشر، يرجى إكمال عملية الاشتراك.
+                                للاستمتاع بكافة مميزات الورشة وحضور البث المباشر، يُرجى إكمال عملية الاشتراك.
                             </p>
 
                             <button
@@ -887,7 +887,7 @@ const PublicApp: React.FC = () => {
                                 }}
                                 className="group relative w-full sm:w-auto px-10 py-4 bg-white text-purple-900 font-extrabold text-lg rounded-2xl hover:bg-pink-100 transition-all duration-300 transform hover:scale-105 shadow-xl active:scale-95 flex items-center justify-center gap-3 overflow-hidden"
                             >
-                                <span className="relative z-10">يمكنك الاشتراك</span>
+                                <span className="relative z-10">يمكنكِ الاشتراك</span>
                                 <svg className="w-5 h-5 transform group-hover:translate-x-1 transition-transform relative z-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M15 19l-7-7 7-7" />
                                 </svg>
@@ -902,7 +902,7 @@ const PublicApp: React.FC = () => {
                 <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6 pointer-events-none">
                     <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm pointer-events-auto transition-opacity duration-500 animate-fadeIn" onClick={() => setShowLinkSoonAlert(false)}></div>
 
-                    <div className="relative w-full max-w-lg bg-gradient-to-br from-[#2d1b4d] via-[#4a1d64] to-[#2d1b4d] rounded-[2rem] shadow-[0_0_50px_rgba(192,38,211,0.3)] border border-white/10 overflow-hidden transform animate-zoomIn pointer-events-auto">
+                    <div className="relative w-full max-w-lg bg-theme-gradient rounded-[2rem] shadow-[0_0_50px_rgba(192,38,211,0.3)] border border-fuchsia-500/50 overflow-hidden transform animate-zoomIn pointer-events-auto">
                         <div className="absolute top-0 right-0 w-64 h-64 bg-fuchsia-600/10 blur-[100px] rounded-full -translate-y-1/2 translate-x-1/2"></div>
                         <div className="absolute bottom-0 left-0 w-64 h-64 bg-purple-600/10 blur-[100px] rounded-full translate-y-1/2 -translate-x-1/2"></div>
 
@@ -931,7 +931,7 @@ const PublicApp: React.FC = () => {
                                 <p className="text-white text-lg font-bold mb-1" dir="rtl">
                                     {earliestWorkshop.start_date} | {earliestWorkshop.start_time}
                                 </p>
-                                <p className="text-pink-300 text-xs font-bold">
+                                <p className="text-pink-200 text-sm font-bold">
                                     بتوقيت دولة الإمارات العربية المتحدة
                                 </p>
                             </div>

@@ -101,6 +101,7 @@ interface UserContextType {
     broadcastHistory: BroadcastCampaign[];
     countriesDebugInfo?: string;
     isInitialLoading: boolean;
+    isWorkshopsLoading: boolean;
 
     // Auth & User Actions
     login: (email: string, phone: string) => Promise<{ user?: User; error?: string; message?: string }>;
@@ -219,6 +220,8 @@ interface UserContextType {
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
+const WORKSHOPS_CACHE_KEY = "nawaya_workshops_cache_v1";
+
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [currentUser, setCurrentUser] = useState<User | null>(() => {
         try {
@@ -250,6 +253,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Server-Side Cart State
     const [cart, setCart] = useState<Cart | null>(null);
     const [isInitialLoading, setIsInitialLoading] = useState(true);
+    const [isWorkshopsLoading, setIsWorkshopsLoading] = useState(true);
 
     useEffect(() => { localStorage.setItem('currentUser', JSON.stringify(currentUser)); }, [currentUser]);
     // Removed localStorage caching for other data types as requested
@@ -364,6 +368,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 // Robust pagination extraction
                 const pagination = data.data.pagination || data.pagination;
                 setPaginationMeta(pagination || null);
+                // Remember the default list (first page, no filter/search) so the next visit shows it instantly
+                if (!options?.type && !options?.search && (!options?.page || options.page === 1)) {
+                    try {
+                        localStorage.setItem(WORKSHOPS_CACHE_KEY, JSON.stringify({ t: Date.now(), workshops: [...mappedLive, ...mappedRecorded], pagination: pagination || null }));
+                    } catch { /* storage full or blocked: ignore */ }
+                }
             } else {
                 setWorkshops([]);
                 setPaginationMeta(null);
@@ -2187,11 +2197,25 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     useEffect(() => {
         const bootstrap = async () => {
             setIsInitialLoading(true);
+            // Show the last saved workshops list immediately (refreshed in the background below)
+            try {
+                const raw = localStorage.getItem(WORKSHOPS_CACHE_KEY);
+                if (raw) {
+                    const cached = JSON.parse(raw);
+                    if (cached && Array.isArray(cached.workshops) && cached.workshops.length > 0 && Date.now() - cached.t < 24 * 60 * 60 * 1000) {
+                        setWorkshops(cached.workshops);
+                        setPaginationMeta(cached.pagination || null);
+                        setIsWorkshopsLoading(false);
+                    }
+                }
+            } catch { /* ignore a broken cache */ }
+            // Workshop cards must not wait for the slower requests
+            const workshopsDone = fetchWorkshops().finally(() => setIsWorkshopsLoading(false));
             try {
                 await Promise.allSettled([
                     fetchCountries(),
                     fetchSettings(),
-                    fetchWorkshops(),
+                    workshopsDone,
                     fetchDrHopeContent(),
                     fetchEarliestWorkshop()
                 ]);
@@ -2310,10 +2334,11 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         fetchAnnualPackageWorkshops,
         createYearlySubscription,
 
-        isInitialLoading
+        isInitialLoading,
+        isWorkshopsLoading
     }), [
         currentUser, users, workshops, products, partners, drhopeData, publicSettings, cairoDate, activeTheme, notifications, consultationRequests, pendingGifts, expenses, broadcastHistory, cart, paginationMeta, countries, countriesDebugInfo, annualPackageWorkshops,
-        createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop, fetchEarliestWorkshop, fetchDrHopeContent, isInitialLoading, fetchAnnualPackageWorkshops, createYearlySubscription,
+        createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop, fetchEarliestWorkshop, fetchDrHopeContent, isInitialLoading, isWorkshopsLoading, fetchAnnualPackageWorkshops, createYearlySubscription,
         login, logout, register, fetchProfile, updateProfile, payForConsultation, adminLogin, fetchWorkshops, fetchWorkshopDetails, fetchCart, addToCart, updateCartItem, removeFromCart, fetchOrderSummary, createOrder,
         markNotificationAsRead, deleteNotification, fetchNotifications, addConsultationRequest // Added critical memoized functions
     ]);

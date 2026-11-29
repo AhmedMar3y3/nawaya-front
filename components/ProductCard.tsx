@@ -28,7 +28,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onAddToCart, isInCar
   const showAddedState = justAdded || isInCart;
 
   return (
-    <div className="bg-theme-gradient backdrop-blur-sm rounded-xl shadow-lg transform hover:-translate-y-2 hover:scale-105 transition-all duration-300 flex flex-col h-full hover:shadow-2xl hover:shadow-violet-500/20 group card-animated-border">
+    <div className="bg-theme-gradient backdrop-blur-sm rounded-xl shadow-lg transform hover:-translate-y-2 hover:scale-105 transition-all duration-300 flex flex-col h-full hover:shadow-2xl hover:shadow-fuchsia-500/20 group card-animated-border">
       <div className="relative aspect-square w-full">
         <img src={product.imageUrl} alt={product.name} loading="lazy" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" />
       </div>

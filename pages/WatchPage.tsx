@@ -1,5 +1,6 @@
 
 import React from 'react';
+import Player from '@vimeo/player';
 import { Workshop, Recording, SubscriptionStatus } from '../types';
 import { useUser } from '../context/UserContext';
 import { ArrowLeftIcon, LockClosedIcon, VideoIcon, ExternalLinkIcon } from '../components/icons';
@@ -67,7 +68,83 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
   };
 
   const mediaType = getMediaType(recording.url);
-  const embedUrl = getEmbedUrl(recording.url, mediaType);
+  const baseEmbedUrl = getEmbedUrl(recording.url, mediaType);
+
+  // ===== متابعة المشاهدة من حيث توقفت (Vimeo فقط، على نفس الجهاز) =====
+  const resumeKey = `nawaya_resume_${(currentUser as any)?.id ?? 'guest'}_${recording.url}`;
+  const savedSeconds = React.useMemo(() => {
+    if (mediaType !== 'vimeo') return 0;
+    try {
+      const v = Number(localStorage.getItem(resumeKey));
+      return Number.isFinite(v) && v > 10 ? Math.floor(v) : 0;
+    } catch (e) {
+      return 0;
+    }
+  }, [resumeKey, mediaType]);
+  // نثبّت وقت البداية عند فتح الصفحة فقط حتى لا يُعاد تحميل الفيديو أثناء المشاهدة
+  const startAt = React.useRef(savedSeconds).current;
+  const embedUrl = mediaType === 'vimeo' && startAt > 0 ? `${baseEmbedUrl}#t=${startAt}s` : baseEmbedUrl;
+  const vimeoFrameRef = React.useRef<HTMLIFrameElement>(null);
+
+  const [vimeoTime, setVimeoTime] = React.useState<{ current: number; total: number } | null>(null);
+  // ===== تنبيهات صفحة المشاهدة (بند 2) =====
+  const [showResumeNote, setShowResumeNote] = React.useState(true);
+  const [showRotateNote, setShowRotateNote] = React.useState(true);
+  const [isPortraitPhone, setIsPortraitPhone] = React.useState(false);
+  React.useEffect(() => {
+    const mq = window.matchMedia('(max-width: 640px) and (orientation: portrait)');
+    const update = () => setIsPortraitPhone(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  React.useEffect(() => {
+    const t = window.setTimeout(() => setShowResumeNote(false), 10000);
+    return () => window.clearTimeout(t);
+  }, []);
+  // =========================================
+  const formatTime = (sec: number) => {
+    const t = Math.max(0, Math.floor(sec));
+    const h = Math.floor(t / 3600);
+    const m = Math.floor((t % 3600) / 60);
+    const ss = t % 60;
+    const mm = h > 0 ? String(m).padStart(2, '0') : String(m);
+    return `${h > 0 ? h + ':' : ''}${mm}:${String(ss).padStart(2, '0')}`;
+  };
+
+  React.useEffect(() => {
+    if (mediaType !== 'vimeo') return;
+    const iframe = vimeoFrameRef.current;
+    if (!iframe) return;
+    const player = new Player(iframe);
+    let lastSaved = 0;
+    player.on('loaded', () => {
+      if (startAt > 0) player.setCurrentTime(startAt).catch(() => {});
+      player.getDuration().then(total => setVimeoTime({ current: startAt, total })).catch(() => {});
+    });
+    player.on('timeupdate', (d: { seconds: number; duration: number }) => {
+      setVimeoTime(prev => (prev && Math.floor(prev.current) === Math.floor(d.seconds) ? prev : { current: d.seconds, total: d.duration }));
+      try {
+        if (Date.now() - lastSaved < 5000) return;
+        lastSaved = Date.now();
+        if (d.seconds > 10 && d.seconds < d.duration - 15) {
+          localStorage.setItem(resumeKey, String(Math.floor(d.seconds)));
+        } else if (d.seconds >= d.duration - 15) {
+          localStorage.removeItem(resumeKey);
+        }
+      } catch (e) { /* التخزين غير متاح: نتجاهل */ }
+    });
+    player.on('ended', () => {
+      try { localStorage.removeItem(resumeKey); } catch (e) {}
+    });
+    return () => {
+      // لا نستخدم destroy لأنه يحذف الإطار من الصفحة؛ نكتفي بإيقاف المراقبة
+      player.off('loaded');
+      player.off('timeupdate');
+      player.off('ended');
+    };
+  }, [mediaType, resumeKey, startAt]);
+  // =====================================================================
 
   const renderPlayer = () => {
     switch (mediaType) {
@@ -77,6 +154,7 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
           <div className="w-full h-full">
             <div className="w-full h-full bg-black shadow-2xl">
               <iframe
+                ref={vimeoFrameRef}
                 src={embedUrl}
                 className="w-full h-full border-0"
                 title={recording.name || workshop.title}
@@ -195,19 +273,43 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
     <div className="fixed inset-0 z-[9999] flex flex-col bg-black overflow-hidden font-arabic" dir="rtl">
       <header className="flex-shrink-0 p-4 bg-slate-900/80 backdrop-blur-xl flex justify-between items-center border-b border-white/10 z-10">
         <div className="flex-grow min-w-0 pr-2">
-          <h1 className="text-base sm:text-lg font-bold text-white truncate">{workshop.title}</h1>
-          <p className="text-xs sm:text-sm text-slate-400 truncate">{recording.name || 'محتوى الورشة'}</p>
+          <h1 className="text-base font-bold text-white truncate">{workshop.title}</h1>
+          <p className="text-sm text-slate-300 truncate">
+            {recording.name || 'محتوى الورشة'}
+            {mediaType === 'vimeo' && vimeoTime && vimeoTime.total > 0 && (
+              <span className="mr-3 text-slate-300" dir="ltr">
+                {formatTime(vimeoTime.current)} / {formatTime(vimeoTime.total)}
+              </span>
+            )}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={onBack}
-            className="flex items-center gap-x-2 py-2 px-6 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-sm transition-all border border-white/10 active:scale-95 flex-shrink-0"
+            className="flex items-center gap-x-2 min-h-[44px] py-2.5 px-6 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold text-sm transition-all border border-white/30 shadow-lg active:scale-95 flex-shrink-0"
           >
-            <ArrowLeftIcon className="w-4 h-4 ml-1 rotate-180" />
+            <ArrowLeftIcon className="w-5 h-5 ml-1 rotate-180" />
             <span>العودة</span>
           </button>
         </div>
       </header>
+
+      {isSubscribed && mediaType === 'vimeo' && showResumeNote && (
+        <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 py-2 bg-fuchsia-900/40 border-b border-white/10 text-sm text-fuchsia-100">
+          <span>
+            {startAt > 0
+              ? `توقّفتِ عند الدقيقة ${formatTime(startAt)}، وسنُكمل من هناك`
+              : 'يُحفَظ موضع توقّفكِ تلقائيًا لتُكملي المشاهدة متى شئتِ'}
+          </span>
+          <button onClick={() => setShowResumeNote(false)} className="text-fuchsia-200 hover:text-white px-2" aria-label="إغلاق">✕</button>
+        </div>
+      )}
+      {isSubscribed && isPortraitPhone && showRotateNote && mediaType !== 'audio' && (
+        <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 py-2 bg-slate-800/80 border-b border-white/10 text-sm text-slate-100">
+          <span>📱 اجعلي الهاتف في الوضع الأفقي لمشاهدة أوضح</span>
+          <button onClick={() => setShowRotateNote(false)} className="text-slate-300 hover:text-white px-2" aria-label="إغلاق">✕</button>
+        </div>
+      )}
 
       <main className="flex-grow flex items-center justify-center relative bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-slate-900 via-black to-black">
         {isSubscribed ? (

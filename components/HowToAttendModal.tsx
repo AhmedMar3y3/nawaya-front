@@ -41,7 +41,7 @@ const HowToAttendModal: React.FC<HowToAttendModalProps> = ({ isOpen, onClose }) 
         style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="p-4 border-b border-violet-500/20 flex justify-between items-center flex-shrink-0">
+        <header className="p-4 border-b border-fuchsia-500/20 flex justify-between items-center flex-shrink-0">
           <h2 className="text-lg sm:text-xl font-bold text-white pr-2">كيف أحضر البث المباشر؟</h2>
           <button onClick={onClose} className="p-2 rounded-full bg-slate-800/50 hover:bg-fuchsia-500 text-slate-400 hover:text-white transition-all transform hover:scale-110 shadow-lg border border-slate-700">
             <CloseIcon className="w-6 h-6" />
@@ -53,7 +53,7 @@ const HowToAttendModal: React.FC<HowToAttendModalProps> = ({ isOpen, onClose }) 
 
           <div className="space-y-6 relative">
             {/* Connecting Line (Only for larger mobile and up) */}
-            <div className="absolute top-4 bottom-4 right-6 w-0.5 bg-violet-500/20 -z-10 hidden sm:block"></div>
+            <div className="absolute top-4 bottom-4 right-6 w-0.5 bg-fuchsia-500/20 -z-10 hidden sm:block"></div>
 
             {steps.map((step, idx) => (
               <div key={idx} className="flex items-start gap-3 sm:gap-4 text-right relative bg-black/20 p-4 rounded-xl border border-white/5 sm:bg-transparent sm:border-none sm:p-0 group">
