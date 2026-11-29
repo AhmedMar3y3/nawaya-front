@@ -35,9 +35,9 @@ const HowToAttendModal: React.FC<HowToAttendModalProps> = ({ isOpen, onClose }) 
   ];
 
   return (
-    <div className="fixed inset-0 bg-black/80 flex justify-center items-start z-[100] p-3 sm:p-4 backdrop-blur-sm overflow-y-auto" onClick={onClose}>
+    <div className="nawaya-modal-backdrop fixed inset-0 bg-black/80 flex justify-center items-start z-[100] p-3 sm:p-4 backdrop-blur-sm overflow-y-auto" onClick={onClose}>
       <div
-        className="bg-theme-gradient text-slate-200 rounded-2xl shadow-2xl w-full max-w-lg mt-44 sm:mt-32 mb-10 flex flex-col relative animate-fade-in-up card-animated-border"
+        role="dialog" aria-modal="true" aria-label="كيفية الحضور" className="nawaya-modal-panel bg-theme-gradient text-slate-200 rounded-2xl shadow-2xl w-full max-w-lg mt-44 sm:mt-32 mb-10 flex flex-col relative animate-fade-in-up card-animated-border"
         style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >

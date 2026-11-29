@@ -1,0 +1,203 @@
+.nawaya-modal-backdrop {
+  --nawaya-dialog-padding: clamp(.625rem, 3vw, 1.5rem);
+  direction: rtl;
+  padding: var(--nawaya-dialog-padding);
+  background: rgb(0 0 0 / .72);
+  backdrop-filter: blur(8px);
+}
+
+.nawaya-modal-panel {
+  max-block-size: calc(100vh - 2 * var(--nawaya-dialog-padding));
+  max-block-size: calc(100dvh - 2 * var(--nawaya-dialog-padding));
+  border: 1px solid rgb(255 255 255 / .12);
+  border-radius: clamp(1rem, 2vw, 1.5rem);
+  box-shadow: 0 24px 70px rgb(0 0 0 / .45);
+  overscroll-behavior: contain;
+}
+
+.nawaya-modal-panel > header {
+  gap: .75rem;
+  min-block-size: 4rem;
+  padding: .875rem clamp(1rem, 3vw, 1.5rem);
+  border-block-end: 1px solid rgb(255 255 255 / .1);
+}
+
+.nawaya-modal-panel > header button {
+  min-inline-size: 2.5rem;
+  min-block-size: 2.5rem;
+  flex-shrink: 0;
+}
+
+.nawaya-modal-panel :focus-visible {
+  outline: 2px solid var(--color-accent-fuchsia);
+  outline-offset: 2px;
+}
+
+.nawaya-auth-panel {
+  background: linear-gradient(135deg, #1e1b4b, #2e1065 70%, #4c1d95);
+}
+
+.nawaya-auth-panel :is(input:not([type="checkbox"]), select) {
+  min-block-size: 2.75rem;
+  border-radius: .75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nawaya-modal-panel { animation: none !important; }
+  .nawaya-modal-panel:where([class*="opacity-0"]) { opacity: 1; }
+}
+
+.nawaya-auth-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-inline-size: 34rem;
+  background: #fff;
+  color: #0f172a;
+}
+
+.nawaya-auth-identity {
+  position: relative;
+  padding: 1.5rem;
+  background: linear-gradient(135deg, #1e1b4b, #2e1065 70%, #4c1d95);
+  color: #fff;
+}
+
+.nawaya-auth-top {
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline-end: 1rem;
+  display: flex;
+  gap: .5rem;
+}
+
+.nawaya-auth-top button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 1px solid rgb(255 255 255 / .15);
+  border-radius: .75rem;
+  background: rgb(255 255 255 / .08);
+}
+
+.nawaya-auth-top button:hover { background: rgb(255 255 255 / .15); }
+
+.nawaya-auth-emblem {
+  display: grid;
+  place-items: center;
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  margin-block-end: 1rem;
+  border: 1px solid rgb(255 255 255 / .15);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / .08);
+  color: #f9a8d4;
+}
+
+.nawaya-auth-brand { color: #f9a8d4; font-weight: 700; }
+.nawaya-auth-identity h2 { margin-block: .25rem .5rem; font-size: clamp(1.5rem, 3vw, 2.25rem); line-height: 1.4; font-weight: 900; }
+.nawaya-auth-description { color: #e2e8f0; line-height: 1.7; }
+.nawaya-auth-content { min-inline-size: 0; padding: 1.25rem; }
+
+.nawaya-auth-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .25rem;
+  margin-block-end: 1.25rem;
+  padding: .25rem;
+  border: 1px solid #e2e8f0;
+  border-radius: .875rem;
+  background: #f8fafc;
+}
+
+.nawaya-auth-switch button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .375rem;
+  min-block-size: 2.75rem;
+  border-radius: .625rem;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.nawaya-auth-switch button[aria-pressed="true"] { background: #2e1065; color: #fff; }
+.nawaya-auth-form { display: grid; gap: 1rem; }
+.nawaya-auth-form label { display: block; margin-block-end: .375rem; font-weight: 700; }
+.nawaya-auth-phone { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: .5rem; }
+
+.nawaya-auth-input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: .625rem .75rem;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.nawaya-auth-input:disabled { opacity: .55; cursor: not-allowed; }
+.nawaya-auth-input[aria-invalid="true"] { border-color: #db2777; }
+
+.nawaya-auth-form .nawaya-auth-verification {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  min-block-size: 2.75rem;
+  margin: 0;
+  padding: .625rem .75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: .75rem;
+  background: #f8fafc;
+}
+
+.nawaya-auth-verification span { color: #334155; text-shadow: none; }
+.nawaya-auth-verification input { inline-size: 1.125rem; block-size: 1.125rem; accent-color: var(--color-accent-fuchsia); }
+
+.nawaya-auth-error {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  padding: .75rem;
+  border-radius: .75rem;
+  background: #fdf2f8;
+  color: #be185d;
+  font-size: .875rem;
+}
+
+.nawaya-auth-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding-block-start: .75rem;
+  border-block-start: 1px solid #e2e8f0;
+  color: #2e1065;
+  font-weight: 800;
+}
+
+.nawaya-auth-action button {
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: .875rem;
+  color: #fff;
+}
+
+.nawaya-auth-action button:disabled { opacity: .55; }
+.nawaya-auth-spinner {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border: 2px solid rgb(255 255 255 / .4);
+  border-block-start-color: #fff;
+  border-radius: 50%;
+  animation: nawaya-auth-spin .8s linear infinite;
+}
+
+@keyframes nawaya-auth-spin { to { transform: rotate(360deg); } }
+
+@media (min-width: 768px) {
+  .nawaya-auth-panel { max-inline-size: 52rem; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); }
+  .nawaya-auth-identity { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 2rem; }
+  .nawaya-auth-content { padding: 2rem; }
+}

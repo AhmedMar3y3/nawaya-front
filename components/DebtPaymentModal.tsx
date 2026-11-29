@@ -1,4 +1,3 @@
-import { markPaymentRedirect } from '../utils';
 import React, { useState, useEffect } from 'react';
 import { CloseIcon, CreditCardIcon, LockClosedIcon, BanknotesIcon, VisaIcon, MastercardIcon, ArrowRightIcon } from './icons';
 import { API_BASE_URL } from '../constants';
@@ -109,11 +108,9 @@ const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
                         try {
                             paymentWindow.location.href = data.data.invoice_url;
                         } catch {
-                            markPaymentRedirect();
                             window.location.href = data.data.invoice_url;
                         }
                     } else {
-                        markPaymentRedirect();
                         window.location.href = data.data.invoice_url;
                     }
                     return;

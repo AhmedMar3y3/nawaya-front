@@ -13,9 +13,9 @@ const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, title, content
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-[100] p-4 backdrop-blur-sm">
+    <div className="nawaya-modal-backdrop fixed inset-0 bg-black bg-opacity-80 flex justify-center items-center z-[100] p-4 backdrop-blur-sm">
       <div 
-        className="bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] text-slate-200 rounded-2xl shadow-2xl w-full max-w-3xl border border-fuchsia-500/30 flex flex-col max-h-[85vh]"
+        role="dialog" aria-modal="true" aria-label="معلومات الموقع" className="nawaya-modal-panel bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] text-slate-200 rounded-2xl shadow-2xl w-full max-w-3xl border border-fuchsia-500/30 flex flex-col max-h-[85vh]"
         onClick={(e) => e.stopPropagation()}
         style={{ animation: 'fade-in-up 0.3s ease-out forwards' }}
       >

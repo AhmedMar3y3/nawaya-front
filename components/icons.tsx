@@ -225,6 +225,12 @@ export const ArrowLeftOnRectangleIcon: React.FC<{ className?: string }> = ({ cla
   </svg>
 );
 
+export const LogoutIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M14 12H4m0 0 4-4m-4 4 4 4" />
+  </svg>
+);
+
 export const ArrowLeftIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -488,6 +494,14 @@ export const ArchiveBoxIcon: React.FC<{ className?: string }> = ({ className }) 
 export const MenuIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+  </svg>
+);
+
+export const GiftBoxIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4.5 12v7.5A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5V12M12 7.5V21" />
+    <rect x="3" y="7.5" width="18" height="4.5" rx="1" />
+    <path d="M12 7.5H8.25a2.25 2.25 0 1 1 2.07-3.13L12 7.5Zm0 0h3.75a2.25 2.25 0 1 0-2.07-3.13L12 7.5Z" />
   </svg>
 );
 

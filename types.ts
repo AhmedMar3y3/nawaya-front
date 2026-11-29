@@ -198,13 +198,8 @@ export interface Workshop {
     isDeleted?: boolean;
     packages?: Package[];
     has_multiple_packages?: boolean; // API field
-    demo_video_url?: string | null; // API field - short teaser clip for recorded workshops
-    is_offer?: boolean; // API field - workshop-level discount flag (needs to be sent by list endpoint)
-    offer_price?: number | null; // API field
-    offer_percent?: number | null; // API field (optional; computed from price if missing)
-    offer_expiry_date?: string | null; // API field
-    offer_occasion?: string | null; // API field - e.g. الجمعة البيضاء
     price?: number;
+    demo_video_url?: string | null;
     image?: string | null;
     currency?: string;
     paymentLink?: string;
@@ -217,8 +212,6 @@ export interface Workshop {
     trainerPayments?: Payment[];
     payItForwardBalance?: number; // Balance specific to this workshop
     has_gift_workshop?: boolean;
-    // Optional per-region times from the dashboard, e.g. [{ label: 'الكويت والسعودية', time: '4:00 م' }]. Overrides the automatic conversion when present.
-    time_zones?: { label: string; time: string }[];
     gift_workshop?: {
         id: number;
         title: string;
@@ -289,16 +282,6 @@ export interface PendingGift {
     isDeleted?: boolean;
 }
 
-export interface DrhopeContentItem {
-    id: string;
-    title: string;
-    description?: string;
-    image?: string;
-    url?: string;
-    source?: string;
-    date?: string;
-}
-
 export interface SocialMediaLinks {
     instagram?: string;
     twitter?: string;
@@ -343,9 +326,6 @@ export interface ConsultationRequest {
 
 
 export interface DrhopeData {
-    tickerMessages?: string[]; // from dashboard (settings.ticker_messages)
-    press?: DrhopeContentItem[];
-    letters?: DrhopeContentItem[];
     videos: { id: string; title: string; url: string; type?: 'video' | 'real_video' }[];
     reviews?: {
         id: number;
@@ -366,9 +346,6 @@ export interface DrhopeData {
     signature?: string;
     // FIX: Add missing cvUrl property to the DrhopeData interface.
     cvUrl: string;
-    workshopMedia?: { id: string; title: string; cover?: string; videos: { id: string; title: string; url: string; type?: 'video' | 'real_video' }[]; photos: string[] }[]; // مجلد لكل ورشة
-    resources?: { id: string; title: string; description?: string; cover?: string; blocks: { type: 'text' | 'video' | 'image' | 'file' | 'link'; title?: string; text?: string; url?: string }[] }[]; // تمارين ومحتوى عام
-    bio?: string; // السيرة الذاتية (نص) من الداشبورد
     headerLinks: {
         drhope: string;
         reviews: string;

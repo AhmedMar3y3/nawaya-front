@@ -1,3 +1,4 @@
+import { PublicVideo } from '../components/PublicMedia';
 
 import React from 'react';
 import { Workshop, Recording, SubscriptionStatus } from '../types';
@@ -88,14 +89,7 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
         );
       case 'video':
         return (
-          <div className="w-full h-full">
-            <div className="w-full h-full bg-black shadow-2xl">
-              <video controls className="w-full h-full object-contain block" poster={workshop.thumbnail}>
-                <source src={recording.url} />
-                متصفحك لا يدعم تشغيل الفيديو.
-              </video>
-            </div>
-          </div>
+          <PublicVideo key={recording.url} src={recording.url} poster={workshop.thumbnail} title={recording.name || workshop.title} />
         );
       case 'audio':
         return (
@@ -193,7 +187,7 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
 
   return (
     <div className="fixed inset-0 z-[9999] flex flex-col bg-black overflow-hidden font-arabic" dir="rtl">
-      <header className="flex-shrink-0 p-4 bg-slate-900/80 backdrop-blur-xl flex justify-between items-center border-b border-white/10 z-10">
+      <header className="nawaya-watch-chrome">
         <div className="flex-grow min-w-0 pr-2">
           <h1 className="text-base sm:text-lg font-bold text-white truncate">{workshop.title}</h1>
           <p className="text-xs sm:text-sm text-slate-400 truncate">{recording.name || 'محتوى الورشة'}</p>
@@ -201,15 +195,15 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
         <div className="flex items-center gap-2">
           <button
             onClick={onBack}
-            className="flex items-center gap-x-2 py-2 px-6 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-sm transition-all border border-white/10 active:scale-95 flex-shrink-0"
+            aria-label="العودة" title="العودة"
+            className="nawaya-header-icon"
           >
             <ArrowLeftIcon className="w-4 h-4 ml-1 rotate-180" />
-            <span>العودة</span>
           </button>
         </div>
       </header>
 
-      <main className="flex-grow flex items-center justify-center relative bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-slate-900 via-black to-black">
+      <main className="nawaya-watch-stage min-h-0 flex-grow flex items-center justify-center relative">
         {isSubscribed ? (
           <div className={`w-full ${mediaType === 'audio' ? 'h-auto py-12' : 'h-full'} flex items-center justify-center`}>
             {renderPlayer()}
@@ -221,7 +215,7 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
             </div>
             <h2 className="text-2xl font-bold text-white mb-3">الوصول مرفوض</h2>
             <p className="text-slate-400 max-w-sm mx-auto leading-relaxed">
-              يجب أن تكون مشتركاً في هذه الورشة بجسم كامل للوصول إلى هذا المحتوى. تأكد من إتمام عملية الاشتراك.
+              المشاهدة متاحة بعد إتمام الاشتراك في هذه الورشة.
             </p>
             <button
               onClick={onBack}
@@ -232,21 +226,6 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
           </div>
         )}
       </main>
-
-      {isSubscribed && ['zoom', 'youtube', 'vimeo', 'iframe'].includes(mediaType) && /^https?:/i.test(recording.url) && (
-        <footer className="flex-shrink-0 px-4 py-2.5 bg-slate-900/80 border-t border-white/10 flex items-center justify-center gap-3 text-xs sm:text-sm text-slate-300">
-          <span>لا يعمل الفيديو؟</span>
-          <a
-            href={recording.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-x-1.5 font-bold text-fuchsia-300 hover:text-fuchsia-200 underline underline-offset-4"
-          >
-            <span>افتحه في المتصفح</span>
-            <ExternalLinkIcon className="w-4 h-4" />
-          </a>
-        </footer>
-      )}
     </div>
   );
 };
