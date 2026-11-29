@@ -6,6 +6,7 @@ interface AnnualPackageSectionProps {
     onBuildPackage: () => void;
 }
 
+
 const AnnualPackageSection: React.FC<AnnualPackageSectionProps> = ({ onBuildPackage }) => {
     return (
         <section className="w-full py-16 px-4 animate-fadeIn">
