@@ -1,15 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useUser } from '../context/UserContext';
-import { activeDiscounts } from '../publicNavigation';
-import { SparklesIcon } from './icons';
-import { followRoute } from './Header';
 import './public-shell.css';
 import './public-redesign.css';
 
-interface Props { onRoute: (path: string) => void }
+interface Props { onRoute?: (path: string) => void }
 
 export default function SiteNotices({ onRoute }: Props) {
-  const { publicSettings, cairoDate } = useUser();
+  const { publicSettings } = useUser();
   const [paused, setPaused] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -55,10 +52,6 @@ export default function SiteNotices({ onRoute }: Props) {
     };
   }, []);
   const announcements = publicSettings.announcements.filter(item => item.is_enabled && item.text?.trim());
-  const offers = activeDiscounts(publicSettings, cairoDate);
-  const featuredOffer = offers[0];
-  const offerTitle = featuredOffer?.title || 'خصم على الورش';
-  const titleHasPercentage = /[0-9٠-٩۰-۹]\s*[%٪]|[%٪]\s*[0-9٠-٩۰-۹]/.test(offerTitle);
   const group = (duplicate = false) => (
     <ul className={duplicate ? 'nawaya-ticker-copy' : undefined} aria-hidden={duplicate || undefined}>
       {announcements.map(item => <li key={item.id}><span dir="auto">{item.text}</span></li>)}
@@ -66,14 +59,6 @@ export default function SiteNotices({ onRoute }: Props) {
   );
 
   return <div ref={wrapRef}>
-    {offers.length > 0 && <div className="nawaya-offer-strip">
-      <div className="nawaya-offer-inner">
-        <span className="nawaya-offer-copy"><SparklesIcon className="h-5 w-5 shrink-0" /> <span>{offerTitle}{!titleHasPercentage && <> · <bdi>{featuredOffer.percentage}٪</bdi></>} · حتى <bdi>{featuredOffer.end_date}</bdi></span></span>
-        <a href="/offers" className="nawaya-offer-action" onClick={event => followRoute(event, onRoute)}>
-          {offers.length > 1 ? `عرض جميع العروض (${offers.length})` : 'عرض الورش المشمولة'}
-        </a>
-      </div>
-    </div>}
     {announcements.length > 0 && <div className="nawaya-ticker nawaya-announcement-strip" data-paused={paused}>
       <div className="nawaya-ticker-viewport">
         <div className="nawaya-ticker-track">{group()}{group(true)}</div>

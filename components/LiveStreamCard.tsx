@@ -161,10 +161,10 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
     };
 
     return (
-        <div className="group relative max-w-lg mx-auto my-6 sm:my-8">
+        <div className="group relative max-w-lg mx-auto my-4 sm:my-6">
             <div className="absolute -inset-0.5 bg-gradient-to-r from-purple-700 via-fuchsia-600 to-pink-600 rounded-2xl blur opacity-30 group-hover:opacity-60 transition duration-500 animate-pulse"></div>
 
-            <div className="relative bg-theme-header-gradient rounded-2xl shadow-2xl shadow-black/50 p-5 sm:p-6 text-center flex flex-col items-center transform group-hover:-translate-y-1 transition-transform duration-300 border border-purple-500/30">
+            <div className="relative bg-theme-header-gradient rounded-2xl shadow-2xl shadow-black/50 p-4 sm:p-5 text-center flex flex-col items-center transform group-hover:-translate-y-1 transition-transform duration-300 border border-purple-500/30">
 
                 <button
                     onClick={onShowHelp}
@@ -174,14 +174,14 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     <span>كيف أدخل؟</span>
                 </button>
 
-                <div className="relative mb-4 mt-2">
+                <div className="relative mb-2 mt-1">
                     <span className="absolute -inset-3 animate-ping rounded-full bg-purple-500 opacity-10"></span>
-                    <div className="relative bg-white/10 p-4 rounded-full border border-purple-400/30 shadow-[0_0_15px_rgba(147,51,234,0.3)] backdrop-blur-md">
-                        <VideoIcon className="w-8 h-8 sm:w-10 sm:h-10 text-pink-200 drop-shadow-md" />
+                    <div className="relative bg-white/10 p-3 rounded-full border border-purple-400/30 shadow-[0_0_15px_rgba(147,51,234,0.3)] backdrop-blur-md">
+                        <VideoIcon className="w-7 h-7 sm:w-8 sm:h-8 text-pink-200 drop-shadow-md" />
                     </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-2 mb-3">
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-2 mb-2">
                     <span className="text-sm sm:text-base font-bold text-pink-100 tracking-wide">
                         {effectiveOnsite ? 'الحضور الشخصي للورشة' : 'البث المباشر عبر زووم'}
                     </span>
@@ -196,14 +196,14 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                 </h4>
 
 
-                <p className="text-slate-200 mb-6 max-w-sm text-[16px] font-bold leading-relaxed">
+                <p className="text-slate-200 mb-4 w-full text-[14px] font-bold leading-relaxed">
                     {effectiveOnsite 
                         ? 'انضمّي إلينا في موقع الورشة لتجربة تفاعلية ملهمة.' 
-                        : 'انضمّي الآن لتجربة تفاعلية مباشرة. تأكّدي من وجودكِ في مكان هادئ!'}
+                        : 'انضمّي الآن وتفاعلي معنا، واختاري مكانًا هادئًا لتجربة أعمق.'}
                 </p>
 
                 {/* Dynamic Action Section - Outside the bottom card */}
-                <div className="mb-6 w-full flex justify-center">
+                <div className="mb-4 w-full flex justify-center">
                     {effectiveOnsite && isSubscribed ? (
                         <div className="bg-white/5 px-6 py-3 rounded-xl border border-white/10 text-slate-400 text-sm font-bold flex items-center gap-2">
                             <CalendarIcon className="w-5 h-5 text-fuchsia-400" />
@@ -213,7 +213,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                         !user ? (
                             <button
                                 onClick={handleGuestClick}
-                                className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-3 px-10 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg text-sm sm:text-base border border-white/10"
+                                className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-2.5 px-10 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg text-sm sm:text-base border border-white/10"
                             >
                                 <LoginIcon className="w-5 h-5" />
                                 <span>{effectiveOnsite ? 'التسجيل في الورشة' : 'الدخول إلى البث'}</span>
@@ -221,7 +221,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                         ) : (
                             <button
                                 onClick={handleLinkClick}
-                                className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 px-8 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg shadow-purple-900/30 hover:shadow-pink-500/30 text-sm sm:text-base border border-white/10"
+                                className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-2.5 px-8 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg shadow-purple-900/30 hover:shadow-pink-500/30 text-sm sm:text-base border border-white/10"
                             >
                                 <LoginIcon className="w-5 h-5" />
                                 <span>{isSubscribed ? (effectiveOnsite ? 'مؤكد الحضور' : 'ادخلي الآن') : (effectiveOnsite ? 'احجزي مقعدكِ الآن' : 'اشتركي في الورشة')}</span>
@@ -231,7 +231,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                 </div>
                 <div className="flex flex-row items-center bg-white/5 rounded-2xl border border-white/10 w-full overflow-hidden">
                     {/* Left Side: Time and Date - Equal Width */}
-                    <div className="flex-1 flex flex-col items-center gap-2 border-l border-white/10 py-4 sm:py-6">
+                    <div className="flex-1 flex flex-col items-center gap-2 border-l border-white/10 py-3 sm:py-4">
                         <div className="flex items-center gap-2">
                             <CalendarIcon className="w-4 h-4 text-purple-400" />
                             <span className="text-[14px] sm:text-[16px] font-black text-white tracking-tight">
@@ -249,7 +249,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     </div>
 
                     {/* Right Side: Status Messages - Equal Width */}
-                    <div className="flex-1 flex flex-col items-center justify-center text-center px-2 py-4 sm:py-6">
+                    <div className="flex-1 flex flex-col items-center justify-center text-center px-2 py-3 sm:py-4">
                         <p className="text-pink-200/90 text-sm sm:text-base font-black mb-1.5 drop-shadow-sm">استعدّي لرحلة ملهمة</p>
                         <p className="text-white text-xs sm:text-sm font-bold leading-snug">
                             {getStatusMessage()}

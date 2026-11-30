@@ -9,6 +9,7 @@ import { isWorkshopExpired, parseWorkshopDateTime } from '../utils';
 import HowToAttendModal from '../components/HowToAttendModal';
 import AnnualPackageSection from '../components/AnnualPackageSection';
 import AnnualPackageSelection from '../components/AnnualPackageSelection';
+import OfferAnnouncementCard from '../components/OfferAnnouncementCard';
 
 interface WorkshopsPageProps {
   mode?: 'home' | 'all' | 'live' | 'recorded';
@@ -25,6 +26,7 @@ interface WorkshopsPageProps {
 
 const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   mode = 'home',
+  onRoute,
   onLiveStreamLoginRequest,
   onScrollToSection,
   onOpenWorkshopDetails,
@@ -206,6 +208,9 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
             />
           </div>
         )}
+
+        {/* Limited-time offer announcement (from the dashboard; hides itself after the end date) */}
+        {onRoute && <OfferAnnouncementCard onOpenOffers={() => onRoute('/offers')} />}
 
         {/* Search and Filter UI - Updated for Light Mode */}
         <div id="workshops_section" className="scroll-mt-36 my-3 sm:my-8 p-4 bg-white shadow-xl rounded-2xl border border-slate-200 relative overflow-hidden">

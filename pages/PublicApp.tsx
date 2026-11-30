@@ -46,7 +46,7 @@ const DrHopeInfoModal = lazy(() => import('../components/DrHopeInfoModal'));
 const WorkshopMediaModal = lazy(() => import('../components/WorkshopMediaModal'));
 const ResourcesModal = lazy(() => import('../components/ResourcesModal'));
 const AnnualPackageModalShell: React.FC<{ onClose: () => void; children: React.ReactNode }> = ({ onClose, children }) => (
-    <DestinationModal title="الباقة السنوية" onClose={onClose}>{children}</DestinationModal>
+    <DestinationModal title="الباقة السنوية" onClose={onClose} bare>{children}</DestinationModal>
 );
 const PrivateWorkshopRequestModal = lazy(() => import('../components/PrivateWorkshopRequestModal'));
 const DrHopeContactModal = lazy(() => import('../components/DrHopeContactModal'));
