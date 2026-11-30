@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CloseIcon, StarIcon, GiftIcon, SparklesIcon } from './icons';
 import { useUser } from '../context/UserContext';
+import { EXCLUSIVE_WORKSHOP_MESSAGE } from '../utils';
 
 interface AnnualPackageSelectionProps {
     onClose: () => void;
@@ -11,16 +12,22 @@ interface AnnualPackageSelectionProps {
 }
 
 const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose, onRequestLogin, onOpenPayment, onShowToast, initialSelectedIds = [] }) => {
-    const { drhopeData, currentUser } = useUser();
+    const { drhopeData, currentUser, workshops, fetchWorkshopDetails, refreshWorkshops, createYearlySubscription } = useUser();
     const settings = drhopeData.annualPackageSettings;
-    const { createYearlySubscription } = useUser();
-    const [selectedWorkshopIds, setSelectedWorkshopIds] = useState<number[]>(initialSelectedIds);
+    const [selection, setSelectedWorkshopIds] = useState<number[]>(initialSelectedIds);
+    const [verifiedExclusiveIds, setVerifiedExclusiveIds] = useState<number[]>([]);
     const [isProcessing, setIsProcessing] = useState(false);
     const [hasAutoCheckedOut, setHasAutoCheckedOut] = useState(false);
+    const exclusiveIds = React.useMemo(() => new Set([
+        ...verifiedExclusiveIds,
+        ...workshops.filter(workshop => workshop.is_exclusive === true).map(workshop => Number(workshop.id)),
+        ...(settings?.allowedWorkshops ?? []).filter(workshop => workshop.is_exclusive === true).map(workshop => Number(workshop.id)),
+    ]), [verifiedExclusiveIds, workshops, settings?.allowedWorkshops]);
+    const selectedWorkshopIds = React.useMemo(() => selection.filter(id => !exclusiveIds.has(id)), [selection, exclusiveIds]);
 
     const toggleWorkshop = (id: number) => {
         const isSubscribed = currentUser?.subscriptions.some(sub => sub.workshopId === id && !sub.isExpired);
-        if (isSubscribed) return;
+        if (isSubscribed || exclusiveIds.has(id) || isProcessing) return;
 
         setSelectedWorkshopIds(prev =>
             prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
@@ -44,6 +51,17 @@ const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose
         onOpenPayment(); // Open loading window immediately (critical for popup blockers)
 
         try {
+            const selectedDetails = await Promise.all(selectedWorkshopIds.map(fetchWorkshopDetails));
+            const exclusive = selectedDetails.flatMap((workshop, index) =>
+                workshop?.is_exclusive === true ? [selectedWorkshopIds[index]] : []
+            );
+            if (exclusive.length > 0) {
+                setVerifiedExclusiveIds(previous => [...previous, ...exclusive]);
+                onOpenPayment('CLOSE');
+                onShowToast?.(EXCLUSIVE_WORKSHOP_MESSAGE, 'warning');
+                void refreshWorkshops();
+                return;
+            }
             const resultList = await createYearlySubscription(selectedWorkshopIds);
 
             if (resultList.key === 'success' && resultList.data && !Array.isArray(resultList.data)) {
@@ -59,6 +77,7 @@ const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose
                 onOpenPayment('CLOSE');
                 if (onShowToast) onShowToast(resultList.msg || 'حدث خطأ أثناء معالجة الطلب.', 'error');
                 else alert(resultList.msg || 'حدث خطأ أثناء معالجة الطلب.');
+                if (resultList.msg === EXCLUSIVE_WORKSHOP_MESSAGE) void refreshWorkshops();
             }
         } catch (error) {
             onOpenPayment('CLOSE');
@@ -68,7 +87,7 @@ const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose
         } finally {
             setIsProcessing(false);
         }
-    }, [canProceed, isProcessing, currentUser, onRequestLogin, selectedWorkshopIds, onOpenPayment, createYearlySubscription, onShowToast]);
+    }, [canProceed, isProcessing, currentUser, onRequestLogin, selectedWorkshopIds, onOpenPayment, createYearlySubscription, onShowToast, fetchWorkshopDetails, refreshWorkshops]);
 
     // Auto-checkout if we have initial selected IDs and user is logged in
     React.useEffect(() => {
@@ -143,6 +162,15 @@ const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose
                         {settings?.allowedWorkshops && settings.allowedWorkshops.length > 0 ? (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {settings.allowedWorkshops.map((workshop) => {
+                                    if (exclusiveIds.has(Number(workshop.id))) {
+                                        return (
+                                            <div key={workshop.id} className="rounded-2xl border border-slate-700 bg-white/5 p-3">
+                                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">حصري</span>
+                                                <h4 className="mt-1 font-bold text-white">{workshop.title}</h4>
+                                                <p className="mt-1 text-xs text-amber-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
+                                            </div>
+                                        );
+                                    }
                                     const isSubscribed = currentUser?.subscriptions.some(sub => sub.workshopId === workshop.id && !sub.isExpired);
                                     const isSelected = selectedWorkshopIds.includes(workshop.id);
 

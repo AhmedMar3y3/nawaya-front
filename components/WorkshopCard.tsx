@@ -1,8 +1,8 @@
 import React from 'react';
 import { useUser } from '../context/UserContext';
 import { Workshop, User, SubscriptionStatus } from '../types';
-import { formatArabicDate, formatWorkshopAddress, formatWorkshopTimeDisplay, formatWorkshopTimezone, formatMultiZoneTimeLine, getWorkshopCardOffer, getTeaserEmbed } from '../utils';
-import { CalendarIcon, GlobeAltIcon, TagIcon, AcademicCapIcon, CheckCircleIcon, VideoIcon, ClockIcon, GiftIcon } from './icons';
+import { EXCLUSIVE_WORKSHOP_MESSAGE, formatArabicDate, formatWorkshopAddress, formatWorkshopTimeDisplay, formatWorkshopTimezone, formatMultiZoneTimeLine, getWorkshopCardOffer, getTeaserEmbed, hasActiveWorkshopSubscription } from '../utils';
+import { CalendarIcon, GlobeAltIcon, TagIcon, AcademicCapIcon, CheckCircleIcon, VideoIcon, ClockIcon, GiftIcon, LockClosedIcon, SparklesIcon } from './icons';
 
 interface WorkshopCardProps {
   workshop: Workshop;
@@ -12,6 +12,8 @@ interface WorkshopCardProps {
 }
 
 const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, onOpenDetails }) => {
+  const isExclusive = workshop.is_exclusive === true;
+  const detailsRestricted = isExclusive && !hasActiveWorkshopSubscription(user, workshop.id);
 
   const handleOpenDetails = () => {
     onOpenDetails(workshop.id);
@@ -40,7 +42,7 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
   // When many workshops carry an offer (more than 3), use a soft strip so the page isn't flooded with strong banners.
   const { workshops: allWorkshops } = useUser();
   const softOffer = !!cardOffer && (allWorkshops || []).filter(w => getWorkshopCardOffer(w)).length > 3;
-  const teaser = workshop.isRecorded ? getTeaserEmbed(workshop.demo_video_url) : null;
+  const teaser = workshop.isRecorded && !detailsRestricted ? getTeaserEmbed(workshop.demo_video_url) : null;
   // Third-party players (Vimeo/YouTube) load only when the visitor presses play, so the page stays light.
   const [teaserPlaying, setTeaserPlaying] = React.useState(false);
 
@@ -55,7 +57,7 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
     </div>
   ) : null;
 
-  const isSubscribed = user?.subscriptions.some(sub =>
+  const isSubscribed = isExclusive ? !detailsRestricted : user?.subscriptions.some(sub =>
     sub.workshopId === workshop.id &&
     sub.status !== SubscriptionStatus.REFUNDED &&
     !sub.isPayItForwardDonation &&
@@ -88,8 +90,8 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
 
   return (
     <div
-      className="bg-white rounded-2xl border border-slate-200 flex flex-col h-full transition-all duration-300 transform hover:-translate-y-1 hover:shadow-[0_10px_28px_rgba(219,39,119,0.22)] hover:border-pink-400 active:scale-[0.99] active:shadow-[0_6px_18px_rgba(219,39,119,0.3)] group overflow-hidden shadow-[0_0_10px_rgba(0,0,0,0.05)] relative cursor-pointer"
-      onClick={handleOpenDetails}
+      className={`bg-white rounded-2xl border border-slate-200 flex flex-col h-full transition-all duration-300 group overflow-hidden shadow-[0_0_10px_rgba(0,0,0,0.05)] relative ${detailsRestricted ? '' : 'cursor-pointer transform hover:-translate-y-1 hover:shadow-[0_10px_28px_rgba(219,39,119,0.22)] hover:border-pink-400 active:scale-[0.99] active:shadow-[0_6px_18px_rgba(219,39,119,0.3)]'}`}
+      onClick={detailsRestricted ? undefined : handleOpenDetails}
     >
       <style>{`
         @keyframes shine {
@@ -118,6 +120,13 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
           animation: shine 3.2s infinite linear;
         }
       `}</style>
+
+      {isExclusive && (
+        <div className="pointer-events-none absolute left-12 top-12 z-30 flex h-10 w-48 -translate-x-1/2 -translate-y-1/2 -rotate-45 items-center justify-center gap-2 border-y-2 border-amber-300 bg-gradient-to-r from-[#351340] via-[#60204f] to-[#351340] text-lg font-black leading-none text-white shadow-[0_4px_10px_rgba(53,19,64,0.35)]" dir="rtl">
+          <SparklesIcon className="h-5 w-5 text-amber-200" />
+          <span>حصري</span>
+        </div>
+      )}
 
       {/* Moving Shine Strip Animation */}
       <div className="absolute inset-0 z-20 pointer-events-none overflow-hidden">
@@ -165,7 +174,7 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
             {workshop.location}
           </span>
         </div>
-        <div className="text-center min-h-[4.5rem] sm:min-h-[5.5rem] flex flex-col justify-center items-center">
+        <div className={`text-center min-h-[4.5rem] sm:min-h-[5.5rem] flex flex-col justify-center items-center ${isExclusive && !workshop.isRecorded ? 'px-4 pt-5' : ''}`}>
           {/* Title Text: Dark Slate for readability on white */}
           <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-snug group-hover:text-pink-700 transition-colors">{workshop.title}</h3>
           <div className="flex items-center justify-center gap-x-2 text-slate-500 text-xs sm:text-sm mt-3 sm:mt-4 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
@@ -265,7 +274,14 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
 
       {/* Card Footer - Slightly Off-White Background */}
       <div className="p-4 sm:p-5 border-t border-slate-100 mt-auto bg-slate-50">
-        {isSubscribed ? (
+        {detailsRestricted ? (
+          <div dir="rtl" className="flex items-center gap-3 rounded-xl border border-[#eddaec] bg-gradient-to-l from-[#f9eef8] to-[#fffbf2] px-3 py-3 text-right shadow-sm">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#54204f] text-amber-100 shadow-sm" aria-hidden="true">
+              <LockClosedIcon className="h-[18px] w-[18px]" />
+            </span>
+            <p className="text-sm font-bold leading-6 text-[#54204f]">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
+          </div>
+        ) : isSubscribed ? (
           <div className="flex flex-col gap-3">
             <div className="self-start flex items-center gap-x-2 text-fuchsia-700 font-bold text-xs sm:text-sm bg-fuchsia-50 px-3 py-1.5 rounded-full border border-fuchsia-200 shadow-sm">
               <CheckCircleIcon className="w-4 h-4 sm:w-5 sm:h-5" />

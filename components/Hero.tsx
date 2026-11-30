@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useUser } from '../context/UserContext';
-import { isWorkshopExpired, parseWorkshopDateTime } from '../utils';
+import { EXCLUSIVE_WORKSHOP_MESSAGE, hasActiveWorkshopSubscription, isWorkshopExpired, parseWorkshopDateTime } from '../utils';
 import { Workshop } from '../types';
 
 interface HeroProps {
@@ -22,7 +22,7 @@ const CountdownUnit: React.FC<{ value: number; label: string }> = ({ value, labe
 );
 
 const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLoginRequest, onPlayRecording, workshop: passedWorkshop }) => {
-    const { workshops, earliestWorkshop, drhopeData } = useUser();
+    const { workshops, earliestWorkshop, drhopeData, currentUser } = useUser();
 
     const displayWorkshop = useMemo(() => {
         // Priority 1: Passed workshop from props (WorkshopsPage logic)
@@ -102,6 +102,9 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
         return () => clearInterval(timer);
     }, [displayWorkshop]);
 
+    const isExclusive = displayWorkshop?.is_exclusive === true;
+    const detailsRestricted = isExclusive && !hasActiveWorkshopSubscription(currentUser, displayWorkshop.id);
+
     const handleAction = () => {
         if (!displayWorkshop) return;
         if (displayWorkshop.is_subscribed && displayWorkshop.zoomLink) {
@@ -137,6 +140,7 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                                     <h1 className="text-[20px] font-black text-slate-900 mb-2 leading-tight tracking-tight">
                                         {displayWorkshop.title}
                                     </h1>
+                                    {isExclusive && <span className="inline-flex mb-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">حصري</span>}
 
                                     {displayWorkshop.instructor && (
                                         <p className="text-[10px] sm:text-xs text-slate-500 mb-4 font-bold">
@@ -164,11 +168,13 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                                         <CountdownUnit value={timeLeft.seconds || 0} label="ثواني" />
                                     </div>
 
-                                    <button
+                                    {detailsRestricted ? (
+                                        <p className="text-sm font-bold text-amber-900">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
+                                    ) : <button
                                         onClick={handleAction}
                                         className={btnClasses}
                                     >
-                                        <span>{displayWorkshop.is_subscribed ? (['حضوري', 'أونلاين وحضوري'].includes(displayWorkshop.location) ? 'مؤكد حضورك الشخصي' : 'انضم للورشة الآن') : 'احجز مقعدك الآن'}</span>
+                                        <span>{displayWorkshop.is_subscribed ? (['حضوري', 'أونلاين وحضوري'].includes(displayWorkshop.location) ? 'مؤكد حضورك الشخصي' : 'انضم للورشة الآن') : isExclusive ? 'عرض التفاصيل' : 'احجز مقعدك الآن'}</span>
                                         {displayWorkshop.is_subscribed ? (
                                             <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                                                 <path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z" />
@@ -178,7 +184,7 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                                                 <path fillRule="evenodd" d="M7.707 14.707a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l2.293 2.293a1 1 0 010 1.414z" clipRule="evenodd" />
                                             </svg>
                                         )}
-                                    </button>
+                                    </button>}
                                 </>
                             )}
                             {!displayWorkshop && (

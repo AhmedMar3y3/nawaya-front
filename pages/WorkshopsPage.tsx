@@ -36,7 +36,8 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   onShowLinkSoonAlert,
   onNavigateToAnnualPackage
 }) => {
-  const { currentUser: user, workshops, fetchWorkshops, paginationMeta, workshopListStatus, earliestWorkshop, drhopeData } = useUser();
+  const { currentUser: user, workshops, fetchWorkshops, fetchWorkshopDetails, paginationMeta, workshopListStatus, earliestWorkshop, drhopeData } = useUser();
+  const [featuredExclusivity, setFeaturedExclusivity] = useState<{ id: number; exclusive: boolean } | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'أونلاين' | 'حضوري' | 'أونلاين وحضوري' | 'مسجلة'>(mode === 'recorded' ? 'مسجلة' : 'all');
@@ -103,6 +104,19 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   const totalPages = paginationMeta?.last_page || 1;
 
   // Live stream card logic - Use the public upcoming workshop for everyone
+  const earliestId = Number(earliestWorkshop?.id);
+  const earliestInCatalog = workshops.some(workshop => Number(workshop.id) === earliestId);
+  useEffect(() => {
+    if (!earliestId || earliestInCatalog) return;
+    let cancelled = false;
+    void fetchWorkshopDetails(earliestId).then(workshop => {
+      if (!cancelled && workshop) {
+        setFeaturedExclusivity({ id: earliestId, exclusive: workshop.is_exclusive === true });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [earliestId, earliestInCatalog, fetchWorkshopDetails]);
+
   const liveStreamWorkshop = useMemo(() => {
     // If API provides an earliest workshop, it should be the absolute priority
     if (earliestWorkshop && earliestWorkshop.id) {
@@ -113,6 +127,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
         ...(inList || {}),
         ...earliestWorkshop,
         id: Number(earliestWorkshop.id),
+        is_exclusive: inList?.is_exclusive ?? (featuredExclusivity?.id === earliestId ? featuredExclusivity.exclusive : false),
         startDate: earliestWorkshop.start_date,
         startTime: earliestWorkshop.start_time,
         zoomLink: earliestWorkshop.online_link || (inList as any)?.zoomLink,
@@ -131,7 +146,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
     }
 
     return null;
-  }, [earliestWorkshop, workshops]);
+  }, [earliestWorkshop, workshops, featuredExclusivity, earliestId]);
 
   const filters: Array<'all' | 'أونلاين' | 'حضوري' | 'أونلاين وحضوري' | 'مسجلة'> = ['all', 'أونلاين', 'حضوري', 'أونلاين وحضوري', 'مسجلة'];
   const filterLabels = {
@@ -168,6 +183,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
           <div id="live_stream_card">
             <LiveStreamCard
               workshopTitle={liveStreamWorkshop.title}
+              isExclusive={liveStreamWorkshop.is_exclusive === true}
               workshopId={liveStreamWorkshop.id}
               zoomLink={liveStreamWorkshop.zoomLink}
               startDate={liveStreamWorkshop.startDate}

@@ -85,6 +85,7 @@ interface UserContextType {
     paginationMeta: PaginationMeta | null;
     workshopListStatus: 'loading' | 'success' | 'error';
     fetchWorkshops: (options?: { page?: number; type?: string; search?: string }) => Promise<void>;
+    refreshWorkshops: () => Promise<void>;
     fetchWorkshopDetails: (id: number) => Promise<Workshop | null>;
     earliestWorkshop: EarliestWorkshopData | null;
     fetchEarliestWorkshop: () => Promise<EarliestWorkshopData | null>;
@@ -204,11 +205,11 @@ interface UserContextType {
     createOrder: (paymentMethod: 'online' | 'bank_transfer') => Promise<CreateOrderResponse>;
 
     // New Subscription Actions
-    createSubscription: (input: SubscriptionCreateInput) => Promise<SubscriptionCreateResponse | null>;
+    createSubscription: (input: SubscriptionCreateInput, onFailure?: (message: string) => void) => Promise<SubscriptionCreateResponse | null>;
     processSubscriptionPayment: (input: PaymentProcessInput) => Promise<PaymentProcessResponse | null>;
 
     // Charity Actions
-    buyCharitySeats: (input: CharityCreateInput) => Promise<CharityCreateResponse | null>;
+    buyCharitySeats: (input: CharityCreateInput, onFailure?: (message: string) => void) => Promise<CharityCreateResponse | null>;
     processCharityPayment: (input: CharityProcessInput) => Promise<PaymentProcessResponse | null>;
 
     annualPackageWorkshops: Workshop[];
@@ -279,11 +280,13 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Moved useEffects to bottom to fix hosting issues
 
-    const fetchWorkshops = React.useCallback(async (options?: { page?: number; type?: string; search?: string }) => {
+    const lastWorkshopQuery = React.useRef<{ page?: number; type?: string; search?: string }>();
+    const fetchWorkshops = React.useCallback(async (options?: { page?: number; type?: string; search?: string }, refresh = false) => {
+        lastWorkshopQuery.current = options;
         const requestId = ++workshopRequest.current;
         const isDefaultList = !options?.type && !options?.search && (!options?.page || options.page === 1);
         setWorkshopListStatus('loading');
-        if (isDefaultList) {
+        if (isDefaultList && !refresh) {
             try {
                 const cached = JSON.parse(localStorage.getItem(WORKSHOPS_CACHE_KEY) || 'null');
                 if (Array.isArray(cached?.workshops) && cached.workshops.length > 0 && Date.now() - cached.t < 24 * 60 * 60 * 1000) {
@@ -324,6 +327,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         instructor: w.teacher || '',
                         teacher: w.teacher,
                         isFree: w.is_free,
+                        is_exclusive: w.is_exclusive === true,
                         startDate: startDate || w.start_time || '', // Use parsed date or fallback
                         startTime: w.start_time || '',
                         start_time: w.start_time,
@@ -394,6 +398,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setWorkshopListStatus('error');
         }
     }, []);
+
+    const refreshWorkshops = React.useCallback(() => fetchWorkshops(lastWorkshopQuery.current, true), [fetchWorkshops]);
 
     const fetchAnnualPackageWorkshops = React.useCallback(async () => {
         try {
@@ -477,6 +483,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 const details: Workshop = {
                     ...(existing || {}), // Start with existing data if available
                     id: w.id, // Ensure ID matches
+                    is_exclusive: typeof w.is_exclusive === 'boolean' ? w.is_exclusive : existing?.is_exclusive ?? false,
                     title: w.title || existing?.title || '',
                     description: w.description,
                     demo_video_url: w.demo_video_url || existing?.demo_video_url,
@@ -2053,7 +2060,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     }, [currentUser]);
 
-    const createSubscription = async (input: SubscriptionCreateInput): Promise<SubscriptionCreateResponse | null> => {
+    const createSubscription = async (input: SubscriptionCreateInput, onFailure?: (message: string) => void): Promise<SubscriptionCreateResponse | null> => {
         try {
             const token = localStorage.getItem('auth_token');
             if (!token) return null;
@@ -2077,7 +2084,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUBSCRIPTIONS.CREATE}`, {
                 method: 'POST',
-                headers: { 'Authorization': `Bearer ${token}` },
+                headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
                 body: formData
             });
 
@@ -2097,6 +2104,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 }
                 return rawData;
             }
+            if (typeof data.msg === 'string' && data.msg) onFailure?.(data.msg);
             return null;
         } catch (error) {
 
@@ -2119,7 +2127,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUBSCRIPTIONS.PROCESS}`, {
                 method: 'POST',
-                headers: { 'Authorization': `Bearer ${token}` },
+                headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
                 body: formData
             });
 
@@ -2134,7 +2142,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     };
 
-    const buyCharitySeats = async (input: CharityCreateInput): Promise<CharityCreateResponse | null> => {
+    const buyCharitySeats = async (input: CharityCreateInput, onFailure?: (message: string) => void): Promise<CharityCreateResponse | null> => {
         try {
             const token = localStorage.getItem('auth_token');
             if (!token) return null;
@@ -2145,7 +2153,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUBSCRIPTIONS.BUY_CHARITY}`, {
                 method: 'POST',
-                headers: { 'Authorization': `Bearer ${token}` },
+                headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
                 body: formData
             });
 
@@ -2153,6 +2161,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (response.ok && data.key === 'success') {
                 return data.data;
             }
+            if (typeof data.msg === 'string' && data.msg) onFailure?.(data.msg);
             return null;
         } catch (error) {
 
@@ -2171,7 +2180,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUBSCRIPTIONS.PROCESS_CHARITY}`, {
                 method: 'POST',
-                headers: { 'Authorization': `Bearer ${token}` },
+                headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
                 body: formData
             });
 
@@ -2290,7 +2299,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addUser, updateUser, deleteUser, restoreUser, permanentlyDeleteUser, convertToInternalCredit,
         findUserByCredential, checkRegistrationAvailability,
 
-        addWorkshop, updateWorkshop, deleteWorkshop, restoreWorkshop, permanentlyDeleteWorkshop, fetchWorkshops, fetchWorkshopDetails, earliestWorkshop, fetchEarliestWorkshop, paginationMeta, workshopListStatus,
+        addWorkshop, updateWorkshop, deleteWorkshop, restoreWorkshop, permanentlyDeleteWorkshop, fetchWorkshops, refreshWorkshops, fetchWorkshopDetails, earliestWorkshop, fetchEarliestWorkshop, paginationMeta, workshopListStatus,
 
         addSubscription, updateSubscription, deleteSubscription, restoreSubscription, permanentlyDeleteSubscription, transferSubscription, reactivateSubscription,
 
@@ -2334,7 +2343,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }), [
         currentUser, users, workshops, products, partners, drhopeData, publicSettings, cairoDate, activeTheme, notifications, consultationRequests, pendingGifts, expenses, broadcastHistory, cart, paginationMeta, countries, countriesDebugInfo, annualPackageWorkshops,
         createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop, fetchEarliestWorkshop, fetchDrHopeContent, isInitialLoading, fetchAnnualPackageWorkshops, createYearlySubscription, workshopListStatus,
-        login, logout, register, fetchProfile, updateProfile, payForConsultation, adminLogin, fetchWorkshops, fetchWorkshopDetails, fetchCart, addToCart, updateCartItem, removeFromCart, fetchOrderSummary, createOrder,
+        login, logout, register, fetchProfile, updateProfile, payForConsultation, adminLogin, fetchWorkshops, refreshWorkshops, fetchWorkshopDetails, fetchCart, addToCart, updateCartItem, removeFromCart, fetchOrderSummary, createOrder,
         markNotificationAsRead, deleteNotification, fetchNotifications, addConsultationRequest // Added critical memoized functions
     ]);
 

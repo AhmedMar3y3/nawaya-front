@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Workshop, Package, SubscriptionStatus } from '../types';
 import { CloseIcon, EyeIcon, AcademicCapIcon, GiftIcon, CalendarIcon, HeartIcon, VideoIcon, ClockIcon, GlobeAltIcon } from './icons';
 import { useUser } from '../context/UserContext';
-import { formatArabicDate, formatWorkshopAddress, formatWorkshopTimeDisplay, formatWorkshopTimezone, isWorkshopExpired, isPackageOfferActive } from '../utils';
+import { EXCLUSIVE_WORKSHOP_MESSAGE, formatArabicDate, formatWorkshopAddress, formatWorkshopTimeDisplay, formatWorkshopTimezone, hasActiveWorkshopSubscription, isWorkshopExpired, isPackageOfferActive } from '../utils';
 import { trackEvent } from '../analytics';
 
 interface WorkshopDetailsModalProps {
@@ -30,8 +30,11 @@ const parseFeatureLines = (html: string): string[] => {
 const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, onClose, onEnrollRequest, onGiftRequest, showToast }) => {
     const { currentUser, drhopeData, fetchWorkshopDetails } = useUser();
     const [details, setDetails] = useState<Workshop | null>(null);
+    const [detailsLoaded, setDetailsLoaded] = useState(false);
 
     const activeWorkshop = details || workshop;
+    const isExclusive = activeWorkshop.is_exclusive === true || workshop.is_exclusive === true;
+    const detailsRestricted = isExclusive && !hasActiveWorkshopSubscription(currentUser, workshop.id);
     const allPackages = activeWorkshop.packages || [];
     const activePackages = useMemo(() => {
         return allPackages.filter(pkg => pkg.isActive !== false);
@@ -59,13 +62,21 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
     });
 
     useEffect(() => {
-        trackEvent('view_workshop_details', { workshopId: workshop.id, workshopTitle: workshop.title }, currentUser || undefined);
-
-        // Fetch full details
+        if (detailsRestricted) return;
+        let cancelled = false;
         fetchWorkshopDetails(workshop.id).then(data => {
-            if (data) setDetails(data);
+            if (cancelled) return;
+            setDetails(data);
+            setDetailsLoaded(true);
         });
-    }, [workshop.id]);
+        return () => { cancelled = true; };
+    }, [detailsRestricted, fetchWorkshopDetails, workshop.id]);
+
+    useEffect(() => {
+        if (details && !detailsRestricted) {
+            trackEvent('view_workshop_details', { workshopId: details.id, workshopTitle: details.title }, currentUser || undefined);
+        }
+    }, [details, detailsRestricted, currentUser]);
 
     const handleEnrollClick = () => {
         if (!selectedPackage || selectedPackage.isActive === false) {
@@ -127,7 +138,10 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                 style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
             >
                 <header className="p-4 flex justify-between items-center border-b border-fuchsia-500/30 flex-shrink-0">
-                    <h2 className="text-lg font-bold text-white truncate pr-4">{activeWorkshop.title}</h2>
+                    <div className="flex items-center gap-2 min-w-0">
+                        <h2 className="text-lg font-bold text-white truncate">{activeWorkshop.title}</h2>
+                        {isExclusive && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">حصري</span>}
+                    </div>
                     <button
                         onClick={onClose}
                         aria-label="إغلاق النافذة"
@@ -135,6 +149,12 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         <CloseIcon className="w-6 h-6" />
                     </button>
                 </header>
+                {detailsRestricted || !details ? (
+                    <p role="status" className="p-5 text-sm font-semibold text-slate-100">
+                        {detailsRestricted ? EXCLUSIVE_WORKSHOP_MESSAGE : detailsLoaded ? 'تعذر تحميل تفاصيل الورشة. يرجى المحاولة مرة أخرى.' : 'جاري تحميل تفاصيل الورشة...'}
+                    </p>
+                ) : (
+                <>
 
                 <div className="flex-grow overflow-y-auto p-3 sm:p-6">
                     {dateDisplay && (
@@ -398,7 +418,9 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                 </div>
                 <div className="flex-shrink-0 flex flex-col gap-4">
 
-                    <footer className={`p-4 pb-6 sm:pb-4 border-t border-fuchsia-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-2 gap-4'}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
+                    {isExclusive ? (
+                        <p className="border-t border-fuchsia-500/30 p-4 text-sm font-semibold text-amber-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
+                    ) : <footer className={`p-4 pb-6 sm:pb-4 border-t border-fuchsia-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-2 gap-4'}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
                         {!activeWorkshop.isFree && (
                             <button
                                 onClick={handleGiftClick}
@@ -414,8 +436,10 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         >
                             {activeWorkshop.isFree ? 'اشتراك مجاني' : expiredSub ? 'تجديد الاشتراك لنفسي' : 'إهداء الورشة لنفسي'}
                         </button>
-                    </footer>
+                    </footer>}
                 </div>
+                </>
+                )}
             </div>
         </div >
     );
