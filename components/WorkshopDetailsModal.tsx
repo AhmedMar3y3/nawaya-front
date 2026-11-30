@@ -140,7 +140,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                 <header className="p-4 flex justify-between items-center border-b border-fuchsia-500/30 flex-shrink-0">
                     <div className="flex items-center gap-2 min-w-0">
                         <h2 className="text-lg font-bold text-white truncate">{activeWorkshop.title}</h2>
-                        {isExclusive && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">حصري</span>}
+                        {isExclusive && <span className="rounded-full bg-fuchsia-100 px-3 py-1 text-xs font-bold text-fuchsia-800">حصري</span>}
                     </div>
                     <button
                         onClick={onClose}
@@ -419,7 +419,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                 <div className="flex-shrink-0 flex flex-col gap-4">
 
                     {isExclusive ? (
-                        <p className="border-t border-fuchsia-500/30 p-4 text-sm font-semibold text-amber-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
+                        <p className="border-t border-fuchsia-500/30 p-4 text-sm font-semibold text-fuchsia-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
                     ) : <footer className={`p-4 pb-6 sm:pb-4 border-t border-fuchsia-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-2 gap-4'}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
                         {!activeWorkshop.isFree && (
                             <button

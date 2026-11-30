@@ -395,16 +395,16 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
         }
     };
 
-    // Fetch profile data from API
-    useEffect(() => {
-        const fetchProfileData = async () => {
-            if (!isOpen || hasFetchedProfileDataRef.current) return;
+    // Fetch profile data from API. A failed or empty reply is retried (a short outage must not leave the workshops list blank),
+    // and if it still fails the person sees a message with a retry button instead of an empty screen.
+    const [profileError, setProfileError] = useState(false);
+    const loadProfile = async () => {
+        const token = localStorage.getItem('auth_token');
+        if (!token) return;
 
-            const token = localStorage.getItem('auth_token');
-            if (!token) return;
-
-            hasFetchedProfileDataRef.current = true;
-            setIsLoadingProfile(true);
+        setIsLoadingProfile(true);
+        setProfileError(false);
+        for (let attempt = 0; attempt < 3; attempt++) {
             try {
                 // Fetch the full profile details via the global context method
                 const updatedProfile = await fetchProfile();
@@ -412,16 +412,22 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                     setProfileData(updatedProfile);
                     // Explicitly fetch notifications when profile is opened
                     fetchNotifications();
+                    setIsLoadingProfile(false);
+                    return;
                 }
-
             } catch (error) {
                 console.error('[ProfilePage] Failed to fetch profile details:', error);
-            } finally {
-                setIsLoadingProfile(false);
             }
-        };
+            await new Promise(resolve => setTimeout(resolve, 800 * (attempt + 1)));
+        }
+        setProfileError(true);
+        setIsLoadingProfile(false);
+    };
 
-        fetchProfileData();
+    useEffect(() => {
+        if (!isOpen || hasFetchedProfileDataRef.current) return;
+        hasFetchedProfileDataRef.current = true;
+        loadProfile();
     }, [isOpen]); // Depend ONLY on isOpen to avoid the infinite loop
 
     // Reset guards when opening/closing or changing view if needed
@@ -910,6 +916,17 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                 <div className="flex-grow overflow-y-auto p-6 space-y-8">
                     {activeView === 'my_workshops' ? (
                         <>
+                            {/* Loading / failure notice for the workshops list */}
+                            {isLoadingProfile && !profileData && (
+                                <p className="text-center text-sm font-bold text-fuchsia-200 py-6">جارٍ تحميل ورشاتك...</p>
+                            )}
+                            {profileError && !profileData && (
+                                <div className="text-center py-6 space-y-3">
+                                    <p className="text-sm font-bold text-fuchsia-200">تعذّر تحميل ورشاتك الآن.</p>
+                                    <button onClick={loadProfile} className="bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-2 px-6 rounded-xl text-sm">إعادة المحاولة</button>
+                                </div>
+                            )}
+
                             {/* Hero Section: Next Live Workshop */}
                             {nextLiveWorkshop && (
                                 <div className="mb-6 p-6 bg-gradient-to-r from-purple-900 to-fuchsia-900 rounded-2xl border border-fuchsia-500 shadow-[0_0_30px_rgba(219,39,119,0.3)] relative overflow-hidden group">

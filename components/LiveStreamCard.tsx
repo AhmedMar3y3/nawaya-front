@@ -193,7 +193,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                 <h4 className="text-[20px] font-black text-white mb-1 leading-tight drop-shadow-lg">
                     {workshopTitle}
                 </h4>
-                {isExclusive && <span className="mb-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">حصري</span>}
+                {isExclusive && <span className="mb-2 rounded-full bg-fuchsia-100 px-3 py-1 text-xs font-bold text-fuchsia-800">حصري</span>}
 
 
                 <p className="text-slate-200 mb-4 w-full text-[14px] font-bold leading-relaxed">
@@ -205,7 +205,7 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                 {/* Dynamic Action Section - Outside the bottom card */}
                 <div className="mb-4 w-full flex justify-center">
                     {isExclusive && !isSubscribed ? (
-                        <p className="text-center text-sm font-bold text-amber-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
+                        <p className="text-center text-sm font-bold text-fuchsia-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
                     ) : effectiveOnsite && isSubscribed ? (
                         <div className="bg-white/5 px-6 py-3 rounded-xl border border-white/10 text-slate-400 text-sm font-bold flex items-center gap-2">
                             <CalendarIcon className="w-5 h-5 text-fuchsia-400" />

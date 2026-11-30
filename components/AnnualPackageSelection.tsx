@@ -165,9 +165,9 @@ const AnnualPackageSelection: React.FC<AnnualPackageSelectionProps> = ({ onClose
                                     if (exclusiveIds.has(Number(workshop.id))) {
                                         return (
                                             <div key={workshop.id} className="rounded-2xl border border-slate-700 bg-white/5 p-3">
-                                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">حصري</span>
+                                                <span className="rounded-full bg-fuchsia-100 px-2 py-0.5 text-xs font-bold text-fuchsia-800">حصري</span>
                                                 <h4 className="mt-1 font-bold text-white">{workshop.title}</h4>
-                                                <p className="mt-1 text-xs text-amber-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
+                                                <p className="mt-1 text-xs text-fuchsia-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
                                             </div>
                                         );
                                     }
