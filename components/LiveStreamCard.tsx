@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { User } from '../types';
 import { VideoIcon, LoginIcon, InformationCircleIcon, CalendarIcon } from './icons';
-import { formatArabicDate, formatArabicTime } from '../utils';
+import { EXCLUSIVE_WORKSHOP_MESSAGE, formatArabicDate, formatArabicTime, hasActiveWorkshopSubscription } from '../utils';
 import { useUser } from '../context/UserContext';
 
 interface LiveStreamCardProps {
@@ -20,23 +20,25 @@ interface LiveStreamCardProps {
     packageType?: string;
     location?: string;
     isLoading?: boolean;
+    isExclusive?: boolean;
 }
 
 const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
     workshopId, workshopTitle, zoomLink, startDate, startTime,
     user, onLoginRequest, onPlayLive, onShowToast, onShowHelp,
-    onShowSubscriptionAlert, onShowLinkSoonAlert, packageType: propPackageType, location, isLoading = false
+    onShowSubscriptionAlert, onShowLinkSoonAlert, packageType: propPackageType, location, isLoading = false, isExclusive = false
 }) => {
     const { earliestWorkshop } = useUser();
     const effectivePackageType = earliestWorkshop?.package_type || propPackageType;
     const effectiveOnsite = effectivePackageType === 'onsite' || location === 'حضوري' || location === 'أونلاين وحضوري';
 
-    const isSubscribed = user?.subscriptions.some(
+    const isSubscribed = isExclusive ? hasActiveWorkshopSubscription(user, workshopId) : user?.subscriptions.some(
         sub => Number(sub.workshopId) === Number(workshopId) &&
             !sub.isPayItForwardDonation
     );
 
     const getStatusMessage = () => {
+        if (isExclusive && !isSubscribed) return EXCLUSIVE_WORKSHOP_MESSAGE;
         if (isLoading) return "جاري التحقق من حالة الاشتراك...";
         if (!user) return "يجب تسجيل الدخول أولاً للتحقق من اشتراكك.";
 
@@ -191,17 +193,20 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                 <h4 className="text-[20px] font-black text-white mb-1 leading-tight drop-shadow-lg">
                     {workshopTitle}
                 </h4>
+                {isExclusive && <span className="mb-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">حصري</span>}
 
 
                 <p className="text-slate-200 mb-4 w-full text-[14px] font-bold leading-relaxed">
                     {effectiveOnsite 
-                        ? 'انضمّي إلينا في موقع الورشة لتجربة تفاعلية ملهمة.' 
+                        ? 'انضمّي إلينا في موقع الورشة لتجربة تفاعلية ملهمة.'
                         : 'انضمّي الآن وتفاعلي معنا، واختاري مكانًا هادئًا لتجربة أعمق.'}
                 </p>
 
                 {/* Dynamic Action Section - Outside the bottom card */}
                 <div className="mb-4 w-full flex justify-center">
-                    {effectiveOnsite && isSubscribed ? (
+                    {isExclusive && !isSubscribed ? (
+                        <p className="text-center text-sm font-bold text-amber-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
+                    ) : effectiveOnsite && isSubscribed ? (
                         <div className="bg-white/5 px-6 py-3 rounded-xl border border-white/10 text-slate-400 text-sm font-bold flex items-center gap-2">
                             <CalendarIcon className="w-5 h-5 text-fuchsia-400" />
                             <span>مؤكد حضورك الشخصي</span>

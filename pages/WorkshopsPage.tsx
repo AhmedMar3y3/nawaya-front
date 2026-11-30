@@ -35,11 +35,13 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   onShowLinkSoonAlert,
   onNavigateToAnnualPackage
 }) => {
-  const { currentUser: user, workshops, fetchWorkshops, paginationMeta, earliestWorkshop, isWorkshopsLoading, drhopeData } = useUser();
+  const { currentUser: user, workshops, fetchWorkshops, fetchWorkshopDetails, paginationMeta, workshopListStatus, earliestWorkshop, drhopeData } = useUser();
+  const [featuredExclusivity, setFeaturedExclusivity] = useState<{ id: number; exclusive: boolean } | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'أونلاين' | 'حضوري' | 'أونلاين وحضوري' | 'مسجلة'>(mode === 'recorded' ? 'مسجلة' : 'all');
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const isLoading = workshopListStatus === 'loading';
   const [currentPage, setCurrentPage] = useState(1);
 
   // Map filters to API slugs
@@ -51,46 +53,26 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
     'مسجلة': 'recorded'
   };
 
-  const handleFetch = async (page: number, search: string, filter: string) => {
-    setIsLoading(true);
-    await fetchWorkshops({
-      page,
-      search,
-      type: filterToType[filter]
-    });
-    setIsLoading(false);
-  };
+  const workshopType = filterToType[activeFilter];
+  const query = { page: currentPage, search: searchQuery, type: workshopType };
 
-  // Immediate effect for filter changes
-  // On first open the default list (no filter, no search) was already loaded by the app start, so skip the duplicate request.
-  const skipFirstFilterFetch = React.useRef(true);
-  const skipFirstSearchFetch = React.useRef(true);
-  React.useEffect(() => {
-    setCurrentPage(1);
-    if (skipFirstFilterFetch.current) {
-      skipFirstFilterFetch.current = false;
-      if (activeFilter === 'all' && !searchTerm) return;
-    }
-    handleFetch(1, searchTerm, activeFilter);
-  }, [activeFilter]);
+  useEffect(() => {
+    void fetchWorkshops({ page: currentPage, search: searchQuery, type: workshopType });
+  }, [fetchWorkshops, currentPage, searchQuery, workshopType]);
 
-  // Debounced search
-  React.useEffect(() => {
-    if (skipFirstSearchFetch.current) {
-      skipFirstSearchFetch.current = false;
-      if (!searchTerm) return;
-    }
+  const trimmedSearch = searchTerm.trim();
+  useEffect(() => {
+    if (trimmedSearch === searchQuery) return;
     const timer = setTimeout(() => {
       setCurrentPage(1);
-      handleFetch(1, searchTerm, activeFilter);
+      setSearchQuery(trimmedSearch);
     }, 500);
     return () => clearTimeout(timer);
-  }, [searchTerm]);
+  }, [trimmedSearch, searchQuery]);
 
   const handlePageChange = (page: number) => {
     if (page < 1 || (paginationMeta && page > paginationMeta.last_page)) return;
     setCurrentPage(page);
-    handleFetch(page, searchTerm, activeFilter);
     onScrollToSection('workshops_section');
   };
 
@@ -121,6 +103,19 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   const totalPages = paginationMeta?.last_page || 1;
 
   // Live stream card logic - Use the public upcoming workshop for everyone
+  const earliestId = Number(earliestWorkshop?.id);
+  const earliestInCatalog = workshops.some(workshop => Number(workshop.id) === earliestId);
+  useEffect(() => {
+    if (!earliestId || earliestInCatalog) return;
+    let cancelled = false;
+    void fetchWorkshopDetails(earliestId).then(workshop => {
+      if (!cancelled && workshop) {
+        setFeaturedExclusivity({ id: earliestId, exclusive: workshop.is_exclusive === true });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [earliestId, earliestInCatalog, fetchWorkshopDetails]);
+
   const liveStreamWorkshop = useMemo(() => {
     // If API provides an earliest workshop, it should be the absolute priority
     if (earliestWorkshop && earliestWorkshop.id) {
@@ -131,6 +126,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
         ...(inList || {}),
         ...earliestWorkshop,
         id: Number(earliestWorkshop.id),
+        is_exclusive: inList?.is_exclusive ?? (featuredExclusivity?.id === earliestId ? featuredExclusivity.exclusive : false),
         startDate: earliestWorkshop.start_date,
         startTime: earliestWorkshop.start_time,
         zoomLink: earliestWorkshop.online_link || (inList as any)?.zoomLink,
@@ -149,7 +145,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
     }
 
     return null;
-  }, [earliestWorkshop, workshops]);
+  }, [earliestWorkshop, workshops, featuredExclusivity, earliestId]);
 
   const filters: Array<'all' | 'أونلاين' | 'حضوري' | 'أونلاين وحضوري' | 'مسجلة'> = ['all', 'أونلاين', 'حضوري', 'أونلاين وحضوري', 'مسجلة'];
   const filterLabels = {
@@ -186,6 +182,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
           <div id="live_stream_card">
             <LiveStreamCard
               workshopTitle={liveStreamWorkshop.title}
+              isExclusive={liveStreamWorkshop.is_exclusive === true}
               workshopId={liveStreamWorkshop.id}
               zoomLink={liveStreamWorkshop.zoomLink}
               startDate={liveStreamWorkshop.startDate}
@@ -203,7 +200,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
               onShowSubscriptionAlert={onShowSubscriptionAlert}
               onShowLinkSoonAlert={onShowLinkSoonAlert}
               packageType={(liveStreamWorkshop as any).package_type}
-              isLoading={isWorkshopsLoading} // Cards wait only for the workshops request
+              isLoading={isLoading}
             />
           </div>
         )}
@@ -232,22 +229,55 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
               {filters.map((filter, idx) => (
                 <button
                   key={filter}
-                  onClick={() => setActiveFilter(filter)}
+                  onClick={() => {
+                    if (filter === activeFilter) return;
+                    setActiveFilter(filter);
+                    setSearchQuery(trimmedSearch);
+                    setCurrentPage(1);
+                  }}
                   className={`${idx < 3 ? 'col-span-2' : 'col-span-3'} md:col-auto px-2 sm:px-4 py-2 text-sm font-bold text-center rounded-md transition-all duration-300 ${activeFilter === filter ? 'bg-gradient-to-r from-purple-800 to-pink-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-200 hover:text-slate-800'}`}
                 >
                   {filterLabels[filter]}
                 </button>
               ))}
+              {(searchTerm || activeFilter !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setSearchQuery('');
+                    setActiveFilter('all');
+                    setCurrentPage(1);
+                  }}
+                  className="px-4 py-2 text-sm font-bold rounded-md text-purple-800 hover:bg-slate-200"
+                >
+                  مسح الفلاتر
+                </button>
+              )}
             </div>
           </div>
         </div>
 
-        {(visibleWorkshops.length === 0) ? (
+        {(workshopListStatus !== 'success' || visibleWorkshops.length === 0) ? (
           <div className="text-center text-lg sm:text-2xl text-slate-500 bg-slate-50 py-16 rounded-xl border border-slate-200">
-            {searchTerm || activeFilter !== 'all'
-              ? 'عفواً، لم نجد ورشات تطابق بحثك. حاول بكلمات أخرى.'
-              : 'انتظرونا قريبا...'
-            }
+            <p role="status">
+              {isLoading
+                ? 'جارٍ تحميل الورش...'
+                : workshopListStatus === 'error'
+                  ? 'تعذّر تحميل الورش.'
+                  : searchQuery || activeFilter !== 'all'
+                    ? 'عفواً، لم نجد ورشات تطابق بحثك. حاول بكلمات أخرى.'
+                    : 'انتظرونا قريبا...'}
+            </p>
+            {workshopListStatus === 'error' && (
+              <button
+                type="button"
+                onClick={() => void fetchWorkshops(query)}
+                className="mt-4 rounded-lg border border-purple-200 bg-white px-4 py-2 text-sm font-bold text-purple-800 hover:bg-purple-50"
+              >
+                إعادة المحاولة
+              </button>
+            )}
           </div>
         ) : (
           <>

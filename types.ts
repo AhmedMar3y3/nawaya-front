@@ -11,6 +11,7 @@ export interface AnnualPackageSettings {
         id: number;
         title: string;
         type: string;
+        is_exclusive?: boolean;
     }[];
 }
 
@@ -165,6 +166,7 @@ export interface Payment {
 }
 
 export interface Workshop {
+    is_exclusive?: boolean;
     id: number;
     isNew?: boolean;
     title: string;

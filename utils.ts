@@ -1,7 +1,18 @@
-import { Workshop, Package } from './types';
+import { Workshop, User, CertificateTemplate, Package, SubscriptionStatus } from './types';
 import { loadScripts } from './utils/scriptLoader';
 
 export const TIMEZONE_LABEL_AR = '(بتوقيت دولة الإمارات العربية المتحدة)';
+export const EXCLUSIVE_WORKSHOP_MESSAGE = 'هذه الورشة حصرية ومتاحة لمستخدمين محددين فقط.';
+
+export function hasActiveWorkshopSubscription(user: User | null, workshopId: number): boolean {
+    return user?.subscriptions.some(sub =>
+        Number(sub.workshopId) === Number(workshopId) &&
+        sub.isApproved &&
+        (sub.status === SubscriptionStatus.ACTIVE || sub.status === SubscriptionStatus.COMPLETED) &&
+        !sub.isExpired &&
+        !sub.isPayItForwardDonation
+    ) ?? false;
+}
 
 declare const jspdf: any;
 declare const html2canvas: any;

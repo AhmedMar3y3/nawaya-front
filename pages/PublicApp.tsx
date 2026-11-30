@@ -16,7 +16,8 @@ import Chatbot from '../components/Chatbot';
 import MusicPlayer from '../components/MusicPlayer';
 import AuthModal from '../components/AuthModal';
 import { PrivacyPolicyContent, TermsContent, ShippingPolicyContent, AboutContent } from '../components/LegalContent';
-import { isWorkshopExpired, getPackageEffectivePrice } from '../utils';
+import Custom404 from '../components/Custom404';
+import { EXCLUSIVE_WORKSHOP_MESSAGE, isWorkshopExpired, getPackageEffectivePrice } from '../utils';
 
 // Code Splitting: Lazy load pages and modals for better performance
 import WorkshopsPage from '../pages/WorkshopsPage';
@@ -79,7 +80,7 @@ const PublicApp: React.FC = () => {
     const {
         currentUser, workshops, placeOrder, cart,
         createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop,
-        adminLogin, fetchProfile, fetchEarliestWorkshop, isInitialLoading
+        adminLogin, fetchProfile, fetchEarliestWorkshop, isInitialLoading, refreshWorkshops
     } = useUser();
 
     // Navigation State
@@ -138,7 +139,7 @@ const PublicApp: React.FC = () => {
     // Dynamic Payment Info from Subscription API
     const [subscriptionApiResponse, setSubscriptionApiResponse] = useState<SubscriptionCreateResponse | null>(null);
     const [charityApiResponse, setCharityApiResponse] = useState<CharityCreateResponse | null>(null);
-    const [isCreatingSubscription, setIsCreatingSubscription] = useState(false);
+    const isCreatingSubscription = useRef(false);
 
     // Authentication & Navigation Flow State
     const [postLoginPaymentIntent, setPostLoginPaymentIntent] = useState<PaymentIntent | null>(null);
@@ -633,11 +634,23 @@ const PublicApp: React.FC = () => {
         // Actually API placeOrder should clear cart on backend.
     }, [currentUser, cart, placeOrder, showToast]);
 
+    const isExclusiveWorkshop = (workshop: Workshop) =>
+        workshop.is_exclusive === true || workshops.some(item => item.id === workshop.id && item.is_exclusive === true);
+
+    const showWorkshopBookingError = (message: string) => {
+        showToast(message, 'error');
+        if (message === EXCLUSIVE_WORKSHOP_MESSAGE) void refreshWorkshops();
+    };
+
     const handleEnrollRequest = useCallback(async (workshop: Workshop, selectedPackage: Package | null) => {
-        if (!selectedPackage) return;
-        setOpenedWorkshopId(null);
+        if (isExclusiveWorkshop(workshop)) {
+            showToast(EXCLUSIVE_WORKSHOP_MESSAGE, 'warning');
+            return;
+        }
+        if (!selectedPackage || isCreatingSubscription.current) return;
 
         if (!currentUser) {
+            setOpenedWorkshopId(null);
             setPostLoginPaymentIntent({
                 type: 'workshop',
                 item: workshop,
@@ -648,14 +661,16 @@ const PublicApp: React.FC = () => {
             return;
         }
 
-        setIsCreatingSubscription(true);
+        isCreatingSubscription.current = true;
+        let failureMessage = 'فشل إنشاء طلب الاشتراك، يرجى المحاولة لاحقاً.';
         const result = await createSubscription({
             package_id: selectedPackage.id,
             subscription_type: 'myself'
-        });
-        setIsCreatingSubscription(false);
+        }, message => { failureMessage = message; });
+        isCreatingSubscription.current = false;
 
         if (result) {
+            setOpenedWorkshopId(null);
             setSubscriptionApiResponse(result);
             const apiPrice = result.subscriptions[0]?.subscription_details.price;
 
@@ -694,15 +709,19 @@ const PublicApp: React.FC = () => {
             setPaymentModalIntent(intent);
             setIsPaymentModalOpen(true);
         } else {
-            showToast('فشل إنشاء طلب الاشتراك، يرجى المحاولة لاحقاً.', 'error');
+            showWorkshopBookingError(failureMessage);
         }
-    }, [currentUser, createSubscription, fetchProfile, handleLoginClick, showToast]);
+    }, [currentUser, createSubscription, handleLoginClick, isExclusiveWorkshop, showToast, showWorkshopBookingError]);
 
     const handleGiftRequest = useCallback((workshop: Workshop, selectedPackage: Package | null) => {
+        if (isExclusiveWorkshop(workshop)) {
+            showToast(EXCLUSIVE_WORKSHOP_MESSAGE, 'warning');
+            return;
+        }
         setOpenedWorkshopId(null);
         setGiftModalIntent({ workshop, pkg: selectedPackage });
         setIsGiftModalOpen(true);
-    }, []);
+    }, [isExclusiveWorkshop, showToast]);
 
     const handleWatchBack = useCallback(() => {
         setWatchData(null);
@@ -710,7 +729,11 @@ const PublicApp: React.FC = () => {
 
     const handlePaymentSubmit = async (method: 'CARD' | 'BANK_TRANSFER') => {
         if (!paymentModalIntent || !currentUser || !subscriptionApiResponse) return;
-        const { type, item, pkg, amount, recipientDetails } = paymentModalIntent;
+        const { item } = paymentModalIntent;
+        if (isExclusiveWorkshop(item as Workshop)) {
+            showToast(EXCLUSIVE_WORKSHOP_MESSAGE, 'warning');
+            return;
+        }
 
         const subscriptionIds = subscriptionApiResponse.subscriptions.map(s => s.subscription_id);
         if (subscriptionIds.length === 0) {
@@ -739,7 +762,7 @@ const PublicApp: React.FC = () => {
             setIsPaymentSuccess(true);
             fetchProfile(); // Refresh profile in background
         } else {
-            showToast(paymentResult?.msg || 'فشل إتمام العملية لبدء الدفع.', 'error');
+            showWorkshopBookingError(paymentResult?.msg || 'فشل إتمام العملية لبدء الدفع.');
             if (method === 'CARD' && paymentWindowRef.current) {
                 paymentWindowRef.current.close();
                 paymentWindowRef.current = null;
@@ -749,6 +772,10 @@ const PublicApp: React.FC = () => {
 
     const handleCharityPaymentSubmit = async (method: 'CARD' | 'BANK_TRANSFER') => {
         if (!paymentModalIntent || !currentUser || !charityApiResponse) return;
+        if (isExclusiveWorkshop(paymentModalIntent.item as Workshop)) {
+            showToast(EXCLUSIVE_WORKSHOP_MESSAGE, 'warning');
+            return;
+        }
 
         const charityId = charityApiResponse.charity_id;
 
@@ -773,7 +800,7 @@ const PublicApp: React.FC = () => {
             setIsPaymentSuccess(true);
             fetchProfile();
         } else {
-            showToast(paymentResult?.msg || 'فشل إتمام العملية.', 'error');
+            showWorkshopBookingError(paymentResult?.msg || 'فشل إتمام العملية.');
             if (method === 'CARD' && paymentWindowRef.current) {
                 paymentWindowRef.current.close();
                 paymentWindowRef.current = null;
@@ -782,20 +809,25 @@ const PublicApp: React.FC = () => {
     };
 
     const handleGiftProceed = async (data: { type: 'friend' | 'fund'; recipients?: any[]; giftMessage?: string; seats?: number; totalAmount: number }) => {
-        setIsGiftModalOpen(false);
         if (!giftModalIntent) return;
         const { workshop, pkg } = giftModalIntent;
+        if (isExclusiveWorkshop(workshop)) {
+            showToast(EXCLUSIVE_WORKSHOP_MESSAGE, 'warning');
+            return;
+        }
 
         if (!currentUser) {
+            setIsGiftModalOpen(false);
             setPostLoginGiftIntent({ workshop, pkg, initialData: data });
             handleLoginClick(false);
             return;
         }
 
-        if (!pkg) return;
+        if (!pkg || isCreatingSubscription.current) return;
 
-        setIsCreatingSubscription(true);
         if (data.type === 'friend') {
+            isCreatingSubscription.current = true;
+            let failureMessage = 'فشل إنشاء طلب الإهداء.';
             const createResult = await createSubscription({
                 package_id: pkg.id,
                 subscription_type: 'gift',
@@ -803,10 +835,11 @@ const PublicApp: React.FC = () => {
                 recipient_phone: data.recipients?.map(r => r.originalPhone || r.phone),
                 recipient_email: data.recipients?.map(r => r.email),
                 country_id: data.recipients?.map(r => r.countryId || 1)
-            });
-            setIsCreatingSubscription(false);
+            }, message => { failureMessage = message; });
+            isCreatingSubscription.current = false;
 
             if (createResult) {
+                setIsGiftModalOpen(false);
                 setSubscriptionApiResponse(createResult);
                 const intent: PaymentIntent = {
                     type: 'gift',
@@ -818,16 +851,19 @@ const PublicApp: React.FC = () => {
                 setPaymentModalIntent(intent);
                 setIsPaymentModalOpen(true);
             } else {
-                showToast('فشل إنشاء طلب الإهداء.', 'error');
+                showWorkshopBookingError(failureMessage);
             }
         } else if (data.type === 'fund') {
+            isCreatingSubscription.current = true;
+            let failureMessage = 'فشل إنشاء طلب مساهمة خيرية.';
             const createResult = await buyCharitySeats({
                 package_id: pkg.id,
                 number_of_seats: data.seats || 1
-            });
-            setIsCreatingSubscription(false);
+            }, message => { failureMessage = message; });
+            isCreatingSubscription.current = false;
 
             if (createResult) {
+                setIsGiftModalOpen(false);
                 setCharityApiResponse(createResult);
                 const intent: PaymentIntent = {
                     type: 'payItForward',
@@ -839,7 +875,7 @@ const PublicApp: React.FC = () => {
                 setPaymentModalIntent(intent);
                 setIsPaymentModalOpen(true);
             } else {
-                showToast('فشل إنشاء طلب مساهمة خيرية.', 'error');
+                showWorkshopBookingError(failureMessage);
             }
         }
     };
@@ -1055,7 +1091,23 @@ const PublicApp: React.FC = () => {
                 initialView={authModalInitialView}
                 showRegisterView={true}
             />
-            {openedWorkshopId && (offerWorkshop?.id === openedWorkshopId || workshops.some(w => w.id === openedWorkshopId)) && <Suspense fallback={null}><WorkshopDetailsModal key={openedWorkshopId} workshop={workshops.find(w => w.id === openedWorkshopId) || { ...offerWorkshop!, packages: [], isVisible: true } as Workshop} onClose={() => setOpenedWorkshopId(null)} onEnrollRequest={handleEnrollRequest} onGiftRequest={handleGiftRequest} showToast={showToast} /></Suspense>}
+            {openedWorkshopId && (
+                <Suspense fallback={null}>
+                    <WorkshopDetailsModal
+                        key={openedWorkshopId}
+                        workshop={workshops.find(workshop => Number(workshop.id) === openedWorkshopId) || {
+                            id: openedWorkshopId,
+                            title: openedWorkshopTitle || 'تفاصيل الورشة',
+                            packages: [],
+                            isVisible: true,
+                        } as Workshop}
+                        onClose={() => setOpenedWorkshopId(null)}
+                        onEnrollRequest={handleEnrollRequest}
+                        onGiftRequest={handleGiftRequest}
+                        showToast={showToast}
+                    />
+                </Suspense>
+            )}
             {isPaymentModalOpen && paymentModalIntent && (
                 <Suspense fallback={null}>
                     <PaymentModal
