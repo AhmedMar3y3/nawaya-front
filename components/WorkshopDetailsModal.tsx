@@ -231,11 +231,9 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         <div className="mt-6 border-t border-white/20 pt-6 sm:pt-10">
                             {/* Gift Workshop Display */}
                             {/* Gift Workshop Display - Simple Bordered Design */}
-                            {!activeWorkshop.isExclusive && (
-                                <h3 className="text-sm font-bold mb-6 sm:mb-10 text-center text-white">
-                                    {activeWorkshop.isRecorded ? 'اختر الباقة المناسبة للورشة المسجلة' : 'اختر الباقة المناسبة'}
-                                </h3>
-                            )}
+                            <h3 className="text-sm font-bold mb-6 sm:mb-10 text-center text-white">
+                                {activeWorkshop.isRecorded ? 'اختر الباقة المناسبة للورشة المسجلة' : 'اختر الباقة المناسبة'}
+                            </h3>
                             <div className="space-y-4">
                                 {allPackages.map(pkg => {
                                     const isSelected = selectedPackage?.id === pkg.id;
@@ -400,7 +398,6 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                 </div>
                 <div className="flex-shrink-0 flex flex-col gap-4">
 
-                    {!activeWorkshop.isExclusive && (
                     <footer className={`p-4 pb-6 sm:pb-4 border-t border-fuchsia-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-2 gap-4'}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
                         {!activeWorkshop.isFree && (
                             <button
@@ -418,7 +415,6 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                             {activeWorkshop.isFree ? 'اشتراك مجاني' : expiredSub ? 'تجديد الاشتراك لنفسي' : 'إهداء الورشة لنفسي'}
                         </button>
                     </footer>
-                    )}
                 </div>
             </div>
         </div >

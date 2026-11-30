@@ -309,9 +309,6 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
             ) : workshop.isRecorded ? (
               <div className="text-xs sm:text-sm text-slate-600 font-semibold">متاحة للمشاهدة فور الاشتراك</div>
             ) : null}
-            {workshop.isExclusive && (
-              <div className="self-start text-xs sm:text-sm text-fuchsia-800 font-bold bg-fuchsia-50 px-3 py-1.5 rounded-lg border border-fuchsia-200">خاص بمشتركات ورشة محددة</div>
-            )}
             <button
               onClick={handleOpenDetails}
               className="w-full bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-2.5 px-5 rounded-xl transition-all duration-300 shadow-lg shadow-purple-900/20 hover:shadow-pink-500/30 text-sm"
