@@ -75,7 +75,7 @@ const WorkshopMediaModal: React.FC<Props> = ({ isOpen, onClose }) => {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {folders.map(f => (
-                  <button key={f.id} onClick={() => openFolder(f)} className="flex items-center gap-4 text-right bg-white/5 hover:bg-white/10 border border-violet-500/20 hover:border-fuchsia-400/40 rounded-xl p-3 transition-all group">
+                  <button key={f.id} onClick={() => openFolder(f)} className="flex items-center gap-4 text-right bg-white/5 hover:bg-white/10 border border-fuchsia-500/20 hover:border-fuchsia-400/40 rounded-xl p-3 transition-all group">
                     <div className="w-16 h-16 rounded-lg overflow-hidden bg-slate-800 flex items-center justify-center flex-shrink-0">
                       {(f.cover || f.photos?.[0])
                         ? <img src={f.cover || f.photos[0]} alt="" className="w-full h-full object-cover" loading="lazy" />
@@ -99,7 +99,7 @@ const WorkshopMediaModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 <div className="flex gap-2 mb-4">
                   {([['videos', 'الفيديوهات'], ['photos', 'الصور']] as const).map(([k, label]) => (
                     <button key={k} onClick={() => setTab(k)}
-                      className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors ${tab === k ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white' : 'bg-slate-800/80 text-slate-300 border border-violet-500/20 hover:bg-slate-700'}`}>
+                      className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors ${tab === k ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white' : 'bg-slate-800/80 text-slate-300 border border-fuchsia-500/20 hover:bg-slate-700'}`}>
                       {label}
                     </button>
                   ))}
@@ -112,7 +112,7 @@ const WorkshopMediaModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     <div className="mt-4 flex flex-wrap justify-center gap-3">
                       {folder.videos.map(v => (
                         <button key={v.id} onClick={() => setVideo(v)}
-                          className={`flex items-center gap-x-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all ${video?.id === v.id ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white' : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-violet-500/20'}`}>
+                          className={`flex items-center gap-x-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all ${video?.id === v.id ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white' : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-fuchsia-500/20'}`}>
                           <PlayCircleIcon className="w-5 h-5" />
                           <span>{v.title}</span>
                         </button>

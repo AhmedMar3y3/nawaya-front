@@ -220,6 +220,8 @@ interface UserContextType {
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
+const WORKSHOPS_CACHE_KEY = "nawaya_workshops_cache_v1";
+
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [currentUser, setCurrentUser] = useState<User | null>(() => {
         try {
@@ -279,7 +281,18 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const fetchWorkshops = React.useCallback(async (options?: { page?: number; type?: string; search?: string }) => {
         const requestId = ++workshopRequest.current;
+        const isDefaultList = !options?.type && !options?.search && (!options?.page || options.page === 1);
         setWorkshopListStatus('loading');
+        if (isDefaultList) {
+            try {
+                const cached = JSON.parse(localStorage.getItem(WORKSHOPS_CACHE_KEY) || 'null');
+                if (Array.isArray(cached?.workshops) && cached.workshops.length > 0 && Date.now() - cached.t < 24 * 60 * 60 * 1000) {
+                    setWorkshops(cached.workshops);
+                    setPaginationMeta(cached.pagination || null);
+                    setWorkshopListStatus('success');
+                }
+            } catch { /* ignore an unavailable or invalid cache */ }
+        }
         try {
             const queryParams = new URLSearchParams();
             queryParams.append('per_page', '10');
@@ -365,6 +378,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 const pagination = data.data.pagination || data.pagination;
                 setPaginationMeta(pagination || null);
                 setWorkshopListStatus('success');
+                // Remember the default list (first page, no filter/search) so the next visit shows it instantly
+                if (isDefaultList) {
+                    try {
+                        localStorage.setItem(WORKSHOPS_CACHE_KEY, JSON.stringify({ t: Date.now(), workshops: [...mappedLive, ...mappedRecorded], pagination: pagination || null }));
+                    } catch { /* storage full or blocked: ignore */ }
+                }
             } else {
                 throw new Error('Invalid workshops response');
             }

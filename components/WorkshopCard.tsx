@@ -41,6 +41,19 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
   const { workshops: allWorkshops } = useUser();
   const softOffer = !!cardOffer && (allWorkshops || []).filter(w => getWorkshopCardOffer(w)).length > 3;
   const teaser = workshop.isRecorded ? getTeaserEmbed(workshop.demo_video_url) : null;
+  // Third-party players (Vimeo/YouTube) load only when the visitor presses play, so the page stays light.
+  const [teaserPlaying, setTeaserPlaying] = React.useState(false);
+
+  // Gift banner: soft site-colored strip (placed under the workshop details, or in the header for recorded workshops)
+  const giftBanner = (workshop.has_gift_workshop && workshop.gift_workshop?.title) ? (
+    <div className="mt-3 w-full rounded-xl flex items-center gap-2.5 px-3 py-2 bg-fuchsia-50 border border-fuchsia-200 text-fuchsia-900">
+      <GiftIcon className="w-6 h-6 flex-shrink-0 text-fuchsia-600" />
+      <div className="text-right leading-tight min-w-0">
+        <div className="text-[11px] sm:text-xs font-bold text-fuchsia-700">{`هديتك ورشة إضافية${workshop.gift_workshop.type_label ? ' ' + workshop.gift_workshop.type_label : ''}`}</div>
+        <div className="text-sm sm:text-base font-black">{workshop.gift_workshop.title}</div>
+      </div>
+    </div>
+  ) : null;
 
   const isSubscribed = user?.subscriptions.some(sub =>
     sub.workshopId === workshop.id &&
@@ -60,9 +73,9 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
   // We use Indigo instead of Sky Blue to blend better with Purple
   // We use Amber (Gold) as it is the complementary luxury color to Purple
   const locationTypeClasses = {
-    'أونلاين': 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    'حضوري': 'bg-amber-50 text-amber-700 border-amber-200',
-    'مسجلة': 'bg-rose-50 text-rose-700 border-rose-200',
+    'أونلاين': 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200',
+    'حضوري': 'bg-white text-fuchsia-700 border-fuchsia-400',
+    'مسجلة': 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
     'أونلاين وحضوري': 'bg-purple-50 text-purple-700 border-purple-200',
   };
 
@@ -75,7 +88,7 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
 
   return (
     <div
-      className="bg-white rounded-2xl border border-slate-200 flex flex-col h-full transition-all duration-500 transform hover:-translate-y-2 hover:scale-[1.01] hover:shadow-[0_0_30px_rgba(219,39,119,0.5)] hover:border-pink-500 active:scale-[0.99] active:shadow-[0_0_40px_rgba(219,39,119,0.7)] group overflow-hidden shadow-[0_0_10px_rgba(0,0,0,0.05)] relative cursor-pointer"
+      className="bg-white rounded-2xl border border-slate-200 flex flex-col h-full transition-all duration-300 transform hover:-translate-y-1 hover:shadow-[0_10px_28px_rgba(219,39,119,0.22)] hover:border-pink-400 active:scale-[0.99] active:shadow-[0_6px_18px_rgba(219,39,119,0.3)] group overflow-hidden shadow-[0_0_10px_rgba(0,0,0,0.05)] relative cursor-pointer"
       onClick={handleOpenDetails}
     >
       <style>{`
@@ -94,7 +107,7 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
         @media (hover: none) {
           .shine-effect {
             display: block;
-            animation: shine-touch 5s ease-in-out infinite;
+            animation: shine-touch 9s ease-in-out infinite;
           }
         }
         @media (prefers-reduced-motion: reduce) {
@@ -102,34 +115,45 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
         }
         .group:hover .shine-effect, .group:active .shine-effect {
           display: block;
-          animation: shine 1.5s infinite linear;
+          animation: shine 3.2s infinite linear;
         }
       `}</style>
 
       {/* Moving Shine Strip Animation */}
       <div className="absolute inset-0 z-20 pointer-events-none overflow-hidden">
         <div className="absolute top-0 w-40 h-full 
-bg-gradient-to-r from-transparent via-gray-200/30 to-transparent 
+bg-gradient-to-r from-transparent via-fuchsia-300/15 to-transparent
 skew-x-[-40deg] shine-effect blur-sm"></div>
       </div>
       {/* Cover area for ALL recorded workshops: the teaser clip when the dashboard provides demo_video_url, otherwise a unified cover */}
       {workshop.isRecorded && (
         <div className="relative z-10 bg-black aspect-video rounded-t-2xl overflow-hidden" onClick={teaser ? (e) => e.stopPropagation() : undefined}>
-          <span className="absolute top-2 right-2 z-10 px-3 py-1 text-[10px] sm:text-xs font-bold rounded-full bg-rose-600 text-white shadow">مسجلة</span>
+          <span className="absolute top-2 right-2 z-10 px-3 py-1 text-[10px] sm:text-xs font-bold rounded-full bg-gradient-to-r from-purple-800 to-pink-600 text-white shadow ring-1 ring-white/30">مسجلة</span>
           {teaser ? (
             <>
               {teaser.kind === 'video' ? (
-                <video src={teaser.src} controls preload="metadata" playsInline className="w-full h-full object-contain bg-black" />
+                <video src={teaser.src} controls preload="none" playsInline className="w-full h-full object-contain bg-black" />
+              ) : teaserPlaying ? (
+                <iframe src={`${teaser.src}${teaser.src.includes('?') ? '&' : '?'}autoplay=1`} title={workshop.title} className="w-full h-full" allow="autoplay; fullscreen; picture-in-picture" />
               ) : (
-                <iframe src={teaser.src} title={workshop.title} className="w-full h-full" allow="fullscreen; picture-in-picture" loading="lazy" />
+                <button
+                  type="button"
+                  onClick={() => setTeaserPlaying(true)}
+                  aria-label="تشغيل المقطع"
+                  className="w-full h-full bg-gradient-to-br from-white to-fuchsia-50 flex flex-col items-center justify-center gap-2 text-fuchsia-800"
+                >
+                  <span className="w-14 h-14 rounded-full bg-gradient-to-r from-purple-800 to-pink-600 shadow-lg shadow-fuchsia-300/50 flex items-center justify-center">
+                    <svg viewBox="0 0 24 24" className="w-7 h-7 text-white ml-[-2px]" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                  </span>
+                  <span className="text-sm font-bold">اضغطي لمشاهدة المقطع</span>
+                </button>
               )}
               <span className="absolute top-2 left-2 z-10 px-2 py-0.5 text-[10px] font-semibold rounded bg-black/60 text-white pointer-events-none">مقطع من الورشة</span>
             </>
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-[#f8f5ff] to-[#fdeaf4] flex items-center justify-center">
-              <div className="w-14 h-14 rounded-full bg-white shadow-lg shadow-slate-400/30 flex items-center justify-center">
-                <svg viewBox="0 0 24 24" className="w-7 h-7 text-[#e0508f] ml-[-2px]" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-              </div>
+            <div className="w-full h-full bg-gradient-to-br from-white to-fuchsia-50 flex flex-col items-center justify-center gap-2">
+              <VideoIcon className="w-10 h-10 text-fuchsia-500" />
+              <span className="text-sm font-bold text-fuchsia-800">ورشة مسجلة</span>
             </div>
           )}
         </div>
@@ -144,7 +168,7 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
         <div className="text-center min-h-[4.5rem] sm:min-h-[5.5rem] flex flex-col justify-center items-center">
           {/* Title Text: Dark Slate for readability on white */}
           <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-snug group-hover:text-pink-700 transition-colors">{workshop.title}</h3>
-          <div className="flex items-center justify-center gap-x-2 text-slate-500 text-xs sm:text-sm mt-5 sm:mt-7 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
+          <div className="flex items-center justify-center gap-x-2 text-slate-500 text-xs sm:text-sm mt-3 sm:mt-4 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
             <AcademicCapIcon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${iconColorClass} `} />
             <span className="font-semibold">{workshop.teacher || workshop.instructor}</span>
           </div>
@@ -156,9 +180,9 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
                 <>
                   <style>{`
                     @keyframes nawaya-offer-shine { 0% { transform: translateX(-120%) skewX(-20deg); } 60%,100% { transform: translateX(320%) skewX(-20deg); } }
-                    .nawaya-offer-shine { animation: nawaya-offer-shine 3.2s ease-in-out infinite; }
+                    .nawaya-offer-shine { animation: nawaya-offer-shine 6s ease-in-out infinite; }
                   `}</style>
-                  <span className="nawaya-offer-shine pointer-events-none absolute inset-y-0 w-1/4 bg-white/25 blur-sm"></span>
+                  <span className="nawaya-offer-shine pointer-events-none absolute inset-y-0 w-1/4 bg-fuchsia-200/12 blur-sm"></span>
                 </>
               )}
               <div className="relative flex items-center justify-between gap-2 px-3 py-2">
@@ -175,17 +199,7 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
               </div>
             </div>
           )}
-          {workshop.has_gift_workshop && workshop.gift_workshop?.title && (
-            <div className={`mt-2 w-full rounded-xl flex items-center gap-2.5 px-3 py-2 ${cardOffer
-              ? 'bg-purple-50 border border-purple-200 text-purple-900'
-              : 'bg-gradient-to-r from-[#5b21b6] via-[#7e22ce] to-[#db2777] text-white shadow-lg shadow-purple-500/30 ring-1 ring-white/30'}`}>
-              <GiftIcon className={`w-6 h-6 flex-shrink-0 ${cardOffer ? 'text-purple-600' : 'text-white'}`} />
-              <div className="text-right leading-tight min-w-0">
-                <div className={`text-[11px] sm:text-xs font-bold ${cardOffer ? 'text-purple-700' : 'text-white/90'}`}>{`هديتك ورشة إضافية${workshop.gift_workshop.type_label ? ' ' + workshop.gift_workshop.type_label : ''}`}</div>
-                <div className="text-sm sm:text-base font-black">{workshop.gift_workshop.title}</div>
-              </div>
-            </div>
-          )}
+          {workshop.isRecorded && giftBanner}
 
           {/* {workshop.has_gift_workshop && (
             <div className="mt-4 px-4 py-3 bg-gradient-to-r from-purple-800 to-pink-600 text-white rounded-2xl text-center shadow-inner ">
@@ -202,7 +216,7 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
       </div>
 
       {/* Card Body - White Background */}
-      <div className={`flex-grow bg-white ${workshop.isRecorded ? '' : 'p-4 sm:p-5'}`}>
+      <div className={`flex-grow bg-white ${workshop.isRecorded ? 'hidden' : 'p-4 sm:p-5'}`}>
         <div className="space-y-3 text-xs sm:text-sm">
           {!workshop.isRecorded && (
             <div className="flex items-start gap-x-3 text-slate-600">
@@ -246,19 +260,20 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
             </>
           )}
         </div>
+        {!workshop.isRecorded && giftBanner}
       </div>
 
       {/* Card Footer - Slightly Off-White Background */}
       <div className="p-4 sm:p-5 border-t border-slate-100 mt-auto bg-slate-50">
         {isSubscribed ? (
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-x-2 text-emerald-600 font-bold text-xs sm:text-sm bg-emerald-50 px-2 sm:px-3 py-1.5 rounded-full border border-emerald-200 shadow-sm">
+          <div className="flex flex-col gap-3">
+            <div className="self-start flex items-center gap-x-2 text-fuchsia-700 font-bold text-xs sm:text-sm bg-fuchsia-50 px-3 py-1.5 rounded-full border border-fuchsia-200 shadow-sm">
               <CheckCircleIcon className="w-4 h-4 sm:w-5 sm:h-5" />
               <span>أنت مشترك</span>
             </div>
             <button
               onClick={handleOpenDetails}
-              className="bg-white border-2 border-pink-600 text-pink-600 font-bold py-1.5 px-4 sm:py-2 sm:px-5 rounded-xl transition-all duration-300 hover:bg-pink-600 hover:text-white text-xs sm:text-sm shadow-sm"
+              className="w-full bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-2.5 px-5 rounded-xl transition-all duration-300 shadow-lg shadow-purple-900/20 hover:shadow-pink-500/30 text-sm"
             >
               عرض التفاصيل
             </button>
@@ -283,9 +298,9 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
             </div>
           </div>
         ) : (
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col gap-3">
             {workshop.has_multiple_packages ? (
-              <div className="text-xs sm:text-sm text-pink-800 font-bold bg-pink-50 px-3 py-1.5 rounded-lg border border-pink-200">باقات متعددة</div>
+              <div className="self-start text-xs sm:text-sm text-pink-800 font-bold bg-pink-50 px-3 py-1.5 rounded-lg border border-pink-200">باقات متعددة</div>
             ) : (workshop.isFree) ? (
               <div className="flex items-center gap-x-1">
                 <TagIcon className={`w-4 h-4 sm:w-5 sm:h-5 ${iconColorClass} flex-shrink-0`} />
@@ -293,10 +308,10 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
               </div>
             ) : workshop.isRecorded ? (
               <div className="text-xs sm:text-sm text-slate-600 font-semibold">متاحة للمشاهدة فور الاشتراك</div>
-            ) : <span />}
+            ) : null}
             <button
               onClick={handleOpenDetails}
-              className="bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-2 px-5 sm:py-2.5 sm:px-6 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg shadow-purple-900/20 hover:shadow-pink-500/30 text-xs sm:text-sm"
+              className="w-full bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-2.5 px-5 rounded-xl transition-all duration-300 shadow-lg shadow-purple-900/20 hover:shadow-pink-500/30 text-sm"
             >
               التفاصيل
             </button>

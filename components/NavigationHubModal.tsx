@@ -53,7 +53,7 @@ const NavigationButton: React.FC<NavigationButtonProps> = ({ onClick, icon: Icon
         </div>
         <h3 className={`text-base font-bold mb-1 transition-colors ${isLive ? 'text-white' : 'text-white group-hover:text-fuchsia-300'}`}>{title}</h3>
         {subtitle && (
-          <p className={`mt-1 text-[13px] ${isLive ? 'text-fuchsia-200' : 'text-slate-400'}`}>
+          <p className={`mt-1 text-sm ${isLive ? 'text-fuchsia-200' : 'text-slate-300'}`}>
             {subtitle}
           </p>
         )}
@@ -76,36 +76,36 @@ const NavigationHubModal: React.FC<NavigationHubModalProps> = ({ isOpen = true, 
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center z-50 p-4 transition-opacity duration-300 cursor-pointer" onClick={() => (onClose ? onClose() : onNavigate('new'))}> {/* Default or close if provided, but onNavigate handles closing often */}
       <div
         style={{ animation: 'fade-in-up 0.5s ease-out forwards' }}
-        className="bg-theme-gradient backdrop-blur-2xl text-slate-200 rounded-2xl shadow-2xl p-6 sm:p-8 w-full max-w-2xl relative border border-violet-500/50 opacity-0 cursor-default pb-[env(safe-area-inset-bottom)]"
+        className="bg-theme-gradient backdrop-blur-2xl text-slate-200 rounded-2xl shadow-2xl p-6 sm:p-8 w-full max-w-2xl relative border border-fuchsia-500/50 opacity-0 cursor-default pb-[env(safe-area-inset-bottom)]"
         onClick={(e) => e.stopPropagation()}
       >
         {onClose && <button type="button" aria-label="إغلاق" onClick={onClose} className="absolute top-3 left-3 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">✕</button>}
         <div className="text-center">
-          <h2 className="text-2xl sm:text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-fuchsia-400 to-violet-400">
-            أهلاً بك{userFullName && `, ${userFullName.split(' ')[0]}`}
+          <h2 className="text-2xl sm:text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-fuchsia-400 to-fuchsia-400">
+            أهلاً بكِ{userFullName && <>{'، '}<bdi>{userFullName.split(' ')[0]}</bdi></>}
           </h2>
-          <p className="text-slate-300 sm:text-lg mb-8">إلى أين تود الذهاب؟</p>
+          <p className="text-slate-300 sm:text-lg mb-8">إلى أين تودّين الذهاب؟</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
           <NavigationButton
             onClick={() => handleNavigation('live')}
             icon={VideoIcon}
-            title={hasActiveLiveStream ? "البث المباشر - ZOOM" : "zoom  -  البث المباشر "}
-            subtitle={hasActiveLiveStream ? "اضغط للانضمام فوراً" : "( خاص بالمشتركات )"}
+            title="البث المباشر (زووم)"
+            subtitle={hasActiveLiveStream ? "اضغطي للانضمام فوراً" : "خاص بالمشتركات"}
             isLive={hasActiveLiveStream}
           />
           <NavigationButton
             onClick={() => handleNavigation('profile')}
             icon={UserCircleIcon}
             title="ملفي الشخصي"
-            subtitle="( خاص بالمشتركات )"
+            subtitle="خاص بالمشتركات"
           />
           <NavigationButton
             onClick={() => handleNavigation('new')}
             icon={AcademicCapIcon}
             title="استكشف الورش"
-            subtitle="( التسجيل في الورش )"
+            subtitle="التسجيل في الورش"
           />
         </div>
       </div>

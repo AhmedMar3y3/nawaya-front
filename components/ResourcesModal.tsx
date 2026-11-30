@@ -54,7 +54,7 @@ const ResourcesModal: React.FC<Props> = ({ isOpen, onClose }) => {
         const isFile = b.type === 'file';
         return (
           <a key={i} href={href} target="_blank" rel="noopener noreferrer" {...(isFile ? { download: '' } : {})}
-            className="flex items-center gap-3 bg-white/5 hover:bg-white/10 border border-violet-500/30 hover:border-fuchsia-400/50 rounded-xl p-3 transition-colors">
+            className="flex items-center gap-3 bg-white/5 hover:bg-white/10 border border-fuchsia-500/30 hover:border-fuchsia-400/50 rounded-xl p-3 transition-colors">
             {isFile ? <DocumentTextIcon className="w-6 h-6 text-pink-400 flex-shrink-0" /> : <LinkIcon className="w-6 h-6 text-pink-400 flex-shrink-0" />}
             <span className="flex-grow font-bold text-white text-sm">{b.title || (isFile ? 'تحميل الملف' : 'فتح الرابط')}</span>
             <span className="text-xs font-bold text-fuchsia-300 flex-shrink-0">{isFile ? 'تحميل' : 'فتح'}</span>
@@ -95,7 +95,7 @@ const ResourcesModal: React.FC<Props> = ({ isOpen, onClose }) => {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {items.map(r => (
-                  <button key={r.id} onClick={() => setItem(r)} className="flex items-center gap-4 text-right bg-white/5 hover:bg-white/10 border border-violet-500/20 hover:border-fuchsia-400/40 rounded-xl p-3 transition-all">
+                  <button key={r.id} onClick={() => setItem(r)} className="flex items-center gap-4 text-right bg-white/5 hover:bg-white/10 border border-fuchsia-500/20 hover:border-fuchsia-400/40 rounded-xl p-3 transition-all">
                     <div className="w-16 h-16 rounded-lg overflow-hidden bg-slate-800 flex items-center justify-center flex-shrink-0">
                       {r.cover ? <img src={r.cover} alt="" className="w-full h-full object-cover" loading="lazy" /> : <PlayCircleIcon className="w-8 h-8 text-fuchsia-400" />}
                     </div>

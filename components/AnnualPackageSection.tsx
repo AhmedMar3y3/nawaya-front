@@ -27,11 +27,11 @@ const AnnualPackageSection: React.FC<AnnualPackageSectionProps> = ({ onBuildPack
                             <div className="relative">
                                 {/* The Main White Square Card */}
                                 <div className="w-32 h-32 md:w-48 md:h-48 bg-white rounded-[2.5rem] shadow-[0_20px_50px_rgba(219,39,119,0.12)] border border-[#fdf2f8] flex items-center justify-center transform transition-all duration-500 group-hover:rotate-6 group-hover:scale-105">
-                                    <StarIcon className="w-16 h-16 md:w-20 md:h-20 text-[#a855f7] fill-current" />
+                                    <StarIcon className="w-16 h-16 md:w-20 md:h-20 text-fuchsia-500 fill-current" />
                                 </div>
 
                                 {/* The Floating Gift Circle Overlap */}
-                                <div className="absolute -bottom-1 -right-1 w-11 h-11 bg-[#a855f7] rounded-xl flex items-center justify-center shadow-xl border-2 border-white">
+                                <div className="absolute -bottom-1 -right-1 w-11 h-11 bg-fuchsia-500 rounded-xl flex items-center justify-center shadow-xl border-2 border-white">
                                     <GiftIcon className="w-5 h-5 text-white" />
                                 </div>
                             </div>
@@ -50,7 +50,7 @@ const AnnualPackageSection: React.FC<AnnualPackageSectionProps> = ({ onBuildPack
 
                             {/* Main Title */}
                             <h2 className="text-2xl md:text-4xl font-black leading-tight text-slate-900">
-                                باقة DR HOPE <span className="text-[#a855f7]">السنوية</span>
+                                باقة دكتور هوب <span className="text-fuchsia-600">السنوية</span>
                             </h2>
 
                             {/* Description */}
@@ -92,7 +92,7 @@ const AnnualPackageSection: React.FC<AnnualPackageSectionProps> = ({ onBuildPack
                                     e.stopPropagation();
                                     onBuildPackage();
                                 }}
-                                className="group/btn relative flex items-center gap-2 bg-gradient-to-r from-[#8143f3] to-[#d9348b] text-white font-black py-2.5 px-6 md:py-4 md:px-10 rounded-full shadow-[0_15px_30px_rgba(217,52,139,0.3)] transition-all duration-500 hover:scale-105 active:scale-95 text-xs md:text-lg w-fit lg:w-auto justify-center tracking-tight mx-auto lg:mx-0"
+                                className="group/btn relative flex items-center gap-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-2.5 px-6 md:py-4 md:px-10 rounded-full shadow-[0_15px_30px_rgba(217,52,139,0.3)] transition-all duration-500 hover:scale-105 active:scale-95 text-xs md:text-lg w-fit lg:w-auto justify-center tracking-tight mx-auto lg:mx-0"
                             >
                                 <ArrowLeftIcon className="w-5 h-5 transform group-hover/btn:-translate-x-1 transition-transform" />
                                 <span>صممي باقتك بنفسك</span>

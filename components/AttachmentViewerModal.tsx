@@ -160,12 +160,12 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   return (
     <div className="fixed inset-0 bg-black/95 z-[100] flex flex-col items-center justify-center p-2 sm:p-4 md:p-10 backdrop-blur-md cursor-pointer" onClick={onClose}>
       <div
-        className="relative max-w-5xl w-full bg-theme-gradient text-slate-200 rounded-3xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-scale-up card-animated-border border border-violet-500/50 transition-all duration-300 cursor-default max-h-[95dvh] sm:max-h-[90dvh]"
+        className="relative max-w-5xl w-full bg-theme-gradient text-slate-200 rounded-3xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-scale-up card-animated-border border border-fuchsia-500/50 transition-all duration-300 cursor-default max-h-[95dvh] sm:max-h-[90dvh]"
         style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex justify-between items-center px-5 py-3 bg-black/20 border-b border-violet-500/30 flex-shrink-0">
+        <div className="flex justify-between items-center px-5 py-3 bg-black/20 border-b border-fuchsia-500/30 flex-shrink-0">
           <div className="flex items-center gap-2">
             <button
               onClick={showInlinePreview ? handleClosePreview : onClose}
@@ -247,7 +247,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
           /* ─── Main Card Panel ─── */
           <div className="flex-grow min-h-[350px] flex flex-col items-center justify-center relative overflow-auto custom-scrollbar p-6 md:p-10">
             <div className="flex flex-col items-center text-center space-y-4 md:space-y-8 animate-fade-in w-full">
-              <div className="w-16 h-16 md:w-24 md:h-24 rounded-full bg-black/20 flex items-center justify-center shadow-inner border border-violet-500/20 relative group">
+              <div className="w-16 h-16 md:w-24 md:h-24 rounded-full bg-black/20 flex items-center justify-center shadow-inner border border-fuchsia-500/20 relative group">
                 <div className="absolute inset-0 bg-fuchsia-500/10 rounded-full blur-2xl group-hover:bg-fuchsia-500/30 transition-all"></div>
                 {isFetchingBlob ? (
                   <div className="w-8 h-8 border-4 border-fuchsia-500/20 border-t-fuchsia-400 rounded-full animate-spin relative z-10"></div>

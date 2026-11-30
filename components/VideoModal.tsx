@@ -105,7 +105,7 @@ const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose }) => {
                   onClick={() => setSelectedVideo(video)}
                   className={`flex items-center gap-x-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 transform hover:scale-105 shadow-md ${selectedVideo?.id === video.id
                     ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white border-none'
-                    : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-violet-500/20'
+                    : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-fuchsia-500/20'
                     }`}
                 >
                   {video.type === 'real_video' ? (
@@ -116,7 +116,7 @@ const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose }) => {
                     </>
                   ) : (
                     <>
-                      <LinkIcon className="w-4 h-4 text-violet-400" />
+                      <LinkIcon className="w-4 h-4 text-fuchsia-400" />
                       <span>{video.title}</span>
                     </>
                   )}
