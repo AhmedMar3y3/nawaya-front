@@ -171,6 +171,7 @@ export interface Workshop {
     instructor: string;
     teacher?: string; // API field
     isFree?: boolean; // Mapped from API is_free
+    isExclusive?: boolean; // Mapped from API is_exclusive: workshop reserved for specific subscribers (no details, gifts or payment for others)
     startDate: string;
     endDate?: string;
     date_range?: string; // API field

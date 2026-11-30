@@ -2,7 +2,7 @@ import { PublicSettings, cairoToday } from '../publicNavigation';
 import React, { useState, useEffect, useMemo, createContext, useContext } from 'react';
 import axios from 'axios';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
-import { User, Workshop, DrhopeData, Notification, SubscriptionStatus, Subscription, Product, Order, OrderStatus, Partner, ConsultationRequest, Theme, ThemeColors, CreditTransaction, PendingGift, Expense, BroadcastCampaign, Review, Country, Cart, CartItem, OrderSummaryResponse, CreateOrderResponse, PaginationMeta, Package, SubscriptionCreateResponse, SubscriptionCreateInput, PaymentProcessResponse, PaymentProcessInput, CharityCreateResponse, CharityCreateInput, CharityProcessInput, EarliestWorkshopData, EarliestWorkshopResponse, YearlySubscriptionResponse } from '../types';
+import { User, Workshop, DrhopeData, Notification, SubscriptionStatus, Subscription, Product, Order, OrderStatus, Partner, ConsultationRequest, Theme, ThemeColors, CreditTransaction, PendingGift, Expense, BroadcastCampaign, Country, Cart, OrderSummaryResponse, CreateOrderResponse, PaginationMeta, Package, SubscriptionCreateResponse, SubscriptionCreateInput, PaymentProcessResponse, PaymentProcessInput, CharityCreateResponse, CharityCreateInput, CharityProcessInput, EarliestWorkshopData, EarliestWorkshopResponse, YearlySubscriptionResponse } from '../types';
 import { normalizePhoneNumber, parseArabicDateRange, parseWorkshopDateTime, getPackageEffectivePrice } from '../utils';
 import { trackEvent } from '../analytics';
 
@@ -315,6 +315,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         instructor: w.teacher || '',
                         teacher: w.teacher,
                         isFree: w.is_free,
+                        // Reserved workshops (only for subscribers of a specific workshop). The dashboard flag is `is_exclusive`; in `npm run dev` titles starting with "لقاء خاص" are treated as reserved so the layout can be previewed.
+                        isExclusive: w.is_exclusive === true || w.is_exclusive === 1 || ((import.meta as any).env?.DEV && typeof w.title === 'string' && w.title.includes('لقاء خاص')),
                         startDate: startDate || w.start_time || '', // Use parsed date or fallback
                         startTime: w.start_time || '',
                         start_time: w.start_time,
@@ -364,7 +366,20 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     });
                 const mappedRecorded = recorded_workshops.map((w: any) => mapWorkshop(w, true));
 
-                setWorkshops([...mappedLive, ...mappedRecorded]);
+                // Preview only (`npm run dev`): a sample reserved workshop so its card/details can be checked; never shown in production.
+                const devSamples: Workshop[] = (import.meta as any).env?.DEV ? [mapWorkshop({
+                    id: 999001,
+                    title: 'لقاء خاص - مشتركي ملتقى الأمل (نموذج تجريبي)',
+                    teacher: 'دكتورة أمل بنت فلاح العتيبي',
+                    is_free: false,
+                    is_exclusive: true,
+                    type_label: 'أونلاين',
+                    date_range: '30 نوفمبر 2030',
+                    start_time: '07:30 م',
+                    country: 'الإمارات العربية المتحدة',
+                    price: 0,
+                }, false)] : [];
+                setWorkshops([...devSamples, ...mappedLive, ...mappedRecorded]);
                 // Robust pagination extraction
                 const pagination = data.data.pagination || data.pagination;
                 setPaginationMeta(pagination || null);

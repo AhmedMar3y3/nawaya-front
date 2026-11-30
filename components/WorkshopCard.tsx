@@ -127,12 +127,12 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
       </div>
       {/* Cover area for ALL recorded workshops: the teaser clip when the dashboard provides demo_video_url, otherwise a unified cover */}
       {workshop.isRecorded && (
-        <div className="relative z-10 bg-black aspect-video rounded-t-2xl overflow-hidden" onClick={teaser ? (e) => e.stopPropagation() : undefined}>
+        <div className="relative z-10 bg-theme-gradient aspect-video rounded-t-2xl overflow-hidden" onClick={teaser ? (e) => e.stopPropagation() : undefined}>
           <span className="absolute top-2 right-2 z-10 px-3 py-1 text-[10px] sm:text-xs font-bold rounded-full bg-gradient-to-r from-purple-800 to-pink-600 text-white shadow ring-1 ring-white/30">مسجلة</span>
           {teaser ? (
             <>
               {teaser.kind === 'video' ? (
-                <video src={teaser.src} controls preload="none" playsInline className="w-full h-full object-contain bg-black" />
+                <video src={`${teaser.src}#t=0.1`} controls preload="metadata" playsInline className="w-full h-full object-contain bg-transparent" />
               ) : teaserPlaying ? (
                 <iframe src={`${teaser.src}${teaser.src.includes('?') ? '&' : '?'}autoplay=1`} title={workshop.title} className="w-full h-full" allow="autoplay; fullscreen; picture-in-picture" />
               ) : (
@@ -309,6 +309,9 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
             ) : workshop.isRecorded ? (
               <div className="text-xs sm:text-sm text-slate-600 font-semibold">متاحة للمشاهدة فور الاشتراك</div>
             ) : null}
+            {workshop.isExclusive && (
+              <div className="self-start text-xs sm:text-sm text-fuchsia-800 font-bold bg-fuchsia-50 px-3 py-1.5 rounded-lg border border-fuchsia-200">خاص بمشتركات ورشة محددة</div>
+            )}
             <button
               onClick={handleOpenDetails}
               className="w-full bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-2.5 px-5 rounded-xl transition-all duration-300 shadow-lg shadow-purple-900/20 hover:shadow-pink-500/30 text-sm"

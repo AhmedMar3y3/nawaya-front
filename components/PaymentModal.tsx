@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { User } from '../types';
-import { CloseIcon, CreditCardIcon, LockClosedIcon, BanknotesIcon, VisaIcon, MastercardIcon, GiftIcon, HeartIcon, ArrowRightIcon } from './icons';
+import { CloseIcon, CreditCardIcon, LockClosedIcon, BanknotesIcon, VisaIcon, MastercardIcon, HeartIcon, ArrowRightIcon } from './icons';
 import { useUser } from '../context/UserContext';
 
 interface PaymentModalProps {

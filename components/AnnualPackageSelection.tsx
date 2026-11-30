@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CloseIcon, StarIcon, GiftIcon, SparklesIcon } from './icons';
+import { CloseIcon, GiftIcon, SparklesIcon } from './icons';
 import { useUser } from '../context/UserContext';
 
 interface AnnualPackageSelectionProps {

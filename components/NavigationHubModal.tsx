@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { UserCircleIcon, VideoIcon, AcademicCapIcon, UsersIcon } from './icons';
+import { UserCircleIcon, VideoIcon, AcademicCapIcon } from './icons';
 
 interface NavigationHubModalProps {
   isOpen?: boolean;

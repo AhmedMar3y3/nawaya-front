@@ -1,21 +1,17 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import axios from 'axios';
 import AudioPlayer from '../components/AudioPlayer';
 import { Workshop, Subscription, User, NoteResource, Recording, ConsultationRequest, SubscriptionStatus } from '../types';
-import { CloseIcon, VideoIcon, CalendarIcon, ChevronDownIcon, EyeIcon, AcademicCapIcon, UserCircleIcon, LightBulbIcon, DocumentTextIcon, StarIcon, ChatBubbleLeftRightIcon, CreditCardIcon, ShieldCheckIcon, TrashIcon, PencilIcon, GlobeAltIcon, ReceiptTaxIcon, CheckCircleIcon, InformationCircleIcon, EnvelopeIcon, PhoneIcon, MusicalNoteIcon, ClockIcon, DownloadIcon, SparklesIcon, LinkIcon } from '../components/icons';
+import { CloseIcon, VideoIcon, CalendarIcon, ChevronDownIcon, EyeIcon, AcademicCapIcon, UserCircleIcon, LightBulbIcon, DocumentTextIcon, StarIcon, CreditCardIcon, PencilIcon, GlobeAltIcon, ReceiptTaxIcon, CheckCircleIcon, InformationCircleIcon, EnvelopeIcon, PhoneIcon, MusicalNoteIcon, ClockIcon, SparklesIcon, LinkIcon } from '../components/icons';
 import { useUser } from '../context/UserContext';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
-import { formatArabicDate, formatArabicTime, isWorkshopExpired, toEnglishDigits, parseArabicDateRange, parseWorkshopDateTime, normalizeArabicText } from '../utils';
-import { CertificateModal } from '../components/CertificateModal';
+import { formatArabicDate, formatArabicTime, isWorkshopExpired, parseArabicDateRange, parseWorkshopDateTime } from '../utils';
 
 
 import { GoogleGenAI, Type } from '@google/genai';
-import { ConfirmationModal } from '../components/ConfirmationModal';
 import { PledgeModal } from '../components/PledgeModal';
 import DebtPaymentModal from '../components/DebtPaymentModal';
 import { trackEvent } from '../analytics';
-import RecordingStatsModal from '../components/RecordingStatsModal';
 
 
 

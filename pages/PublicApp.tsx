@@ -1,14 +1,14 @@
 import IntroAnimation from '../components/IntroAnimation';
 
 import { createPortal } from 'react-dom';
-import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, lazy, memo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, lazy } from 'react';
 import { useUser } from '../context/UserContext';
-import { Page, Workshop, Package, User, Subscription, ConsultationRequest, NoteResource, Recording, PaymentIntent, OrderStatus, SubscriptionStatus, SubscriptionCreateResponse, CharityCreateResponse, EarliestWorkshopData } from '../types';
+import { Page, Workshop, Package, User, Subscription, NoteResource, Recording, PaymentIntent, OrderStatus, SubscriptionStatus, SubscriptionCreateResponse, CharityCreateResponse, EarliestWorkshopData } from '../types';
 import Header from '../components/Header';
 import SiteNotices from '../components/SiteNotices';
 import PublicDestination from './PublicDestination';
 import { publicLinks } from '../publicNavigation';
-import { InformationCircleIcon, CloseIcon, SparklesIcon } from '../components/icons';
+import { CloseIcon, SparklesIcon } from '../components/icons';
 import Footer from '../components/Footer';
 import Toast from '../components/Toast';
 import WhatsAppButton from '../components/WhatsAppButton';
@@ -16,7 +16,6 @@ import Chatbot from '../components/Chatbot';
 import MusicPlayer from '../components/MusicPlayer';
 import AuthModal from '../components/AuthModal';
 import { PrivacyPolicyContent, TermsContent, ShippingPolicyContent, AboutContent } from '../components/LegalContent';
-import Custom404 from '../components/Custom404';
 import { isWorkshopExpired, getPackageEffectivePrice } from '../utils';
 
 // Code Splitting: Lazy load pages and modals for better performance
@@ -49,7 +48,6 @@ const AnnualPackageModalShell: React.FC<{ onClose: () => void; children: React.R
     <DestinationModal title="الباقة السنوية" onClose={onClose} bare>{children}</DestinationModal>
 );
 const PrivateWorkshopRequestModal = lazy(() => import('../components/PrivateWorkshopRequestModal'));
-const DrHopeContactModal = lazy(() => import('../components/DrHopeContactModal'));
 function isPageReload() {
     const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
     return navigation?.type === 'reload';
@@ -79,7 +77,7 @@ const LoadingFallback = () => (
 
 const PublicApp: React.FC = () => {
     const {
-        currentUser, workshops, products, placeOrder, addSubscription, addPendingGift, donateToPayItForward, cart,
+        currentUser, workshops, placeOrder, cart,
         createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop,
         adminLogin, fetchProfile, fetchEarliestWorkshop, isInitialLoading
     } = useUser();

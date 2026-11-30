@@ -1,4 +1,4 @@
-import { Workshop, User, CertificateTemplate, Package } from './types';
+import { Workshop, Package } from './types';
 import { loadScripts } from './utils/scriptLoader';
 
 export const TIMEZONE_LABEL_AR = '(بتوقيت دولة الإمارات العربية المتحدة)';

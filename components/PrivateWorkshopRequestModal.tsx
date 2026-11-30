@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { API_BASE_URL } from '../constants';
 import { CalendarIcon } from './icons';
-import EmptyState from './EmptyState';
 import PublicServiceDialog from './PublicServiceDialog';
 
 const fields = [

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 
 // A more robust version that handles external updates:
 export const useEnglishOnlyInputV2 = (initialValue: string = ''): [string, (newValue: string) => void, boolean] => {

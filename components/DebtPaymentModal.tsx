@@ -1,6 +1,6 @@
 import { markPaymentRedirect } from '../utils';
 import React, { useState, useEffect } from 'react';
-import { CloseIcon, CreditCardIcon, LockClosedIcon, BanknotesIcon, VisaIcon, MastercardIcon, ArrowRightIcon } from './icons';
+import { CloseIcon, CreditCardIcon, LockClosedIcon, BanknotesIcon, VisaIcon, MastercardIcon } from './icons';
 import { API_BASE_URL } from '../constants';
 import { Workshop, Subscription } from '../types';
 

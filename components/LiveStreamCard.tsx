@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { User, SubscriptionStatus } from '../types';
+import { User } from '../types';
 import { VideoIcon, LoginIcon, InformationCircleIcon, CalendarIcon } from './icons';
 import { formatArabicDate, formatArabicTime } from '../utils';
 import { useUser } from '../context/UserContext';
@@ -35,9 +35,6 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
         sub => Number(sub.workshopId) === Number(workshopId) &&
             !sub.isPayItForwardDonation
     );
-
-    // Auto-Join Logic
-    const hasAutoJoined = React.useRef(false);
 
     const getStatusMessage = () => {
         if (isLoading) return "جاري التحقق من حالة الاشتراك...";
