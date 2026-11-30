@@ -79,16 +79,16 @@ const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose }) => {
       onClick={onClose}
     >
       <div
-        className="bg-theme-gradient backdrop-blur-2xl rounded-lg shadow-2xl w-full max-w-3xl border border-violet-500/50 relative overflow-hidden"
+        className="bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] rounded-2xl shadow-2xl w-full max-w-3xl border border-fuchsia-500/30 relative overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         style={{ animation: 'fade-in-up 0.3s ease-out forwards' }}
       >
-        <header className="p-4 flex justify-between items-center border-b border-violet-500/30">
+        <header className="p-4 flex justify-between items-center border-b border-white/10 bg-black/20">
           <h2 className="text-lg font-bold text-white">عرض الفيديو</h2>
           <button
             onClick={onClose}
             aria-label="إغلاق النافذة"
-            className="text-slate-300 bg-slate-800/70 hover:bg-fuchsia-500/80 hover:text-white rounded-full p-2 transition-all duration-300 transform hover:scale-110 shadow-lg border border-slate-600 hover:border-fuchsia-400"
+            className="text-white p-2 rounded-full hover:bg-white/10 transition-colors transform hover:scale-110 shadow-lg border border-slate-600 hover:border-fuchsia-400"
           >
             <CloseIcon className="w-6 h-6" />
           </button>
@@ -105,7 +105,7 @@ const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose }) => {
                   onClick={() => setSelectedVideo(video)}
                   className={`flex items-center gap-x-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 transform hover:scale-105 shadow-md ${selectedVideo?.id === video.id
                     ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white border-none'
-                    : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-violet-500/20'
+                    : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-fuchsia-500/20'
                     }`}
                 >
                   {video.type === 'real_video' ? (
@@ -116,7 +116,7 @@ const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose }) => {
                     </>
                   ) : (
                     <>
-                      <LinkIcon className="w-4 h-4 text-violet-400" />
+                      <LinkIcon className="w-4 h-4 text-fuchsia-400" />
                       <span>{video.title}</span>
                     </>
                   )}

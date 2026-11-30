@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Workshop, Package, SubscriptionStatus } from '../types';
 import { CloseIcon, EyeIcon, AcademicCapIcon, GiftIcon, CalendarIcon, HeartIcon, VideoIcon, ClockIcon, GlobeAltIcon } from './icons';
 import { useUser } from '../context/UserContext';
-import { formatArabicDate, formatWorkshopAddress, formatWorkshopTimeDisplay, formatWorkshopTimezone, isWorkshopExpired, isPackageOfferActive } from '../utils';
+import { EXCLUSIVE_WORKSHOP_MESSAGE, formatArabicDate, formatWorkshopAddress, formatWorkshopTimeDisplay, formatWorkshopTimezone, hasActiveWorkshopSubscription, isWorkshopExpired, isPackageOfferActive } from '../utils';
 import { trackEvent } from '../analytics';
 
 interface WorkshopDetailsModalProps {
@@ -15,11 +15,26 @@ interface WorkshopDetailsModalProps {
     showToast: (message: string, type?: 'success' | 'warning' | 'error') => void;
 }
 
+// Splits dashboard text into lines; a single '' marks a blank line (paragraph break).
+const parseFeatureLines = (html: string): string[] => {
+    const text = new DOMParser().parseFromString(html.replace(/<br\s*\/?>|<\/(p|div|li)>/gi, "\n"), "text/html").body.textContent || "";
+    const out: string[] = [];
+    text.split("\n").map(l => l.replace(/\u00a0/g, " ").trim()).forEach(l => {
+        if (l) out.push(l);
+        else if (out.length && out[out.length - 1] !== '') out.push('');
+    });
+    while (out.length && out[out.length - 1] === '') out.pop();
+    return out;
+};
+
 const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, onClose, onEnrollRequest, onGiftRequest, showToast }) => {
     const { currentUser, drhopeData, fetchWorkshopDetails } = useUser();
     const [details, setDetails] = useState<Workshop | null>(null);
+    const [detailsLoaded, setDetailsLoaded] = useState(false);
 
     const activeWorkshop = details || workshop;
+    const isExclusive = activeWorkshop.is_exclusive === true || workshop.is_exclusive === true;
+    const detailsRestricted = isExclusive && !hasActiveWorkshopSubscription(currentUser, workshop.id);
     const allPackages = activeWorkshop.packages || [];
     const activePackages = useMemo(() => {
         return allPackages.filter(pkg => pkg.isActive !== false);
@@ -47,13 +62,21 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
     });
 
     useEffect(() => {
-        trackEvent('view_workshop_details', { workshopId: workshop.id, workshopTitle: workshop.title }, currentUser || undefined);
-
-        // Fetch full details
+        if (detailsRestricted) return;
+        let cancelled = false;
         fetchWorkshopDetails(workshop.id).then(data => {
-            if (data) setDetails(data);
+            if (cancelled) return;
+            setDetails(data);
+            setDetailsLoaded(true);
         });
-    }, [workshop.id]);
+        return () => { cancelled = true; };
+    }, [detailsRestricted, fetchWorkshopDetails, workshop.id]);
+
+    useEffect(() => {
+        if (details && !detailsRestricted) {
+            trackEvent('view_workshop_details', { workshopId: details.id, workshopTitle: details.title }, currentUser || undefined);
+        }
+    }, [details, detailsRestricted, currentUser]);
 
     const handleEnrollClick = () => {
         if (!selectedPackage || selectedPackage.isActive === false) {
@@ -110,12 +133,15 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
     return (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-50 p-4 cursor-pointer" onClick={onClose}>
             <div
-                className="bg-theme-gradient text-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl border border-violet-500/50 max-h-[85dvh] sm:max-h-[90vh] flex flex-col relative card-animated-border cursor-default"
+                className="bg-theme-gradient text-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl border border-fuchsia-500/50 max-h-[85dvh] sm:max-h-[90vh] flex flex-col relative card-animated-border cursor-default"
                 onClick={(e) => e.stopPropagation()}
                 style={{ '--glow-color': 'var(--color-text-accent)' } as React.CSSProperties}
             >
-                <header className="p-4 flex justify-between items-center border-b border-violet-500/30 flex-shrink-0">
-                    <h2 className="text-lg font-bold text-white truncate pr-4">{activeWorkshop.title}</h2>
+                <header className="p-4 flex justify-between items-center border-b border-fuchsia-500/30 flex-shrink-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                        <h2 className="text-lg font-bold text-white truncate">{activeWorkshop.title}</h2>
+                        {isExclusive && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">حصري</span>}
+                    </div>
                     <button
                         onClick={onClose}
                         aria-label="إغلاق النافذة"
@@ -123,31 +149,37 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         <CloseIcon className="w-6 h-6" />
                     </button>
                 </header>
+                {detailsRestricted || !details ? (
+                    <p role="status" className="p-5 text-sm font-semibold text-slate-100">
+                        {detailsRestricted ? EXCLUSIVE_WORKSHOP_MESSAGE : detailsLoaded ? 'تعذر تحميل تفاصيل الورشة. يرجى المحاولة مرة أخرى.' : 'جاري تحميل تفاصيل الورشة...'}
+                    </p>
+                ) : (
+                <>
 
                 <div className="flex-grow overflow-y-auto p-3 sm:p-6">
                     {dateDisplay && (
-                        <div className="mb-4 p-4 bg-black/20 rounded-lg flex items-center gap-x-6 border border-slate-700">
+                        <div className="mb-2.5 p-3 sm:p-4 bg-black/20 rounded-xl flex items-center gap-x-4 sm:gap-x-6 border border-slate-700">
                             {activeWorkshop.isRecorded ? (
-                                <VideoIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
+                                <VideoIcon className="w-8 h-8 sm:w-12 sm:h-12 text-fuchsia-400 flex-shrink-0" />
                             ) : (
-                                <CalendarIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
+                                <CalendarIcon className="w-8 h-8 sm:w-12 sm:h-12 text-fuchsia-400 flex-shrink-0" />
                             )}
                             <div>
                                 <h3 className="text-sm font-bold text-slate-400">{dateLabel}</h3>
-                                <p className="text-lg font-bold text-white">{dateDisplay}</p>
+                                <p className="text-base sm:text-lg font-bold text-white">{dateDisplay}</p>
                             </div>
                         </div>
                     )}
 
                     {!activeWorkshop.isRecorded && (activeWorkshop.start_time || activeWorkshop.startTime) && (
-                        <div className="mb-4 p-4 bg-black/20 rounded-lg flex items-center gap-x-6 border border-slate-700">
-                            <ClockIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
+                        <div className="mb-2.5 p-3 sm:p-4 bg-black/20 rounded-xl flex items-center gap-x-4 sm:gap-x-6 border border-slate-700">
+                            <ClockIcon className="w-8 h-8 sm:w-12 sm:h-12 text-fuchsia-400 flex-shrink-0" />
                             <div>
                                 <h3 className="text-sm font-bold text-slate-400">توقيت الورشة</h3>
-                                <p className="text-lg font-bold text-white">
+                                <p className="text-base sm:text-lg font-bold text-white">
                                     {formatWorkshopTimeDisplay(activeWorkshop.start_time || activeWorkshop.startTime, activeWorkshop.end_time || activeWorkshop.endTime)}
                                 </p>
-                                <p className="text-xs text-slate-400 mt-1 font-semibold">
+                                <p className="text-sm text-slate-400 mt-0.5 font-semibold">
                                     {formatWorkshopTimezone(activeWorkshop.country)}
                                 </p>
                             </div>
@@ -155,8 +187,8 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                     )}
 
                     {activeWorkshop.location !== 'مسجلة' && (activeWorkshop.address || activeWorkshop.hotelName || activeWorkshop.hallName) && (
-                        <div className="mb-4 p-4 bg-black/20 rounded-lg flex items-center gap-x-6 border border-slate-700">
-                            <GlobeAltIcon className="w-12 h-12 text-fuchsia-400 flex-shrink-0" />
+                        <div className="mb-2.5 p-3 sm:p-4 bg-black/20 rounded-xl flex items-center gap-x-4 sm:gap-x-6 border border-slate-700">
+                            <GlobeAltIcon className="w-8 h-8 sm:w-12 sm:h-12 text-fuchsia-400 flex-shrink-0" />
                             <div>
                                 <h3 className="text-sm font-bold text-slate-400">مكان الإنعقاد</h3>
                                 <p className="text-base sm:text-lg font-bold text-white">
@@ -196,10 +228,10 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                             <div className="mt-6 text-center border-t border-white/20 pt-4">
                                 <p className="text-sm text-slate-400">السعر</p>
                                 {activeWorkshop.isFree ? (
-                                    <span className="block text-3xl sm:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-violet-300 to-fuchsia-400 my-2">مجاناً</span>
+                                    <span className="block text-3xl sm:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-fuchsia-300 to-fuchsia-400 my-2">مجاناً</span>
                                 ) : (
                                     <>
-                                        <span className="block text-3xl sm:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-violet-300 to-fuchsia-400 my-2">{activeWorkshop.price}</span>
+                                        <span className="block text-3xl sm:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-fuchsia-300 to-fuchsia-400 my-2">{activeWorkshop.price}</span>
                                         <p className="text-xs sm:text-sm text-slate-400">{activeWorkshop.currency || 'درهم'} / وما يعادله من عملات اخري</p>
                                     </>
                                 )}
@@ -249,11 +281,11 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                     {isSelected && <div className="w-2.5 h-2.5 bg-fuchsia-400 rounded-full"></div>}
                                                 </div>
                                                 <div className="flex-1">
-                                                    <h4 className={`font-bold text-sm text-slate-100 text-center ${isInactive ? 'line-through' : ''}`}>
+                                                    <h4 className={`font-bold text-base text-slate-100 text-right ${isInactive ? 'line-through' : ''}`}>
                                                         {pkg.name}
                                                     </h4>
                                                 </div>
-                                                <div className="text-left">
+                                                <div className="text-left whitespace-nowrap">
                                                     <div className={isInactive ? 'line-through opacity-60' : ''}>
                                                         {isOfferActive ? (
                                                             <div className="flex items-center gap-x-2">
@@ -269,18 +301,32 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                             </div>
 
                                             <div className="mt-3 pr-8">
-                                                {Array.isArray(pkg.features) ? (
-                                                    <ul className="space-y-1 text-slate-300 text-sm">
-                                                        {pkg.features.map(f =>
-                                                            <li key={f} className="flex items-center gap-x-2">
-                                                                <svg className="w-4 h-4 text-green-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                                                                <span>{f}</span>
-                                                            </li>
-                                                        )}
-                                                    </ul>
-                                                ) : (
-                                                    <div className="text-slate-300 text-sm" dangerouslySetInnerHTML={{ __html: pkg.features }} />
-                                                )}
+                                                {(() => {
+                                                    const lines: string[] = Array.isArray(pkg.features)
+                                                        ? (pkg.features as string[])
+                                                        : parseFeatureLines(String(pkg.features || ''));
+                                                    const blank = lines.indexOf('');
+                                                    // Text before the first blank line = an intro note (whatever it says); the rest = checklist items.
+                                                    const early = !Array.isArray(pkg.features) && blank > 0 ? lines.slice(0, blank) : [];
+                                                    const rest = (blank > 0 && early.length ? lines.slice(blank + 1) : lines).filter(l => l !== '');
+                                                    return (
+                                                        <>
+                                                            {early.length > 0 && (
+                                                                <div className="mb-3 text-sm font-bold text-fuchsia-100 bg-fuchsia-500/15 border border-fuchsia-400/40 px-3 py-2 rounded-xl space-y-0.5">
+                                                                    {early.map(l => <p key={l}>{l}</p>)}
+                                                                </div>
+                                                            )}
+                                                            <ul className="space-y-1.5 text-slate-200 text-sm">
+                                                                {rest.map(f => (
+                                                                    <li key={f} className="flex items-start gap-x-2">
+                                                                        <svg className="w-4 h-4 mt-0.5 text-fuchsia-300 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
+                                                                        <span>{f}</span>
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        </>
+                                                    );
+                                                })()}
 
                                                 {isOfferActive && pkg.availability && pkg.availability.endDate && (
                                                     <p className="text-xs text-fuchsia-300 mt-2 text-center">
@@ -296,7 +342,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                             {/* Gift Workshop Display - Moved Below Packages */}
                             {(activeWorkshop.has_gift_workshop && activeWorkshop.gift_workshop) && (
                                 <div className="mt-8">
-                                    <div className="relative border-2 border-yellow-400 rounded-xl p-4 bg-fuchsia-900/5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[0_0_15px_rgba(250,204,21,0.1)]">
+                                    <div className="relative border-2 border-fuchsia-400 rounded-xl p-4 bg-fuchsia-900/5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[0_0_15px_rgba(217,70,239,0.15)]">
 
                                         <div className="flex items-start gap-4 w-full sm:w-auto">
                                             <div className="w-12 h-12 rounded-lg bg-fuchsia-500/10 border border-fuchsia-500/20 flex items-center justify-center flex-shrink-0">
@@ -329,30 +375,24 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                             </div>
                                         </div>
 
-                                        <div className="flex-shrink-0 w-full sm:w-auto">
-                                            <div className="bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white font-bold px-6 py-2 rounded-lg shadow-lg text-center transform rotate-0 sm:-rotate-2 hover:rotate-0 transition-transform duration-300 animate-bounce flex items-center justify-center gap-x-2">
-                                                <GiftIcon className="w-5 h-5" />
-                                                <span>هدية</span>
-                                            </div>
-                                        </div>
-                                    </div>
+                                                                            </div>
                                 </div>
                             )}
                         </div>
                     )}
 
                     {((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy) && (
-                        <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
-                            <h4 className="text-sm font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
-                            <div className="text-slate-300 space-y-2 workshop-policy-content" dangerouslySetInnerHTML={{ __html: ((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy) }} />
+                        <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-sm">
+                            <h4 className="text-base font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
+                            <div className="text-slate-300 leading-8 workshop-policy-content [&_b]:block [&_strong]:block [&_b]:mt-5 [&_strong]:mt-5 [&_b]:mb-1 [&_strong]:mb-1 [&_b]:text-white [&_strong]:text-white [&_b:first-child]:mt-0 [&_strong:first-child]:mt-0" dangerouslySetInnerHTML={{ __html: String((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy).replace(/(<\/(?:b|strong)>)\s*(?:&nbsp;)?\s*:\s*/gi, '$1') }} />
                         </div>
                     )}
                     {!(activeWorkshop as any).workshop_policy && !activeWorkshop.workshop_returning_policy && (
                         <>
                             {activeWorkshop.isRecorded ? (
                                 drhopeData.recordedWorkshopTerms && (
-                                    <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
-                                        <h4 className="text-sm font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
+                                    <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-sm">
+                                        <h4 className="text-base font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
                                         <ul className="list-decimal list-inside space-y-2 text-slate-300">
                                             {drhopeData.recordedWorkshopTerms.split('\n').map((line, index) => (
                                                 <li key={index}>{line}</li>
@@ -362,8 +402,8 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                 )
                             ) : (
                                 drhopeData.liveWorkshopRefundPolicy && (
-                                    <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
-                                        <h4 className="text-sm font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
+                                    <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-sm">
+                                        <h4 className="text-base font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
                                         <ul className="list-decimal list-inside space-y-2 text-slate-300">
                                             {drhopeData.liveWorkshopRefundPolicy.split('\n').map((line, index) => (
                                                 <li key={index}>{line}</li>
@@ -378,7 +418,9 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                 </div>
                 <div className="flex-shrink-0 flex flex-col gap-4">
 
-                    <footer className={`p-4 pb-6 sm:pb-4 border-t border-violet-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-2 gap-4'}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
+                    {isExclusive ? (
+                        <p className="border-t border-fuchsia-500/30 p-4 text-sm font-semibold text-amber-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
+                    ) : <footer className={`p-4 pb-6 sm:pb-4 border-t border-fuchsia-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-2 gap-4'}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
                         {!activeWorkshop.isFree && (
                             <button
                                 onClick={handleGiftClick}
@@ -394,8 +436,10 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         >
                             {activeWorkshop.isFree ? 'اشتراك مجاني' : expiredSub ? 'تجديد الاشتراك لنفسي' : 'إهداء الورشة لنفسي'}
                         </button>
-                    </footer>
+                    </footer>}
                 </div>
+                </>
+                )}
             </div>
         </div >
     );

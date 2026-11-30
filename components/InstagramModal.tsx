@@ -18,16 +18,16 @@ const InstagramModal: React.FC<InstagramModalProps> = ({ isOpen, onClose }) => {
       onClick={onClose}
     >
       <div 
-        className="bg-theme-gradient backdrop-blur-2xl rounded-2xl shadow-2xl w-full max-w-lg border border-violet-500/50 relative flex flex-col text-center max-h-[85vh] sm:max-h-[90vh] overflow-hidden"
+        className="bg-gradient-to-br from-[#2e0235] via-[#3b0764] to-[#4c1d95] rounded-2xl shadow-2xl w-full max-w-lg border border-fuchsia-500/30 relative flex flex-col text-center max-h-[85vh] sm:max-h-[90vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         style={{ animation: 'fade-in-up 0.3s ease-out forwards' }}
       >
-        <header className="p-4 flex justify-between items-center border-b border-violet-500/30 flex-shrink-0">
-          <h2 className="text-lg font-bold text-white">بثوث انستجرام</h2>
+        <header className="p-4 flex justify-between items-center border-b border-white/10 bg-black/20 flex-shrink-0">
+          <h2 className="text-lg font-bold text-white">لقاءات إنستغرام المباشرة</h2>
           <button 
             onClick={onClose} 
             aria-label="إغلاق النافذة"
-            className="text-slate-300 bg-slate-800/70 hover:bg-fuchsia-500/80 hover:text-white rounded-full p-2 transition-all duration-300 transform hover:scale-110 shadow-lg border border-slate-600 hover:border-fuchsia-400"
+            className="text-white p-2 rounded-full hover:bg-white/10 transition-colors transform hover:scale-110 shadow-lg border border-slate-600 hover:border-fuchsia-400"
           >
             <CloseIcon className="w-6 h-6" />
           </button>

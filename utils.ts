@@ -1,7 +1,18 @@
-import { Workshop, User, CertificateTemplate, Package } from './types';
+import { Workshop, User, CertificateTemplate, Package, SubscriptionStatus } from './types';
 import { loadScripts } from './utils/scriptLoader';
 
 export const TIMEZONE_LABEL_AR = '(بتوقيت دولة الإمارات العربية المتحدة)';
+export const EXCLUSIVE_WORKSHOP_MESSAGE = 'هذه الورشة حصرية ومتاحة لمستخدمين محددين فقط.';
+
+export function hasActiveWorkshopSubscription(user: User | null, workshopId: number): boolean {
+    return user?.subscriptions.some(sub =>
+        Number(sub.workshopId) === Number(workshopId) &&
+        sub.isApproved &&
+        (sub.status === SubscriptionStatus.ACTIVE || sub.status === SubscriptionStatus.COMPLETED) &&
+        !sub.isExpired &&
+        !sub.isPayItForwardDonation
+    ) ?? false;
+}
 
 declare const jspdf: any;
 declare const html2canvas: any;
@@ -80,6 +91,42 @@ export const formatWorkshopTimeDisplay = (startTime?: string, endTime?: string):
     return `من ${formattedStart} إلى ${formattedEnd}`;
   }
   return `الساعة ${formattedStart}`;
+};
+
+/**
+ * Builds a "multi-timezone" line for a workshop start time.
+ * Kuwait / Saudi / Qatar / Bahrain are UTC+3, UAE / Oman are UTC+4.
+ * Returns null when the workshop country or time can't be understood, so nothing is shown.
+ */
+export const formatMultiZoneTimeLine = (startTime?: string, country?: string): string | null => {
+  if (!startTime || !country) return null;
+  const c = country.trim();
+  const plus3 = ['الكويت', 'السعودية', 'المملكة العربية السعودية', 'قطر', 'البحرين'];
+  const plus4 = ['الإمارات', 'الإمارات العربية المتحدة', 'عمان', 'سلطنة عمان'];
+  let base: number;
+  if (plus3.some(n => c.includes(n))) base = 3;
+  else if (plus4.some(n => c.includes(n))) base = 4;
+  else return null;
+
+  const t = startTime.toLowerCase().trim();
+  const m = t.match(/(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  let h = parseInt(m[1], 10);
+  const min = m[2];
+  const pm = t.includes('pm') || t.includes('مساء');
+  const am = t.includes('am') || t.includes('صباح');
+  if (pm && h < 12) h += 12;
+  if (am && h === 12) h = 0;
+
+  const fmt = (hour24: number) => {
+    const hh = ((hour24 % 24) + 24) % 24;
+    const period = hh >= 12 ? 'م' : 'ص';
+    const h12 = hh % 12 === 0 ? 12 : hh % 12;
+    return `${h12}:${min} ${period}`;
+  };
+  const kuwait = h + (3 - base);
+  const uae = h + (4 - base);
+  return `الكويت والسعودية والبحرين وقطر ${fmt(kuwait)} · الإمارات وعمان ${fmt(uae)}`;
 };
 
 /**
@@ -623,4 +670,63 @@ export const normalizeArabicText = (text: string): string => {
     .replace(/ة/g, 'ه')
     .replace(/\s+/g, ' ')
     .trim();
+};
+
+
+/**
+ * Workshop-level offer info for the listing cards (no prices are shown on cards).
+ * Returns null when there is no active offer.
+ */
+export const getWorkshopCardOffer = (w: {
+  is_offer?: boolean; offer_price?: number | null; offer_percent?: number | null;
+  offer_expiry_date?: string | null; offer_occasion?: string | null; price?: number;
+}): { occasion: string | null; percent: number | null; daysLeft: number | null } | null => {
+  const hasOffer = w.is_offer === true || (typeof w.offer_price === 'number' && w.offer_price > 0);
+  if (!hasOffer) return null;
+  let daysLeft: number | null = null;
+  if (w.offer_expiry_date) {
+    const end = new Date(w.offer_expiry_date).getTime();
+    if (!isNaN(end)) {
+      if (end < Date.now()) return null;
+      daysLeft = Math.max(1, Math.ceil((end - Date.now()) / 86400000));
+    }
+  }
+  let percent: number | null = typeof w.offer_percent === 'number' && w.offer_percent > 0 ? Math.round(w.offer_percent) : null;
+  if (percent === null && typeof w.offer_price === 'number' && w.price && w.price > 0 && w.offer_price < w.price) {
+    percent = Math.round((1 - w.offer_price / w.price) * 100);
+  }
+  return { occasion: w.offer_occasion || null, percent, daysLeft };
+};
+
+/** Turns a teaser URL into something a <video> or <iframe> can play. */
+export const getTeaserEmbed = (url?: string | null): { kind: 'video' | 'iframe'; src: string } | null => {
+  if (!url || !url.trim()) return null;
+  const u = url.trim();
+  let m = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]{6,})/);
+  if (m) return { kind: 'iframe', src: `https://www.youtube.com/embed/${m[1]}` };
+  m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (m) return { kind: 'iframe', src: `https://player.vimeo.com/video/${m[1]}` };
+  return { kind: 'video', src: u };
+};
+
+
+/**
+ * Detects in-app browsers (WhatsApp, Instagram, Facebook, Snapchat, TikTok, Line...)
+ * which often block pop-ups and third-party frames.
+ */
+export const isInAppBrowser = (): boolean => {
+  if (typeof navigator === 'undefined') return false;
+  return /FBAN|FBAV|Instagram|Snapchat|TikTok|Line\/|WhatsApp|MicroMessenger|Twitter/i.test(navigator.userAgent || '');
+};
+
+export const PENDING_PAYMENT_KEY = 'nawaya_payment_redirect';
+
+/** Returns the URL only if it is a normal web link (blocks javascript:, data:, etc.). */
+export const safeExternalUrl = (url?: string | null): string => {
+  const u = (url || '').trim();
+  return /^https?:\/\//i.test(u) ? u : '#';
+};
+
+export const markPaymentRedirect = (): void => {
+  try { localStorage.setItem(PENDING_PAYMENT_KEY, String(Date.now())); } catch (e) { /* ignore */ }
 };

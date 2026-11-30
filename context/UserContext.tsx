@@ -1,3 +1,4 @@
+import { PublicSettings, cairoToday } from '../publicNavigation';
 import React, { useState, useEffect, useMemo, createContext, useContext } from 'react';
 import axios from 'axios';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
@@ -82,7 +83,9 @@ interface UserContextType {
     users: User[];
     workshops: Workshop[];
     paginationMeta: PaginationMeta | null;
+    workshopListStatus: 'loading' | 'success' | 'error';
     fetchWorkshops: (options?: { page?: number; type?: string; search?: string }) => Promise<void>;
+    refreshWorkshops: () => Promise<void>;
     fetchWorkshopDetails: (id: number) => Promise<Workshop | null>;
     earliestWorkshop: EarliestWorkshopData | null;
     fetchEarliestWorkshop: () => Promise<EarliestWorkshopData | null>;
@@ -90,6 +93,8 @@ interface UserContextType {
     partners: Partner[];
     countries: Country[];
     drhopeData: DrhopeData;
+    publicSettings: PublicSettings;
+    cairoDate: string;
     activeTheme: ThemeColors;
     notifications: Notification[];
     consultationRequests: ConsultationRequest[];
@@ -168,7 +173,7 @@ interface UserContextType {
     deletePartner: (id: string) => void;
     addBroadcastToHistory: (campaign: Omit<BroadcastCampaign, 'id' | 'timestamp'>) => BroadcastCampaign;
     fetchDrHopeContent: () => Promise<void>;
-    fetchProducts: () => Promise<void>;
+    fetchProducts: () => Promise<boolean>;
     fetchPartners: () => Promise<void>;
 
     // Expenses
@@ -200,11 +205,11 @@ interface UserContextType {
     createOrder: (paymentMethod: 'online' | 'bank_transfer') => Promise<CreateOrderResponse>;
 
     // New Subscription Actions
-    createSubscription: (input: SubscriptionCreateInput) => Promise<SubscriptionCreateResponse | null>;
+    createSubscription: (input: SubscriptionCreateInput, onFailure?: (message: string) => void) => Promise<SubscriptionCreateResponse | null>;
     processSubscriptionPayment: (input: PaymentProcessInput) => Promise<PaymentProcessResponse | null>;
 
     // Charity Actions
-    buyCharitySeats: (input: CharityCreateInput) => Promise<CharityCreateResponse | null>;
+    buyCharitySeats: (input: CharityCreateInput, onFailure?: (message: string) => void) => Promise<CharityCreateResponse | null>;
     processCharityPayment: (input: CharityProcessInput) => Promise<PaymentProcessResponse | null>;
 
     annualPackageWorkshops: Workshop[];
@@ -215,6 +220,8 @@ interface UserContextType {
 
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
+
+const WORKSHOPS_CACHE_KEY = "nawaya_workshops_cache_v1";
 
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [currentUser, setCurrentUser] = useState<User | null>(() => {
@@ -231,9 +238,14 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [workshops, setWorkshops] = useState<Workshop[]>(initialWorkshops);
     const [earliestWorkshop, setEarliestWorkshop] = useState<EarliestWorkshopData | null>(null);
     const [paginationMeta, setPaginationMeta] = useState<PaginationMeta | null>(null);
+    const [workshopListStatus, setWorkshopListStatus] = useState<UserContextType['workshopListStatus']>('loading');
     const [products, setProducts] = useState<Product[]>(initialProducts);
     const [partners, setPartners] = useState<Partner[]>(initialPartners);
     const [pendingGifts, setPendingGifts] = useState<PendingGift[]>([]);
+    const [publicSettings, setPublicSettings] = useState<PublicSettings>({ announcements: [], workshop_discounts: [], social: {} });
+    const [cairoDate, setCairoDate] = useState(cairoToday);
+    const settingsFetchedAt = React.useRef(0);
+    const settingsInFlight = React.useRef(false);
     const [drhopeData, setDrhopeData] = useState<DrhopeData>(initialDrhopeData);
     const [consultationRequests, setConsultationRequests] = useState<ConsultationRequest[]>([]);
     const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -251,9 +263,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [countriesDebugInfo, setCountriesDebugInfo] = useState<string>('');
 
     // Request Deduplication: Prevent concurrent API calls
-    const fetchWorkshopsInProgress = React.useRef(false);
+    const workshopRequest = React.useRef(0);
     const fetchDrHopeContentInProgress = React.useRef(false);
-    const fetchProductsInProgress = React.useRef(false);
+    const productsRequest = React.useRef<Promise<boolean> | null>(null);
     const fetchPartnersInProgress = React.useRef(false);
     const fetchProfileRequest = React.useRef<Promise<any> | null>(null);
     const fetchEarliestWorkshopRequest = React.useRef<Promise<EarliestWorkshopData | null> | null>(null);
@@ -268,35 +280,41 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Moved useEffects to bottom to fix hosting issues
 
-    const fetchWorkshops = React.useCallback(async (options?: { page?: number; type?: string; search?: string }) => {
-        // Prevent concurrent calls
-        if (fetchWorkshopsInProgress.current) {
-            console.log('[fetchWorkshops] Request already in progress, skipping...');
-            return;
+    const lastWorkshopQuery = React.useRef<{ page?: number; type?: string; search?: string }>();
+    const fetchWorkshops = React.useCallback(async (options?: { page?: number; type?: string; search?: string }, refresh = false) => {
+        lastWorkshopQuery.current = options;
+        const requestId = ++workshopRequest.current;
+        const isDefaultList = !options?.type && !options?.search && (!options?.page || options.page === 1);
+        setWorkshopListStatus('loading');
+        if (isDefaultList && !refresh) {
+            try {
+                const cached = JSON.parse(localStorage.getItem(WORKSHOPS_CACHE_KEY) || 'null');
+                if (Array.isArray(cached?.workshops) && cached.workshops.length > 0 && Date.now() - cached.t < 24 * 60 * 60 * 1000) {
+                    setWorkshops(cached.workshops);
+                    setPaginationMeta(cached.pagination || null);
+                    setWorkshopListStatus('success');
+                }
+            } catch { /* ignore an unavailable or invalid cache */ }
         }
-
-        fetchWorkshopsInProgress.current = true;
         try {
             const queryParams = new URLSearchParams();
             queryParams.append('per_page', '10');
             if (options?.page) queryParams.append('page', options.page.toString());
             if (options?.type) queryParams.append('type', options.type);
             if (options?.search) queryParams.append('search', options.search);
-            queryParams.append('_t', Date.now().toString());
 
             const url = `${API_BASE_URL}${API_ENDPOINTS.GENERAL.WORKSHOPS}?${queryParams.toString()}`;
             const response = await fetch(url, {
                 cache: 'no-store',
                 headers: {
-                    'Accept': 'application/json',
-                    'Cache-Control': 'no-cache, no-store, must-revalidate',
-                    'Pragma': 'no-cache'
+                    'Accept': 'application/json'
                 }
             });
             if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
 
             const data = await response.json();
-            if (data.key === 'success' && data.data) {
+            if (requestId !== workshopRequest.current) return;
+            if (data.key === 'success' && Array.isArray(data.data?.live_workshops) && Array.isArray(data.data?.recorded_workshops)) {
                 const { live_workshops = [], recorded_workshops = [] } = data.data;
 
                 // Helper to map API workshop to our Workshop type
@@ -309,6 +327,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         instructor: w.teacher || '',
                         teacher: w.teacher,
                         isFree: w.is_free,
+                        is_exclusive: w.is_exclusive === true,
                         startDate: startDate || w.start_time || '', // Use parsed date or fallback
                         startTime: w.start_time || '',
                         start_time: w.start_time,
@@ -328,12 +347,20 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         zoomLink: w.online_link || w.zoom_link || '',
                         isVisible: true,
                         has_multiple_packages: w.has_multiple_packages,
+                        demo_video_url: w.demo_video_url || null,
+                        is_offer: w.is_offer,
+                        offer_price: w.offer_price,
+                        offer_percent: w.offer_percent,
+                        offer_expiry_date: w.offer_expiry_date,
+                        offer_occasion: w.offer_occasion || w.offer_title || null,
                         price: w.price || 0,
+                        image: w.image,
                         currency: w.currency || w.currency_symbol || w.currency_name || w.currency_code || 'درهم',
                         packages: [],
                         reviews: [],
                         certificatesIssued: true,
                         has_gift_workshop: w.has_gift_workshop,
+                        time_zones: w.time_zones || w.timezones,
                         gift_workshop: w.gift_workshop,
                         created_at: w.created_at,
                     };
@@ -353,20 +380,26 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 setWorkshops([...mappedLive, ...mappedRecorded]);
                 // Robust pagination extraction
                 const pagination = data.data.pagination || data.pagination;
-                if (pagination) {
-                    setPaginationMeta(pagination);
+                setPaginationMeta(pagination || null);
+                setWorkshopListStatus('success');
+                // Remember the default list (first page, no filter/search) so the next visit shows it instantly
+                if (isDefaultList) {
+                    try {
+                        localStorage.setItem(WORKSHOPS_CACHE_KEY, JSON.stringify({ t: Date.now(), workshops: [...mappedLive, ...mappedRecorded], pagination: pagination || null }));
+                    } catch { /* storage full or blocked: ignore */ }
                 }
             } else {
-                setWorkshops([]);
-                setPaginationMeta(null);
+                throw new Error('Invalid workshops response');
             }
-        } catch (error) {
+        } catch {
+            if (requestId !== workshopRequest.current) return;
             setWorkshops([]);
             setPaginationMeta(null);
-        } finally {
-            fetchWorkshopsInProgress.current = false;
+            setWorkshopListStatus('error');
         }
     }, []);
+
+    const refreshWorkshops = React.useCallback(() => fetchWorkshops(lastWorkshopQuery.current, true), [fetchWorkshops]);
 
     const fetchAnnualPackageWorkshops = React.useCallback(async () => {
         try {
@@ -450,8 +483,11 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 const details: Workshop = {
                     ...(existing || {}), // Start with existing data if available
                     id: w.id, // Ensure ID matches
+                    is_exclusive: typeof w.is_exclusive === 'boolean' ? w.is_exclusive : existing?.is_exclusive ?? false,
                     title: w.title || existing?.title || '',
                     description: w.description,
+                    demo_video_url: w.demo_video_url || existing?.demo_video_url,
+                    image: w.image || existing?.image,
                     subject_of_discussion: w.subject_of_discussion,
                     workshop_returning_policy: w.workshop_returning_policy || w.workshop_policy,
                     date_range: w.date_range,
@@ -469,6 +505,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     isVisible: true,
                     has_gift_workshop: w.has_gift_workshop,
                     gift_workshop: w.gift_workshop,
+                    time_zones: w.time_zones || w.timezones || existing?.time_zones,
                 } as Workshop;
 
                 return details;
@@ -568,18 +605,24 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 return res.json();
             };
 
-            // Fetch Dr Hope Specifics (Videos, Gallery, Insta, Reviews)
+            // Fetch Dr Hope videos, gallery, and Instagram links.
             const results = await Promise.allSettled([
                 fetchData(API_ENDPOINTS.DRHOPE.ALL_VIDEOS),
                 fetchData(API_ENDPOINTS.DRHOPE.GALLERY),
                 fetchData(API_ENDPOINTS.DRHOPE.INSTAGRAM_LIVES),
-                fetchData(API_ENDPOINTS.DRHOPE.REVIEWS)
+                fetchData(API_ENDPOINTS.DRHOPE.PRESS),
+                fetchData(API_ENDPOINTS.DRHOPE.LETTERS)
             ]);
 
             setDrhopeData(prev => {
                 const newData = { ...prev };
 
-                const [videosRes, galleryRes, instaRes, reviewsRes] = results;
+                const [videosRes, galleryRes, instaRes, pressRes, lettersRes] = results;
+                const mapItems = (res: any) => (res.status === 'fulfilled' && res.value.key === 'success' && Array.isArray(res.value.data))
+                    ? res.value.data.map((i: any) => ({ id: String(i.id), title: i.title || '', description: i.description || i.text || i.content, image: i.image || i.photo, url: i.url || i.link, source: i.source, date: i.date }))
+                    : undefined;
+                const pressItems = mapItems(pressRes); if (pressItems) newData.press = pressItems;
+                const lettersItems = mapItems(lettersRes); if (lettersItems) newData.letters = lettersItems;
 
                 // Videos
                 if (videosRes.status === 'fulfilled' && videosRes.value.key === 'success') {
@@ -605,11 +648,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     }));
                 }
 
-                // Reviews
-                if (reviewsRes.status === 'fulfilled' && reviewsRes.value.key === 'success') {
-                    newData.reviews = reviewsRes.value.data;
-                }
-
                 return newData;
             });
 
@@ -623,38 +661,39 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     }, []);
 
-    const fetchProducts = React.useCallback(async () => {
-        if (fetchProductsInProgress.current) return;
+    const fetchProducts = React.useCallback(() => {
+        if (productsRequest.current) return productsRequest.current;
+        if (Date.now() - lastProductsFetch.current < CACHE_DURATION) return Promise.resolve(true);
 
-        const now = Date.now();
-        if (now - lastProductsFetch.current < CACHE_DURATION && products.length > 0) return;
+        const load = async () => {
+            try {
+                const token = localStorage.getItem('auth_token');
+                const headers: HeadersInit = { Accept: 'application/json' };
+                if (token) headers.Authorization = `Bearer ${token}`;
 
-        fetchProductsInProgress.current = true;
-        try {
-            const token = localStorage.getItem('auth_token');
-            const headers: HeadersInit = { 'Accept': 'application/json', 'Content-Type': 'application/json' };
-            if (token) headers['Authorization'] = `Bearer ${token}`;
+                const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.DRHOPE.PRODUCTS}?page=1`, { headers });
+                if (!response.ok) return false;
+                const result = await response.json();
+                const rows = Array.isArray(result.data) ? result.data : result.data?.data;
+                if (result.key !== 'success' || !Array.isArray(rows)) return false;
 
-            const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.DRHOPE.PRODUCTS}`, { headers });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const productData = await res.json();
-
-            if (productData.key === 'success' && Array.isArray(productData.data)) {
-                const mappedProducts: Product[] = productData.data.map((p: any) => ({
-                    id: p.id,
-                    name: p.title,
-                    price: Number(p.price),
-                    imageUrl: p.image,
-                    description: p.description
-                }));
-                setProducts(mappedProducts);
+                setProducts(rows.map(product => ({
+                    id: product.id,
+                    name: product.title,
+                    price: Number(product.price),
+                    imageUrl: product.image,
+                    description: product.description,
+                })));
                 lastProductsFetch.current = Date.now();
+                return true;
+            } catch {
+                return false;
             }
-        } catch (e) {
-            console.error('[fetchProducts] failed:', e);
-        } finally {
-            fetchProductsInProgress.current = false;
-        }
+        };
+
+        const request = load().finally(() => { productsRequest.current = null; });
+        productsRequest.current = request;
+        return request;
     }, []);
 
     const fetchPartners = React.useCallback(async () => {
@@ -694,6 +733,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }, []);
 
     const fetchSettings = React.useCallback(async () => {
+        if (settingsInFlight.current) return;
+        settingsInFlight.current = true;
         try {
             const url = `${API_BASE_URL}${API_ENDPOINTS.GENERAL.SETTINGS}?_t=${Date.now()}`;
 
@@ -711,11 +752,36 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             if (data.key === 'success' && data.data) {
                 const settings = data.data;
+                settingsFetchedAt.current = Date.now();
+                setPublicSettings({
+                    announcements: Array.isArray(settings.announcements) ? settings.announcements : [],
+                    workshop_discounts: Array.isArray(settings.workshop_discounts) ? settings.workshop_discounts : [],
+                    social: {
+                        facebook: settings.facebook, instagram: settings.instagram, tiktok: settings.tiktok,
+                        snapchat: settings.snapchat, whatsapp: settings.whatsapp, twitter: settings.twitter,
+                    },
+                });
 
                 setDrhopeData(prev => ({
                     ...prev,
                     introText: settings.welcome_message || prev.introText,
+                    workshopMedia: Array.isArray(settings.workshop_media) ? settings.workshop_media.map((f: any, i: number) => ({
+                        id: String(f.id ?? i),
+                        title: f.title || f.name || '',
+                        cover: f.cover || f.image || undefined,
+                        videos: Array.isArray(f.videos) ? f.videos.map((v: any, j: number) => ({ id: String(v.id ?? j), title: v.title || `فيديو ${j + 1}`, url: v.url || v.video_url || '', type: v.type })).filter((v: any) => v.url) : [],
+                        photos: Array.isArray(f.photos) ? f.photos.map((p: any) => (typeof p === 'string' ? p : (p?.url || p?.image || ''))).filter(Boolean) : [],
+                    })) : prev.workshopMedia,
+                    resources: Array.isArray(settings.resources) ? settings.resources.map((r: any, i: number) => ({
+                        id: String(r.id ?? i),
+                        title: r.title || r.name || '',
+                        description: r.description || undefined,
+                        cover: r.cover || r.image || undefined,
+                        blocks: Array.isArray(r.blocks) ? r.blocks.filter((b: any) => ['text', 'video', 'image', 'file', 'link'].includes(b?.type)).map((b: any) => ({ type: b.type, title: b.title || undefined, text: b.text || undefined, url: b.url || undefined })) : [],
+                    })) : prev.resources,
+                    bio: settings.biography || settings.bio || settings.about_drhope || settings.drhope_bio || prev.bio,
                     logoUrl: settings.logo || prev.logoUrl,
+                    tickerMessages: Array.isArray(settings.ticker_messages) ? settings.ticker_messages.map((m: any) => typeof m === 'string' ? m : (m?.text || m?.message || '')).filter(Boolean) : (prev.tickerMessages || []),
                     whatsappNumber: settings.whatsapp || settings.phone || prev.whatsappNumber || '966581234567',
                     companyPhone: settings.phone || prev.companyPhone,
                     companyAddress: settings.address || prev.companyAddress,
@@ -731,7 +797,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         ...prev.consultationSettings,
                         defaultDurationMinutes: prev.consultationSettings?.defaultDurationMinutes || 50,
                         defaultFee: prev.consultationSettings?.defaultFee || 450,
-                        consultationsEnabled: settings.is_consultation_enabled === "1" || settings.is_consultation_enabled === 1
+                        consultationsEnabled: [true, 1, "1"].includes(settings.is_consultation_enabled)
                     },
                     annualPackageSettings: {
                         isEnabled: settings.is_yearly_subscription_enabled === true,
@@ -741,11 +807,27 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         allowedWorkshops: settings.allowed_workshop_ids || []
                     }
                 }));
-            } else {
             }
-        } catch (error) {
+        } catch {
+            // Keep the most recent successful settings response until the next refresh.
+        } finally {
+            settingsInFlight.current = false;
         }
     }, []);
+
+    useEffect(() => {
+        const refresh = () => {
+            if (document.visibilityState !== 'visible') return;
+            setCairoDate(cairoToday());
+            if (Date.now() - settingsFetchedAt.current >= 5 * 60_000) void fetchSettings();
+        };
+        const timer = window.setInterval(refresh, 30_000);
+        document.addEventListener('visibilitychange', refresh);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', refresh);
+        };
+    }, [fetchSettings]);
 
     // Removed synchronizing effect that cleared currentUser on refresh
 
@@ -1978,7 +2060,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     }, [currentUser]);
 
-    const createSubscription = async (input: SubscriptionCreateInput): Promise<SubscriptionCreateResponse | null> => {
+    const createSubscription = async (input: SubscriptionCreateInput, onFailure?: (message: string) => void): Promise<SubscriptionCreateResponse | null> => {
         try {
             const token = localStorage.getItem('auth_token');
             if (!token) return null;
@@ -2002,7 +2084,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUBSCRIPTIONS.CREATE}`, {
                 method: 'POST',
-                headers: { 'Authorization': `Bearer ${token}` },
+                headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
                 body: formData
             });
 
@@ -2022,6 +2104,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 }
                 return rawData;
             }
+            if (typeof data.msg === 'string' && data.msg) onFailure?.(data.msg);
             return null;
         } catch (error) {
 
@@ -2044,7 +2127,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUBSCRIPTIONS.PROCESS}`, {
                 method: 'POST',
-                headers: { 'Authorization': `Bearer ${token}` },
+                headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
                 body: formData
             });
 
@@ -2059,7 +2142,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     };
 
-    const buyCharitySeats = async (input: CharityCreateInput): Promise<CharityCreateResponse | null> => {
+    const buyCharitySeats = async (input: CharityCreateInput, onFailure?: (message: string) => void): Promise<CharityCreateResponse | null> => {
         try {
             const token = localStorage.getItem('auth_token');
             if (!token) return null;
@@ -2070,7 +2153,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUBSCRIPTIONS.BUY_CHARITY}`, {
                 method: 'POST',
-                headers: { 'Authorization': `Bearer ${token}` },
+                headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
                 body: formData
             });
 
@@ -2078,6 +2161,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (response.ok && data.key === 'success') {
                 return data.data;
             }
+            if (typeof data.msg === 'string' && data.msg) onFailure?.(data.msg);
             return null;
         } catch (error) {
 
@@ -2096,7 +2180,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUBSCRIPTIONS.PROCESS_CHARITY}`, {
                 method: 'POST',
-                headers: { 'Authorization': `Bearer ${token}` },
+                headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
                 body: formData
             });
 
@@ -2136,8 +2220,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 await Promise.allSettled([
                     fetchCountries(),
                     fetchSettings(),
-                    fetchWorkshops(),
-                    fetchDrHopeContent()
+                    workshopRequest.current === 0 ? fetchWorkshops() : undefined,
+                    fetchDrHopeContent(),
+                    fetchEarliestWorkshop()
                 ]);
             } finally {
                 setIsInitialLoading(false);
@@ -2204,7 +2289,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }, [currentUser?.id, logout]); // Optimized dependencies
 
     const value: UserContextType = useMemo(() => ({
-        currentUser, users, workshops, products, partners, drhopeData, activeTheme, notifications, consultationRequests, pendingGifts, expenses,
+        currentUser, users, workshops, products, partners, drhopeData, publicSettings, cairoDate, activeTheme, notifications, consultationRequests, pendingGifts, expenses,
         broadcastHistory,
         countries,
         countriesDebugInfo,
@@ -2214,7 +2299,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addUser, updateUser, deleteUser, restoreUser, permanentlyDeleteUser, convertToInternalCredit,
         findUserByCredential, checkRegistrationAvailability,
 
-        addWorkshop, updateWorkshop, deleteWorkshop, restoreWorkshop, permanentlyDeleteWorkshop, fetchWorkshops, fetchWorkshopDetails, earliestWorkshop, fetchEarliestWorkshop, paginationMeta,
+        addWorkshop, updateWorkshop, deleteWorkshop, restoreWorkshop, permanentlyDeleteWorkshop, fetchWorkshops, refreshWorkshops, fetchWorkshopDetails, earliestWorkshop, fetchEarliestWorkshop, paginationMeta, workshopListStatus,
 
         addSubscription, updateSubscription, deleteSubscription, restoreSubscription, permanentlyDeleteSubscription, transferSubscription, reactivateSubscription,
 
@@ -2256,9 +2341,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         isInitialLoading
     }), [
-        currentUser, users, workshops, products, partners, drhopeData, activeTheme, notifications, consultationRequests, pendingGifts, expenses, broadcastHistory, cart, paginationMeta, countries, countriesDebugInfo, annualPackageWorkshops,
-        createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop, fetchEarliestWorkshop, fetchDrHopeContent, isInitialLoading, fetchAnnualPackageWorkshops, createYearlySubscription,
-        login, logout, register, fetchProfile, updateProfile, payForConsultation, adminLogin, fetchWorkshops, fetchWorkshopDetails, fetchCart, addToCart, updateCartItem, removeFromCart, fetchOrderSummary, createOrder,
+        currentUser, users, workshops, products, partners, drhopeData, publicSettings, cairoDate, activeTheme, notifications, consultationRequests, pendingGifts, expenses, broadcastHistory, cart, paginationMeta, countries, countriesDebugInfo, annualPackageWorkshops,
+        createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop, fetchEarliestWorkshop, fetchDrHopeContent, isInitialLoading, fetchAnnualPackageWorkshops, createYearlySubscription, workshopListStatus,
+        login, logout, register, fetchProfile, updateProfile, payForConsultation, adminLogin, fetchWorkshops, refreshWorkshops, fetchWorkshopDetails, fetchCart, addToCart, updateCartItem, removeFromCart, fetchOrderSummary, createOrder,
         markNotificationAsRead, deleteNotification, fetchNotifications, addConsultationRequest // Added critical memoized functions
     ]);
 

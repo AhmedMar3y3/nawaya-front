@@ -732,13 +732,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
 
     return (
         <div className="fixed inset-0 bg-black bg-opacity-70 flex justify-center items-center z-[60] p-4 transition-opacity duration-300" onClick={onClose}>
-            <div className="bg-theme-gradient text-slate-200 rounded-lg shadow-2xl w-full max-w-4xl border border-violet-500/50 max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
-                <header className="p-4 flex justify-between items-center border-b border-violet-500/30 flex-shrink-0">
+            <div className="bg-theme-gradient text-slate-200 rounded-lg shadow-2xl w-full max-w-4xl border border-fuchsia-500/50 max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+                <header className="p-4 flex justify-between items-center border-b border-fuchsia-500/30 flex-shrink-0">
                     <h2 className="text-xl font-bold text-white">الملف الشخصي</h2>
                     <button onClick={onClose} className="p-2 rounded-full hover:bg-white/10"><CloseIcon className="w-6 h-6" /></button>
                 </header>
 
-                <div className="px-4 sm:px-10 py-4 sm:py-6 bg-black/10 border-b border-violet-500/10">
+                <div className="px-4 sm:px-10 py-4 sm:py-6 bg-black/10 border-b border-fuchsia-500/10">
                     {/* Mobile: compact horizontal card, Desktop: existing layout */}
                     <div className="flex flex-row md:flex-row gap-4 items-start">
                         {/* Avatar */}
@@ -760,7 +760,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                             type="text"
                                             value={editName}
                                             onChange={e => setEditName(e.target.value)}
-                                            className="bg-black/40 border border-violet-500/30 rounded-lg px-3 py-2 text-white focus:border-fuchsia-500 outline-none transition-colors w-full"
+                                            className="bg-black/40 border border-fuchsia-500/30 rounded-lg px-3 py-2 text-white focus:border-fuchsia-500 outline-none transition-colors w-full"
                                             placeholder="الاسم الكامل"
                                         />
                                     </div>
@@ -770,7 +770,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                             type="email"
                                             value={editEmail}
                                             onChange={e => setEditEmail(e.target.value)}
-                                            className="bg-black/40 border border-violet-500/30 rounded-lg px-3 py-2 text-white ltr-input focus:border-fuchsia-500 outline-none transition-colors w-full"
+                                            className="bg-black/40 border border-fuchsia-500/30 rounded-lg px-3 py-2 text-white ltr-input focus:border-fuchsia-500 outline-none transition-colors w-full"
                                             placeholder="email@example.com"
                                         />
                                     </div>
@@ -779,7 +779,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                         <select
                                             value={editCountryCode}
                                             onChange={e => setEditCountryCode(e.target.value)}
-                                            className="bg-black/40 border border-violet-500/30 rounded-lg px-3 py-2 text-white focus:border-fuchsia-500 outline-none transition-colors w-full appearance-none cursor-pointer"
+                                            className="bg-black/40 border border-fuchsia-500/30 rounded-lg px-3 py-2 text-white focus:border-fuchsia-500 outline-none transition-colors w-full appearance-none cursor-pointer"
                                             style={{ color: 'white', backgroundColor: '#1a1a1a' }}
                                         >
                                             <option value="" disabled>اختر الدولة</option>
@@ -796,7 +796,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                             type="tel"
                                             value={editPhone}
                                             onChange={e => setEditPhone(e.target.value.replace(/\D/g, ''))}
-                                            className="bg-black/40 border border-violet-500/30 rounded-lg px-3 py-2 text-white ltr-input focus:border-fuchsia-500 outline-none transition-colors w-full"
+                                            className="bg-black/40 border border-fuchsia-500/30 rounded-lg px-3 py-2 text-white ltr-input focus:border-fuchsia-500 outline-none transition-colors w-full"
                                             placeholder="50XXXXXXX"
                                         />
                                     </div>
@@ -903,7 +903,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                     {/* Desktop (sm+): normal horizontal flex row */}
                     <nav className="grid grid-cols-2 sm:flex sm:space-x-4 px-4 sm:px-6">
                         <button onClick={() => setActiveView('my_workshops')} className={`${tabClass('my_workshops')} justify-center sm:justify-start`}><AcademicCapIcon className="w-5 h-5" /><span className="truncate">ورشاتي واستشاراتي</span></button>
+                        {/* تبويب «قبس من نور» مخفي مؤقتًا بطلب العميلة — يُعاد بإلغاء التعليق عن السطر التالي
                         <button onClick={() => setActiveView('hope_reflections')} className={`${tabClass('hope_reflections')} justify-center sm:justify-start `}><SparklesIcon className="w-5 h-5" /><span>قبس من نور</span></button>
+                        */}
 
                         <button onClick={() => setActiveView('recommendations')} className={`${tabClass('recommendations')}    col-span-2 sm:col-span-1 justify-center sm:justify-start`}><LightBulbIcon className="w-5 h-5" /><span className="truncate">ورشات مقترحة لك</span></button>
                     </nav>
