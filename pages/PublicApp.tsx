@@ -568,7 +568,6 @@ const PublicApp: React.FC = () => {
     const handleNavigate = useCallback((target: Page | string) => {
         if (target === Page.PROFILE) {
             if (currentUser) {
-                fetchProfile(); // Sync profile data before opening
                 setIsProfileOpen(true);
             } else {
                 handleLoginClick(false);
@@ -579,7 +578,7 @@ const PublicApp: React.FC = () => {
         else if (target === Page.BOUTIQUE) updatePath('/boutique');
         else if (target === 'cart') updatePath('/boutique/cart');
         else if (target === Page.WORKSHOPS) updatePath('/');
-    }, [currentUser, fetchProfile, handleLoginClick, updatePath]);
+    }, [currentUser, handleLoginClick, updatePath]);
 
     const openDestination = useCallback((path: string) => {
         switch (path) {
