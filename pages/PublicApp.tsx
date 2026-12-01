@@ -158,9 +158,6 @@ const PublicApp: React.FC = () => {
 
     const finishIntro = useCallback(() => {
         setIntroStage('done');
-        if (initialHubOpenRef.current) return;
-        initialHubOpenRef.current = true;
-        setIsNavigationHubOpen(true);
     }, []);
 
     useEffect(() => {
@@ -277,6 +274,28 @@ const PublicApp: React.FC = () => {
         }
     }, [currentUser, postLoginPaymentIntent, postLoginGiftIntent, postLoginAnnualPackageIntent]);
 
+    // A live broadcast exists (online workshop with the live link set in the dashboard) - this decides whether the hub shows the live button
+    const liveLinkExists = !!(currentUser && earliestWorkshop && earliestWorkshop.package_type !== 'onsite' && String(earliestWorkshop.online_link || '').trim());
+    // ...and this user is subscribed to it - she gets the live prompt instead of the hub
+    const isSubscribedToEarliest = !!(earliestWorkshop && (earliestWorkshop.is_subscribed || (currentUser?.subscriptions || []).some(
+        sub => Number(sub.workshopId) === Number(earliestWorkshop.id) && sub.status !== 'REFUNDED' && !sub.isPayItForwardDonation
+    )));
+    const hasLiveForUser = liveLinkExists && isSubscribedToEarliest;
+    const hasLiveForUserRef = useRef(false);
+    hasLiveForUserRef.current = hasLiveForUser;
+
+    // "Where would you like to go?" opens automatically only for logged-in users (after the intro).
+    // It waits a moment for the live data to load, and is skipped when the live prompt is shown instead.
+    useEffect(() => {
+        if (introStage !== 'done' || !currentUser || initialHubOpenRef.current) return;
+        const timer = window.setTimeout(() => {
+            if (initialHubOpenRef.current) return;
+            initialHubOpenRef.current = true;
+            if (!hasLiveForUserRef.current) setIsNavigationHubOpen(true);
+        }, 1200);
+        return () => window.clearTimeout(timer);
+    }, [introStage, currentUser]);
+
     // Live-stream prompt: for subscribers only, and only when the live link is set in the dashboard.
     // It shows on every page load / login while the link exists; closing it only hides it until the next load.
     const livePromptDismissedRef = useRef(false);
@@ -285,9 +304,10 @@ const PublicApp: React.FC = () => {
         if (!earliestWorkshop || livePromptDismissedRef.current) return;
         const isPreview = (import.meta as any).env?.DEV && new URLSearchParams(window.location.search).get('preview_live_prompt') === '1';
         if (isPreview) { setShowLivePrompt(true); return; }
-        if (!earliestWorkshop.is_subscribed || earliestWorkshop.package_type === 'onsite' || !String(earliestWorkshop.online_link || '').trim()) { setShowLivePrompt(false); return; }
+        if (!hasLiveForUser) { setShowLivePrompt(false); return; }
         setShowLivePrompt(true);
-    }, [currentUser, earliestWorkshop]);
+        setIsNavigationHubOpen(false);
+    }, [currentUser, earliestWorkshop, hasLiveForUser]);
 
     const closeLivePrompt = () => {
         livePromptDismissedRef.current = true;
@@ -1245,6 +1265,7 @@ const PublicApp: React.FC = () => {
             {isCvModalOpen && <Suspense fallback={null}><CvModal isOpen={isCvModalOpen} onClose={() => setIsCvModalOpen(false)} /></Suspense>}
             {isNavigationHubOpen && <Suspense fallback={null}><NavigationHubModal
                 onClose={() => setIsNavigationHubOpen(false)}
+                hasActiveLiveStream={liveLinkExists}
                 userFullName={currentUser?.fullName}
                 onNavigate={(target) => {
                     setIsNavigationHubOpen(false);

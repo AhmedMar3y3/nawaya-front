@@ -87,19 +87,20 @@ const NavigationHubModal: React.FC<NavigationHubModalProps> = ({ isOpen = true, 
           <p className="text-slate-300 sm:text-lg mb-8">إلى أين تودّين الذهاب؟</p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-          <NavigationButton
-            onClick={() => handleNavigation('live')}
-            icon={VideoIcon}
-            title="البث المباشر (زووم)"
-            subtitle={hasActiveLiveStream ? "اضغطي للانضمام فوراً" : "خاص بالمشتركات"}
-            isLive={hasActiveLiveStream}
-          />
+        <div className={`grid grid-cols-1 gap-4 sm:gap-6 ${hasActiveLiveStream ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+          {hasActiveLiveStream && (
+            <NavigationButton
+              onClick={() => handleNavigation('live')}
+              icon={VideoIcon}
+              title="البث المباشر (زووم)"
+              subtitle="اضغطي للانضمام فوراً"
+              isLive={hasActiveLiveStream}
+            />
+          )}
           <NavigationButton
             onClick={() => handleNavigation('profile')}
             icon={UserCircleIcon}
             title="ملفي الشخصي"
-            subtitle="خاص بالمشتركات"
           />
           <NavigationButton
             onClick={() => handleNavigation('new')}
