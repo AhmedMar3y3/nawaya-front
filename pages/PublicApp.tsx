@@ -15,6 +15,7 @@ import WhatsAppButton from '../components/WhatsAppButton';
 import Chatbot from '../components/Chatbot';
 import MusicPlayer from '../components/MusicPlayer';
 import AuthModal from '../components/AuthModal';
+import PaymentResultModal, { clearPaymentRedirect, readPaymentRedirect } from '../components/PaymentResultModal';
 import LinkSoonModal from '../components/LinkSoonModal';
 import { PrivacyPolicyContent, TermsContent, ShippingPolicyContent, AboutContent } from '../components/LegalContent';
 import Custom404 from '../components/Custom404';
@@ -89,6 +90,9 @@ const PublicApp: React.FC = () => {
         createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop,
         adminLogin, fetchProfile, fetchEarliestWorkshop, isInitialLoading, refreshWorkshops
     } = useUser();
+
+    const [paymentRedirect, setPaymentRedirect] = useState(readPaymentRedirect);
+    const closePaymentResult = useCallback(() => { clearPaymentRedirect(); setPaymentRedirect(null); }, []);
 
     // Navigation State
     const [currentPage, setCurrentPage] = useState<Page>(Page.WORKSHOPS);
@@ -196,7 +200,7 @@ const PublicApp: React.FC = () => {
     }, []);
 
     useEffect(() => {
-        if (['/index.php', '/index.html'].includes(window.location.pathname)) updatePath('/', true);
+        if (['/index.php', '/index.html'].includes(window.location.pathname)) { window.history.replaceState(window.history.state, '', '/' + window.location.search + window.location.hash); updatePath('/', true); }
         const pop = () => updatePath(window.location.pathname);
         window.addEventListener('popstate', pop);
         return () => window.removeEventListener('popstate', pop);
@@ -312,27 +316,27 @@ const PublicApp: React.FC = () => {
     // "Where would you like to go?" opens automatically only for logged-in users (after the intro).
     // It waits a moment for the live data to load, and is skipped when the live prompt is shown instead.
     useEffect(() => {
-        if (introStage !== 'done' || !currentUser || initialHubOpenRef.current) return;
+        if (introStage !== 'done' || !currentUser || initialHubOpenRef.current || paymentRedirect) return;
         const timer = window.setTimeout(() => {
             if (initialHubOpenRef.current) return;
             initialHubOpenRef.current = true;
             if (!hasLiveForUserRef.current) setIsNavigationHubOpen(true);
         }, 1200);
         return () => window.clearTimeout(timer);
-    }, [introStage, currentUser]);
+    }, [introStage, currentUser, paymentRedirect]);
 
     // Live-stream prompt: for subscribers only, and only when the live link is set in the dashboard.
     // It shows on every page load / login while the link exists; closing it only hides it until the next load.
     const livePromptDismissedRef = useRef(false);
     useEffect(() => {
-        if (!currentUser) { livePromptDismissedRef.current = false; setShowLivePrompt(false); return; }
+        if (!currentUser || paymentRedirect) { livePromptDismissedRef.current = false; setShowLivePrompt(false); return; }
         if (!earliestWorkshop || livePromptDismissedRef.current) return;
         const isPreview = (import.meta as any).env?.DEV && new URLSearchParams(window.location.search).get('preview_live_prompt') === '1';
         if (isPreview) { setShowLivePrompt(true); return; }
         if (!hasLiveForUser) { setShowLivePrompt(false); return; }
         setShowLivePrompt(true);
         setIsNavigationHubOpen(false);
-    }, [currentUser, earliestWorkshop, hasLiveForUser]);
+    }, [currentUser, earliestWorkshop, hasLiveForUser, paymentRedirect]);
 
     const closeLivePrompt = () => {
         livePromptDismissedRef.current = true;
@@ -344,7 +348,8 @@ const PublicApp: React.FC = () => {
         if (!currentUser) return;
         const params = new URLSearchParams(window.location.search);
         if (params.get('open') !== 'profile') return;
-        window.history.replaceState({}, '', window.location.pathname);
+        params.delete('open');
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}${params.toString() ? `?${params}` : ''}${window.location.hash}`);
         fetchProfile();
         setIsProfileOpen(true);
     }, [currentUser]);
@@ -1077,6 +1082,7 @@ const PublicApp: React.FC = () => {
                 onPrivacyClick={() => setLegalModalContent({ title: 'سياسة الخصوصية', content: <PrivacyPolicyContent /> })}
             />
 
+            {paymentRedirect && !isAuthModalOpen && <PaymentResultModal redirect={paymentRedirect} authLoading={isInitialLoading} user={currentUser} onClose={closePaymentResult} onLogin={() => handleLoginClick()} onProfile={() => { closePaymentResult(); if (currentUser) { fetchProfile(); setIsProfileOpen(true); } else handleLoginClick(); }} />}
             <AuthModal
                 isOpen={isAuthModalOpen}
                 onClose={handleAuthModalClose}
