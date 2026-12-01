@@ -275,6 +275,16 @@ const PublicApp: React.FC = () => {
         }
     }, [currentUser, postLoginPaymentIntent, postLoginGiftIntent, postLoginAnnualPackageIntent]);
 
+    // Open the profile after returning from the payment result page (/?open=profile)
+    useEffect(() => {
+        if (!currentUser) return;
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('open') !== 'profile') return;
+        window.history.replaceState({}, '', window.location.pathname);
+        fetchProfile();
+        setIsProfileOpen(true);
+    }, [currentUser]);
+
     // Handle Admin Impersonation Link
     useEffect(() => {
         const searchParams = new URLSearchParams(window.location.search);
