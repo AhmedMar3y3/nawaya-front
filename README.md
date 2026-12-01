@@ -12,6 +12,23 @@ To enable the chatbot, set `GEMINI_API_KEY` in `.env.local`. Vite embeds this va
 
 Run `npm run build` to generate `dist/`. Run `npm run preview` to serve the build locally.
 
+## Backend environments
+
+The frontend automatically selects its backend from the browser hostname at runtime.
+No Vercel variables, project settings, or special staging build command are needed.
+
+| Frontend hostname | Backend |
+| --- | --- |
+| `nawayaevent.com`, `www.nawayaevent.com` | `https://dashboard.nawayaevent.com` |
+| All other hosts, including staging Vercel domains, previews and localhost | `https://staging.nawayaevent.com` |
+
+Use the normal `npm run build` command for every deployment. The same `dist/`
+works on both staging and production. `APP_ENV`, `VERCEL_ENV`,
+`VERCEL_TARGET_ENV`, and `VITE_API_BASE_URL` do not control backend selection.
+Production backend access requires an exact production hostname match; subdomains
+and preview URLs use staging. If the production frontend gains another domain,
+add its exact hostname to `utils/backend.ts`.
+
 ## Project layout
 
 - `pages/` contains public routes and page-level flows.
