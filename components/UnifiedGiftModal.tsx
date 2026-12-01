@@ -3,15 +3,15 @@ import React, { useState, useMemo } from 'react';
 import { Workshop, Package } from '../types';
 import { CloseIcon, HeartIcon, GiftIcon, UserIcon, PlusCircleIcon, TrashIcon, ArrowRightIcon } from './icons';
 import { useUser } from '../context/UserContext';
-import { toEnglishDigits, getPackageEffectivePrice } from '../utils';
+import { toEnglishDigits, getPackageEffectivePrice, hasGroupPricing, getGroupEffectivePrice, getGroupMinSeats } from '../utils';
 
 interface UnifiedGiftModalProps {
     workshop: Workshop;
     selectedPackage: Package | null;
     onClose: () => void;
     onBack?: () => void;
-    onProceed: (data: { type: 'friend' | 'fund'; recipients?: any[]; giftMessage?: string; seats?: number; totalAmount: number }) => void;
-    initialData?: { type: 'friend' | 'fund'; recipients?: any[]; seats?: number };
+    onProceed: (data: { type: 'friend' | 'fund'; recipients?: any[]; giftMessage?: string; seats?: number; totalAmount: number; includeSelf?: boolean; tier?: 'individual' | 'group' }) => void;
+    initialData?: { type: 'friend' | 'fund'; recipients?: any[]; seats?: number; includeSelf?: boolean; tier?: 'individual' | 'group' };
 }
 
 interface Recipient {
@@ -23,7 +23,7 @@ interface Recipient {
 }
 
 const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedPackage, onClose, onBack, onProceed, initialData }) => {
-    const { countries } = useUser();
+    const { countries, currentUser } = useUser();
     const [activeTab, setActiveTab] = useState<'friend' | 'fund'>(initialData?.type || 'friend');
 
     // Friend Gift State (Multiple individual recipients)
@@ -41,7 +41,11 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
     const [fundSeats, setFundSeats] = useState(initialData?.seats || 0);
     const [error, setError] = useState('');
 
-    const pricePerSeat = getPackageEffectivePrice(selectedPackage, workshop.price ?? 0);
+    const individualPrice = getPackageEffectivePrice(selectedPackage, workshop.price ?? 0);
+    const includeSelf = initialData?.includeSelf === true;
+    const useGroupTier = initialData?.tier === 'group' && hasGroupPricing(selectedPackage);
+    const groupMin = getGroupMinSeats(selectedPackage);
+    const groupPrice = getGroupEffectivePrice(selectedPackage);
 
     // --- Friend Logic ---
     const addRecipientField = () => {
@@ -62,10 +66,12 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
     };
 
     // --- Totals ---
-    const totalAmount = useMemo(() => {
-        const count = activeTab === 'friend' ? friendRecipients.length : fundSeats;
-        return count * pricePerSeat;
-    }, [activeTab, friendRecipients.length, fundSeats, pricePerSeat]);
+    const seatCount = activeTab === 'friend' ? friendRecipients.length + (includeSelf ? 1 : 0) : fundSeats;
+    const groupApplies = useGroupTier && groupPrice !== null && seatCount >= groupMin;
+    const pricePerSeat = groupApplies ? groupPrice! : individualPrice;
+    const totalAmount = seatCount * pricePerSeat;
+    const regularTotal = seatCount * individualPrice;
+    const remainingForGroup = useGroupTier ? Math.max(0, groupMin - seatCount) : 0;
 
     const handleProceed = (e: React.FormEvent) => {
         e.preventDefault();
@@ -95,7 +101,9 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                 type: 'friend',
                 recipients: formattedRecipients,
                 giftMessage: '',
-                totalAmount: totalAmount
+                totalAmount: totalAmount,
+                includeSelf,
+                tier: useGroupTier ? 'group' : 'individual'
             });
         } else {
             if (fundSeats <= 0) {
@@ -105,7 +113,8 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
             onProceed({
                 type: 'fund',
                 seats: fundSeats,
-                totalAmount: totalAmount
+                totalAmount: totalAmount,
+                tier: useGroupTier ? 'group' : 'individual'
             });
         }
     };
@@ -141,14 +150,14 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                 <div className="p-4 flex gap-3 bg-black/20">
                     <button
                         onClick={() => setActiveTab('friend')}
-                        className={`flex-1 py-3 px-4 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 border ${activeTab === 'friend' ? 'bg-purple-800 border-purple-600 text-white shadow-[0_0_15px_rgba(107,33,168,0.4)]' : 'bg-transparent border-transparent text-slate-400 hover:bg-white/5'}`}
+                        className={`flex-1 py-3 px-4 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 border outline-none focus:outline-none focus-visible:ring-0 ${activeTab === 'friend' ? 'bg-gradient-to-r from-purple-800 to-pink-600 border-fuchsia-500/40 text-white shadow-lg shadow-purple-900/30' : 'bg-fuchsia-900/30 border-fuchsia-500/50 text-fuchsia-200 hover:bg-fuchsia-500/30'}`}
                     >
                         <UserIcon className="w-5 h-5" />
-                        <span>لصديقة (أو أكثر)</span>
+                        <span>{includeSelf ? 'لنفسي وصديقاتي' : 'لصديقة (أو أكثر)'}</span>
                     </button>
                     <button
                         onClick={() => setActiveTab('fund')}
-                        className={`flex-1 py-3 px-4 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 border ${activeTab === 'fund' ? 'bg-purple-800 border-purple-600 text-white shadow-[0_0_15px_rgba(107,33,168,0.4)]' : 'bg-transparent border-transparent text-slate-400 hover:bg-white/5'}`}
+                        className={`flex-1 py-3 px-4 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 border outline-none focus:outline-none focus-visible:ring-0 ${activeTab === 'fund' ? 'bg-gradient-to-r from-purple-800 to-pink-600 border-fuchsia-500/40 text-white shadow-lg shadow-purple-900/30' : 'bg-fuchsia-900/30 border-fuchsia-500/50 text-fuchsia-200 hover:bg-fuchsia-500/30'}`}
                     >
                         <HeartIcon className="w-5 h-5" />
                         <span>إحسان</span>
@@ -165,6 +174,16 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                                     يمكنك إضافة أكثر من صديقة. سيتم إرسال الهدية لكل واحدة منهن بشكل منفصل.
                                 </p>
                             </div>
+
+                            {includeSelf && (
+                                <div className="bg-fuchsia-500/15 border border-fuchsia-400/40 p-4 rounded-2xl flex items-center gap-3">
+                                    <UserIcon className="w-6 h-6 text-fuchsia-300 flex-shrink-0" />
+                                    <div className="text-right">
+                                        <p className="text-xs font-bold text-fuchsia-300">أنتِ</p>
+                                        <p className="text-white font-bold">{currentUser?.fullName || 'حسابك'}</p>
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Recipients List */}
                             <div className="space-y-4">
@@ -215,16 +234,16 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                                                     <select
                                                         value={recipient.countryCode}
                                                         onChange={e => updateRecipient(recipient.id, 'countryCode', e.target.value)}
-                                                        className={`${inputClass} !bg-white !text-black border-slate-600 cursor-pointer`}
-                                                        style={{ color: 'black', backgroundColor: 'white' }}
+                                                        className={`${inputClass} cursor-pointer`}
+                                                        style={{ colorScheme: 'dark' }}
                                                     >
-                                                        <option value="" disabled className="text-gray-500 bg-white" style={{ color: '#6b7280', backgroundColor: 'white' }}>اختر الدولة</option>
+                                                        <option value="" disabled style={{ color: '#94a3b8', backgroundColor: '#2e0235' }}>اختر الدولة</option>
                                                         {countries.map(c => (
-                                                            <option key={c.id} value={c.code} className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>
+                                                            <option key={c.id} value={c.code} style={{ color: 'white', backgroundColor: '#2e0235' }}>
                                                                 {c.name} (+{c.code})
                                                             </option>
                                                         ))}
-                                                        <option value="OTHER" className="text-black bg-white" style={{ color: 'black', backgroundColor: 'white' }}>أخرى</option>
+                                                        <option value="OTHER" style={{ color: 'white', backgroundColor: '#2e0235' }}>أخرى</option>
                                                     </select>
                                                 </div>
 
@@ -293,6 +312,21 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
 
                 {/* Footer */}
                 <footer className="p-5 border-t border-fuchsia-500/20 bg-black/40 rounded-b-2xl">
+                    {useGroupTier && remainingForGroup > 0 && (
+                        <p className="text-fuchsia-200 text-sm text-center mb-3">سجّلي مع {remainingForGroup} {remainingForGroup === 1 ? 'أخرى' : 'أخريات'} لتفعيل سعر المجموعات.</p>
+                    )}
+                    {groupApplies && regularTotal > totalAmount && (
+                        <div className="flex justify-between items-center mb-2 px-1 text-sm">
+                            <span className="text-slate-400">السعر العادي</span>
+                            <span className="text-slate-400 line-through">{regularTotal.toFixed(2)}</span>
+                        </div>
+                    )}
+                    {groupApplies && regularTotal > totalAmount && (
+                        <div className="flex justify-between items-center mb-2 px-1 text-sm">
+                            <span className="text-fuchsia-300">وفّرتِ</span>
+                            <span className="text-fuchsia-300">{(regularTotal - totalAmount).toFixed(2)}</span>
+                        </div>
+                    )}
                     <div className="flex justify-between items-center mb-4 px-1">
                         <span className="text-slate-300 text-lg">الإجمالي:</span>
                         <span className="text-2xl font-bold text-white tracking-wider">{totalAmount.toFixed(2)} <span className="text-base font-normal text-fuchsia-400">{workshop?.currency || 'درهم'}</span></span>

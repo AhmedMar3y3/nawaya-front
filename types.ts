@@ -106,6 +106,12 @@ export interface Package {
     name: string;
     price: number;
     discountPrice?: number;
+    // Group pricing (optional - absent until the API sends it; UI is unchanged without it)
+    groupEnabled?: boolean;
+    groupPrice?: number;
+    groupDiscountPrice?: number;
+    groupOfferEndDate?: string;
+    groupMinSeats?: number;
     features: string[] | string;
     paymentLink?: string;
     isActive?: boolean;

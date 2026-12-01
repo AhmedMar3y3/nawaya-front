@@ -738,13 +738,13 @@ const PublicApp: React.FC = () => {
         }
     }, [currentUser, createSubscription, handleLoginClick, isExclusiveWorkshop, showToast, showWorkshopBookingError]);
 
-    const handleGiftRequest = useCallback((workshop: Workshop, selectedPackage: Package | null) => {
+    const handleGiftRequest = useCallback((workshop: Workshop, selectedPackage: Package | null, mode?: 'friend' | 'fund' | 'selfAndFriends', tier?: 'individual' | 'group') => {
         if (isExclusiveWorkshop(workshop)) {
             showToast(EXCLUSIVE_WORKSHOP_MESSAGE, 'warning');
             return;
         }
         setOpenedWorkshopId(null);
-        setGiftModalIntent({ workshop, pkg: selectedPackage });
+        setGiftModalIntent({ workshop, pkg: selectedPackage, initialData: mode ? { type: mode === 'fund' ? 'fund' : 'friend', includeSelf: mode === 'selfAndFriends', tier } : undefined });
         setIsGiftModalOpen(true);
     }, [isExclusiveWorkshop, showToast]);
 
@@ -833,7 +833,7 @@ const PublicApp: React.FC = () => {
         }
     };
 
-    const handleGiftProceed = async (data: { type: 'friend' | 'fund'; recipients?: any[]; giftMessage?: string; seats?: number; totalAmount: number }) => {
+    const handleGiftProceed = async (data: { type: 'friend' | 'fund'; recipients?: any[]; giftMessage?: string; seats?: number; totalAmount: number; includeSelf?: boolean; tier?: 'individual' | 'group' }) => {
         if (!giftModalIntent) return;
         const { workshop, pkg } = giftModalIntent;
         if (isExclusiveWorkshop(workshop)) {
@@ -849,6 +849,12 @@ const PublicApp: React.FC = () => {
         }
 
         if (!pkg || isCreatingSubscription.current) return;
+
+        if (data.includeSelf) {
+            // TODO: needs the server's combined "myself + recipients" request (one payment). Until it exists, do not send a partial order.
+            showToast('التسجيل لنفسك مع صديقاتك في دفعة واحدة غير متاح بعد.', 'warning');
+            return;
+        }
 
         if (data.type === 'friend') {
             isCreatingSubscription.current = true;

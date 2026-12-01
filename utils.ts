@@ -316,6 +316,34 @@ export const getPackageEffectivePrice = (pkg?: Package | null, fallbackPrice: nu
 };
 
 /**
+ * A package has group pricing when the dashboard enabled it and gave it a valid price.
+ */
+export const hasGroupPricing = (pkg?: Package | null): boolean => {
+  return !!pkg && pkg.groupEnabled === true && typeof pkg.groupPrice === 'number' && pkg.groupPrice > 0;
+};
+
+/**
+ * Minimum number of seats for the group price to apply (defaults to 2).
+ */
+export const getGroupMinSeats = (pkg?: Package | null): number => {
+  const min = Number(pkg?.groupMinSeats);
+  return Number.isFinite(min) && min >= 2 ? Math.floor(min) : 2;
+};
+
+/**
+ * Per-seat group price: the group early-registration offer while it is active, otherwise the group price.
+ */
+export const getGroupEffectivePrice = (pkg?: Package | null): number | null => {
+  if (!hasGroupPricing(pkg)) return null;
+  const offerAsPackage = {
+    price: pkg!.groupPrice,
+    discountPrice: pkg!.groupDiscountPrice,
+    availability: pkg!.groupOfferEndDate ? { endDate: pkg!.groupOfferEndDate } : undefined,
+  } as Package;
+  return isPackageOfferActive(offerAsPackage) ? pkg!.groupDiscountPrice! : pkg!.groupPrice!;
+};
+
+/**
  * Converts a string containing Arabic numerals to a string with English numerals.
  */
 export const toEnglishDigits = (str: string): string => {

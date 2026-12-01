@@ -473,6 +473,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     name: p.title,
                     price: p.price,
                     discountPrice: p.is_offer ? p.offer_price : undefined,
+                    // TODO: confirm exact field names with the dashboard/server programmer
+                    groupEnabled: p.group_enabled === true || p.group_enabled === 1,
+                    groupPrice: p.group_price != null ? Number(p.group_price) : undefined,
+                    groupDiscountPrice: p.group_is_offer && p.group_offer_price != null ? Number(p.group_offer_price) : undefined,
+                    groupOfferEndDate: p.group_offer_expiry_date || undefined,
+                    groupMinSeats: p.group_min_seats != null ? Number(p.group_min_seats) : undefined,
                     features: p.features, // Can be string (HTML) or array
                     isActive: p.is_active,
                     attendanceType: existing?.location === 'حضوري' ? 'حضوري' : 'أونلاين', // Infer or default
