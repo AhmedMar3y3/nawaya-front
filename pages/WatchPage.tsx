@@ -211,12 +211,12 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
         return (
           <div className="flex flex-col items-center justify-center gap-8 p-8 text-center max-w-md mx-auto">
             <div className="relative">
-              <div className="w-24 h-24 bg-blue-500/10 rounded-3xl flex items-center justify-center border border-blue-500/20">
-                <svg className="w-16 h-16 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
+              <div className="w-24 h-24 bg-fuchsia-500/10 rounded-3xl flex items-center justify-center border border-fuchsia-500/30">
+                <svg className="w-16 h-16 text-fuchsia-400" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm0 18.5c-3.59 0-6.5-2.91-6.5-6.5s2.91-6.5 6.5-6.5 6.5 2.91 6.5 6.5-2.91 6.5-6.5 6.5zm4.5-6.5l-6 3.5v-7l6 3.5z" />
                 </svg>
               </div>
-              <div className="absolute -top-2 -right-2 w-8 h-8 bg-green-500 rounded-full border-4 border-black animate-pulse flex items-center justify-center">
+              <div className="absolute -top-2 -right-2 w-8 h-8 bg-pink-500 rounded-full border-4 border-black animate-pulse flex items-center justify-center">
                 <div className="w-2 h-2 bg-white rounded-full"></div>
               </div>
             </div>
@@ -237,7 +237,7 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
                 href={recording.url} 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-3 w-full py-4 px-8 bg-blue-600 hover:bg-blue-500 text-white font-bold text-lg rounded-2xl transition-all shadow-[0_0_30px_rgba(37,99,235,0.3)] active:scale-95 group"
+                className="flex items-center justify-center gap-3 w-full py-4 px-8 bg-theme-gradient-btn hover:opacity-95 text-white font-bold text-lg rounded-2xl transition-all shadow-[0_0_30px_rgba(192,38,211,0.3)] active:scale-95 group"
               >
                 <span>{isZoomRecording ? 'مشاهدة التسجيل الآن' : 'دخول البث المباشر الآن'}</span>
                 <ExternalLinkIcon className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
@@ -245,7 +245,7 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
 
               <div className="pt-2">
                 <p className="text-xs text-slate-500">
-                  {isZoomRecording ? 'يرجى التأكد من اتصالك بالإنترنت.' : 'تأكد من تثبيت تطبيق Zoom على جهازك.'}
+                  {isZoomRecording ? 'يرجى التأكد من اتصالك بالإنترنت.' : 'تأكدي من تثبيت تطبيق Zoom على جهازكِ.'}
                 </p>
               </div>
             </div>
@@ -268,6 +268,53 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
         );
     }
   };
+
+  // Live Zoom broadcast: a small window in the site's style (instead of a full black page)
+  const isLiveZoom = mediaType === 'zoom' && !(recording.url.includes('/rec/') || recording.url.includes('/play/'));
+  if (isSubscribed && isLiveZoom) {
+    return (
+      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm font-arabic" dir="rtl" onClick={onBack}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-fuchsia-500/50 bg-theme-gradient px-8 py-12 text-center text-slate-200 shadow-2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={onBack}
+            aria-label="إغلاق"
+            className="absolute left-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/70 transition hover:bg-white/20 hover:text-white"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+
+          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border-2 border-slate-600 bg-slate-800/50">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#f0abfc" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2" /><path d="M16 10l5-3v10l-5-3" /></svg>
+          </div>
+
+          <h2 className="mb-3 text-2xl font-bold text-fuchsia-300">البث المباشر (Zoom)</h2>
+          <p className="mb-3 text-xl font-semibold text-fuchsia-200">{workshop.title}</p>
+          <p className="mb-8 text-base leading-7 text-white/80">للحصول على أفضل تجربة، سيُفتح الرابط في تطبيق Zoom أو المتصفح.</p>
+
+          <a
+            href={recording.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-theme-gradient-btn py-4 text-lg font-bold text-white shadow-lg transition hover:opacity-95"
+          >
+            <span>دخول البث المباشر الآن</span>
+            <ExternalLinkIcon className="w-5 h-5" />
+          </a>
+
+          <div aria-hidden="true" className="mt-4 flex justify-center text-fuchsia-300 animate-bounce motion-reduce:animate-none">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5" /><path d="M11 11.5v-2a1.5 1.5 0 1 1 3 0v2.5" /><path d="M14 10.5a1.5 1.5 0 0 1 3 0v1.5" /><path d="M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7l-.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47" /></svg>
+          </div>
+
+          <p className="mt-3 text-sm text-slate-300">تأكدي من تثبيت تطبيق Zoom على جهازكِ.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-[9999] flex flex-col bg-black overflow-hidden font-arabic" dir="rtl">

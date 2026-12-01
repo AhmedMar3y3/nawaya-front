@@ -892,6 +892,7 @@ const PublicApp: React.FC = () => {
                         title={earliestWorkshop.title}
                         startDate={earliestWorkshop.start_date}
                         startTime={earliestWorkshop.start_time}
+                        link={String(earliestWorkshop.online_link || '').trim() || undefined}
                         onClose={closeLivePrompt}
                         onJoin={() => { closeLivePrompt(); processLiveStreamAccess(currentUser); }}
                     />
