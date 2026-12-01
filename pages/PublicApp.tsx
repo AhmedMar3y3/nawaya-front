@@ -22,6 +22,7 @@ import { EXCLUSIVE_WORKSHOP_MESSAGE, isWorkshopExpired, getPackageEffectivePrice
 // Code Splitting: Lazy load pages and modals for better performance
 import WorkshopsPage from '../pages/WorkshopsPage';
 const ProfilePage = lazy(() => import('../pages/ProfilePage'));
+const LiveJoinPrompt = lazy(() => import('../components/LiveJoinPrompt'));
 const WatchPage = lazy(() => import('../pages/WatchPage'));
 const PaymentModal = lazy(() => import('../components/PaymentModal'));
 const WorkshopDetailsModal = lazy(() => import('../components/WorkshopDetailsModal'));
@@ -93,6 +94,7 @@ const PublicApp: React.FC = () => {
     const [publicPath, setPublicPath] = useState(() => directDialogs.includes(window.location.pathname) ? '/' : window.location.pathname);
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
     const [showSubscriptionAlert, setShowSubscriptionAlert] = useState(false);
+    const [showLivePrompt, setShowLivePrompt] = useState(false);
     const [showLinkSoonAlert, setShowLinkSoonAlert] = useState(false);
     const [authModalInitialView, setAuthModalInitialView] = useState<'login' | 'register'>('login');
     const [authModalHideRegister, setAuthModalHideRegister] = useState(false);
@@ -274,6 +276,23 @@ const PublicApp: React.FC = () => {
             }
         }
     }, [currentUser, postLoginPaymentIntent, postLoginGiftIntent, postLoginAnnualPackageIntent]);
+
+    // Live-stream prompt: for subscribers only, and only when the live link is set in the dashboard.
+    // It shows on every page load / login while the link exists; closing it only hides it until the next load.
+    const livePromptDismissedRef = useRef(false);
+    useEffect(() => {
+        if (!currentUser) { livePromptDismissedRef.current = false; setShowLivePrompt(false); return; }
+        if (!earliestWorkshop || livePromptDismissedRef.current) return;
+        const isPreview = (import.meta as any).env?.DEV && new URLSearchParams(window.location.search).get('preview_live_prompt') === '1';
+        if (isPreview) { setShowLivePrompt(true); return; }
+        if (!earliestWorkshop.is_subscribed || earliestWorkshop.package_type === 'onsite' || !String(earliestWorkshop.online_link || '').trim()) { setShowLivePrompt(false); return; }
+        setShowLivePrompt(true);
+    }, [currentUser, earliestWorkshop]);
+
+    const closeLivePrompt = () => {
+        livePromptDismissedRef.current = true;
+        setShowLivePrompt(false);
+    };
 
     // Open the profile after returning from the payment result page (/?open=profile)
     useEffect(() => {
@@ -894,6 +913,19 @@ const PublicApp: React.FC = () => {
 
     return (
         <div className={`min-h-screen flex flex-col font-sans selection:bg-fuchsia-500/30 ${isHomePage ? 'bg-white text-slate-900' : 'bg-theme-gradient text-slate-200'}`}>
+
+            {showLivePrompt && currentUser && earliestWorkshop && (
+                <Suspense fallback={null}>
+                    <LiveJoinPrompt
+                        isOpen={showLivePrompt}
+                        title={earliestWorkshop.title}
+                        startDate={earliestWorkshop.start_date}
+                        startTime={earliestWorkshop.start_time}
+                        onClose={closeLivePrompt}
+                        onJoin={() => { closeLivePrompt(); processLiveStreamAccess(currentUser); }}
+                    />
+                </Suspense>
+            )}
 
             {showSubscriptionAlert && currentUser && earliestWorkshop && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6 pointer-events-none">
