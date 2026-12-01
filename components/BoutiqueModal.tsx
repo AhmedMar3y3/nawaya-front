@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import { useUser } from '../context/UserContext';
-import { Product } from '../types';
 import { CloseIcon, ShoppingCartIcon, TrashIcon, ArrowRightIcon } from './icons';
 import ProductCard from './ProductCard';
 

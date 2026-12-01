@@ -1,6 +1,6 @@
 import { markPaymentRedirect } from '../utils';
 import React, { useState, useEffect } from 'react';
-import { CloseIcon, CreditCardIcon, LockClosedIcon, BanknotesIcon, VisaIcon, MastercardIcon, ArrowRightIcon } from './icons';
+import { CloseIcon, CreditCardIcon, LockClosedIcon, BanknotesIcon, VisaIcon, MastercardIcon } from './icons';
 import { API_BASE_URL } from '../constants';
 import { Workshop, Subscription } from '../types';
 
@@ -60,34 +60,10 @@ const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
         const token = localStorage.getItem('auth_token');
         if (!token) { showToast('يجب تسجيل الدخول أولاً', 'error'); return; }
 
-        // Open loading tab IMMEDIATELY on user click (before async) — same pattern as workshop payments
+        // Payment opens in the same tab (in-app browsers block pop-up windows)
         let paymentWindow: Window | null = null;
         if (method === 'CARD') {
             showToast('جاري تجهيز بوابة الدفع...', 'success');
-            paymentWindow = window.open('', '_blank');
-            if (paymentWindow) {
-                paymentWindow.document.write(`
-                    <html>
-                        <head>
-                            <title>جاري التحويل...</title>
-                            <meta charset="UTF-8">
-                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                            <style>
-                                body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #f8fafc; color: #334155; text-align: center; padding: 20px; }
-                                .loader { width: 48px; height: 48px; border: 5px solid #e2e8f0; border-bottom-color: #d946ef; border-radius: 50%; display: inline-block; box-sizing: border-box; animation: rotation 1s linear infinite; margin-bottom: 20px; }
-                                @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-                                h2 { margin: 0 0 10px; color: #4a1d64; font-size: 20px; }
-                                p { font-size: 14px; margin: 0; opacity: 0.8; line-height: 1.5; }
-                            </style>
-                        </head>
-                        <body>
-                            <span class="loader"></span>
-                            <h2>جاري تحويلك لبوابة الدفع الإلكتروني</h2>
-                            <p>يرجى الانتظار ولا تغلق هذه الصفحة، سيتم توجيهك الآن لإتمام العملية بأمان...</p>
-                        </body>
-                    </html>
-                `);
-            }
         }
 
         setIsPaying(true);

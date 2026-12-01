@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Page } from '../types';
-import { AcademicCapIcon, ArrowLeftOnRectangleIcon, BellIcon, ChatBubbleIcon, ChatBubbleLeftRightIcon, ChevronDownIcon, CloseIcon, CollectionIcon, DocumentTextIcon, EnvelopeIcon, GlobeAltIcon, InformationCircleIcon, InstagramIcon, LightBulbIcon, LoginIcon, PlayCircleIcon, ShoppingCartIcon, SparklesIcon, UserCircleIcon, UserIcon, UsersIcon, VideoIcon } from './icons';
+import { AcademicCapIcon, ArrowLeftOnRectangleIcon, BellIcon, ChatBubbleIcon, ChatBubbleLeftRightIcon, ChevronDownIcon, CollectionIcon, DocumentTextIcon, EnvelopeIcon, GlobeAltIcon, InformationCircleIcon, InstagramIcon, LightBulbIcon, LoginIcon, PlayCircleIcon, ShoppingCartIcon, SparklesIcon, UserCircleIcon, UserIcon, UsersIcon } from './icons';
 import { useUser } from '../context/UserContext';
 import NotificationsPanel from './NotificationsPanel';
 
@@ -352,7 +352,7 @@ const Header: React.FC<HeaderProps> = ({
 
         {/* DESKTOP HEADER LAYOUT (Original) */}
         <nav className="hidden md:flex container mx-auto px-6 h-24 items-center justify-between">
-          <div className="flex justify-start items-center gap-3 flex-[0.6]">
+          <div className="flex justify-start items-center gap-3 flex-1">
             <LogoButton logoUrl={drhopeData.logoUrl} onClick={() => onNavigate(Page.WORKSHOPS)} />
           </div>
 
@@ -443,7 +443,7 @@ const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          <div className="flex justify-end items-center gap-2 lg:gap-4 flex-[1.4]">
+          <div className="flex justify-end items-center gap-2 lg:gap-4 flex-1">
             <div className="relative" ref={desktopNotificationContainerRef}>
               <button onClick={handleNotificationsToggle} className={`${iconButtonClasses} relative`}>
                 <BellIcon className={`w-6 h-6 ${user && unreadCount > 0 && !isNotificationsPanelOpen ? 'nawaya-bell-shake' : ''}`} />
@@ -458,13 +458,15 @@ const Header: React.FC<HeaderProps> = ({
               {!user && showGuestNotificationMessage && <GuestNotificationMessage />}
             </div>
 
-            <button onClick={handleProfileClick} className={`hidden md:flex items-center gap-x-2 ${navLinkClasses} !px-2 whitespace-nowrap`}>
-              <UserIcon className="w-5 h-5" />
-              <span>الملف الشخصي</span>
-            </button>
-
             <button onClick={onOpenNavigationHub} className={iconButtonClasses} title="إلى أين تودّين الذهاب؟">
               <GlobeAltIcon className="w-6 h-6" />
+            </button>
+
+            <span className="hidden md:block w-px h-6 bg-white/15 mx-1" aria-hidden="true" />
+
+            <button onClick={handleProfileClick} className="hidden md:flex items-center gap-x-2 whitespace-nowrap bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold rounded-full px-5 py-2 shadow-lg shadow-fuchsia-900/30 border border-white/10 transition-all duration-300 transform hover:scale-105">
+              <UserIcon className="w-5 h-5" />
+              <span>الملف الشخصي</span>
             </button>
 
             {user ? (

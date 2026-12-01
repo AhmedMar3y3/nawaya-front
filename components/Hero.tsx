@@ -140,7 +140,7 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                                     <h1 className="text-[20px] font-black text-slate-900 mb-2 leading-tight tracking-tight">
                                         {displayWorkshop.title}
                                     </h1>
-                                    {isExclusive && <span className="inline-flex mb-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">حصري</span>}
+                                    {isExclusive && <span className="inline-flex mb-2 rounded-full bg-fuchsia-100 px-3 py-1 text-xs font-bold text-fuchsia-800">حصري</span>}
 
                                     {displayWorkshop.instructor && (
                                         <p className="text-[10px] sm:text-xs text-slate-500 mb-4 font-bold">
@@ -169,7 +169,7 @@ const Hero: React.FC<HeroProps> = ({ onExploreClick, onOpenWorkshopDetails, onLo
                                     </div>
 
                                     {detailsRestricted ? (
-                                        <p className="text-sm font-bold text-amber-900">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
+                                        <p className="text-sm font-bold text-fuchsia-900">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
                                     ) : <button
                                         onClick={handleAction}
                                         className={btnClasses}

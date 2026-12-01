@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Workshop, Package } from '../types';
-import { CloseIcon, HeartIcon, GiftIcon, UserIcon, PlusCircleIcon, TrashIcon, UserAddIcon, ArrowRightIcon } from './icons';
+import { CloseIcon, HeartIcon, GiftIcon, UserIcon, PlusCircleIcon, TrashIcon, ArrowRightIcon } from './icons';
 import { useUser } from '../context/UserContext';
 import { toEnglishDigits, getPackageEffectivePrice } from '../utils';
 
