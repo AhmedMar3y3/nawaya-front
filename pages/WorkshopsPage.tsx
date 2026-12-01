@@ -133,7 +133,6 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
       } as Workshop;
     }
 
-    // Fallback: If earliest-workshop API fails or returns null, try to find the next live workshop from the main list
     if (workshops && workshops.length > 0) {
       const nextLive = workshops.find(w => !w.isRecorded && !isWorkshopExpired(w));
       if (nextLive) {

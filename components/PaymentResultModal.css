@@ -1,0 +1,71 @@
+.payment-result-dialog {
+    width: min(100%, 552px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    outline: none;
+    border: 1.5px solid #f51ebd;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #2c103f 0%, #210b30 55%, #1b0828 100%);
+    color: #fff;
+    box-shadow: 0 18px 52px #08030d80;
+}
+
+.payment-result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 80px;
+    padding: 12px 28px;
+    border-bottom: 1px solid #ffffff24;
+    background: #fff2ff04;
+}
+
+.payment-result-heading { font-size: 26px; font-weight: 800; }
+.payment-result-body { padding: 38px 28px 32px; text-align: center; }
+.payment-result-title { font-size: clamp(25px, 5vw, 36px); font-weight: 800; line-height: 1.35; }
+.payment-result-message {
+    max-width: 420px;
+    min-height: 96px;
+    margin: 14px auto 28px;
+    color: #beb0c3;
+    font-size: clamp(17px, 3.5vw, 21px);
+    font-weight: 600;
+    line-height: 1.55;
+}
+
+.payment-result-icon {
+    display: grid;
+    place-items: center;
+    width: 82px;
+    height: 82px;
+    margin: 0 auto 18px;
+    border: 2px solid #ad7cbd;
+    border-radius: 50%;
+    background: #593363;
+}
+
+.payment-result-icon svg { width: 48px; height: 48px; }
+.payment-result-icon--success { border-color: #0cdb2d; background: #109b36; box-shadow: 0 0 26px #24df4555; }
+.payment-result-icon--failed { border-color: #fb303a; background: #b81c26; box-shadow: 0 0 26px #ff343643; }
+.payment-result-icon--pending { border: 6px solid #bdb3c1; background: #493551; color: #cec6d0; box-shadow: 0 0 26px #bc9dc141; }
+
+.payment-result-action {
+    width: 100%;
+    min-height: 70px;
+    padding: 12px 18px;
+    border-radius: 15px;
+    background: linear-gradient(100deg, #692ce8, #ec149a);
+    font-size: clamp(19px, 4vw, 27px);
+    font-weight: 800;
+}
+
+.payment-result-title + .payment-result-action { margin-top: 24px; }
+.payment-result-action:focus-visible, .payment-result-header button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+@media (max-width: 480px) {
+    .payment-result-header { min-height: 64px; padding-inline: 18px; }
+    .payment-result-heading { font-size: 21px; }
+    .payment-result-body { padding: 24px 18px; }
+    .payment-result-message { min-height: 0; margin-bottom: 22px; }
+    .payment-result-action { min-height: 52px; }
+}
