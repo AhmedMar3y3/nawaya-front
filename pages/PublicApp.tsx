@@ -410,63 +410,15 @@ const PublicApp: React.FC = () => {
     // Ref to track the opened payment window
     const paymentWindowRef = useRef<Window | null>(null);
 
+    // Payment opens in the SAME tab (not a new window): in-app browsers (WhatsApp, Instagram...) block or break pop-up windows,
+    // which sent subscribers back to the site instead of the payment page.
     const handleOpenPayment = useCallback((url?: string) => {
-        if (url === 'CLOSE') {
-            if (paymentWindowRef.current && !paymentWindowRef.current.closed) {
-                paymentWindowRef.current.close();
-            }
-            paymentWindowRef.current = null;
-            return;
-        }
+        if (url === 'CLOSE') return;
 
         if (url) {
-            // If we have a pending window open, redirect it
-            if (paymentWindowRef.current && !paymentWindowRef.current.closed) {
-                try {
-                    paymentWindowRef.current.location.href = url;
-                    paymentWindowRef.current = null; // Clear ref after use
-                } catch (e) {
-                    // If window was closed or disconnected in between
-                    window.location.href = url;
-                }
-            } else {
-                // Fallback: Open new window if no pending window exists
-                // If it fails (blocked), we redirect the current window
-                const newWin = window.open(url, '_blank');
-                if (!newWin || newWin.closed || typeof newWin.closed === 'undefined') {
-                    window.location.href = url;
-                }
-            }
+            window.location.href = url;
         } else {
-            // Open a loading window immediately (triggered by user click)
-            const w = window.open('', '_blank');
-            if (w) {
-                paymentWindowRef.current = w;
-                w.document.write(`
-                    <html>
-                        <head>
-                            <title>جاري التحويل...</title>
-                            <meta charset="UTF-8">
-                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                            <style>
-                                body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #f8fafc; color: #334155; text-align: center; padding: 20px; }
-                                .loader { width: 48px; height: 48px; border: 5px solid #e2e8f0; border-bottom-color: #d946ef; border-radius: 50%; display: inline-block; box-sizing: border-box; animation: rotation 1s linear infinite; margin-bottom: 20px; }
-                                @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-                                h2 { margin: 0 0 10px; color: #4a1d64; font-size: 20px; }
-                                p { font-size: 14px; margin: 0; opacity: 0.8; line-height: 1.5; }
-                            </style>
-                        </head>
-                        <body>
-                            <span class="loader"></span>
-                            <h2>جاري تحويلك لبوابة الدفع الإلكتروني</h2>
-                            <p>يرجى الانتظار ولا تغلق هذه الصفحة، سيتم توجيهك الآن لإتمام العملية بأمان...</p>
-                        </body>
-                    </html>
-                `);
-            } else {
-                // Pop-up blocked? We'll handle it when the URL comes back by using location.href
-                console.warn('Pop-up blocked or not supported');
-            }
+            showToast('جاري تجهيز بوابة الدفع...', 'success');
         }
     }, []);
 
