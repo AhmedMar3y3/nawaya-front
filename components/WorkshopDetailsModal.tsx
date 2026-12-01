@@ -247,16 +247,6 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                     </>
                                 )}
                             </div>
-                            {drhopeData.recordedWorkshopTerms && (
-                                <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-xs sm:text-sm">
-                                    <h4 className="font-bold text-fuchsia-400 mb-3">شروط عامة :</h4>
-                                    <ul className="list-decimal list-inside space-y-2 text-slate-300">
-                                        {drhopeData.recordedWorkshopTerms.split('\n').map((line, index) => (
-                                            <li key={index}>{line}</li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            )}
                         </>
                     ) : (
                         <div className="mt-6 border-t border-white/20 pt-6 sm:pt-10">
@@ -460,40 +450,6 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                 </div>
                             )}
                         </div>
-                    )}
-
-                    {((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy) && (
-                        <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-sm">
-                            <h4 className="text-base font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
-                            <div className="text-slate-300 leading-8 workshop-policy-content [&_b]:block [&_strong]:block [&_b]:mt-5 [&_strong]:mt-5 [&_b]:mb-1 [&_strong]:mb-1 [&_b]:text-white [&_strong]:text-white [&_b:first-child]:mt-0 [&_strong:first-child]:mt-0" dangerouslySetInnerHTML={{ __html: String((activeWorkshop as any).workshop_policy || activeWorkshop.workshop_returning_policy).replace(/(<\/(?:b|strong)>)\s*(?:&nbsp;)?\s*:\s*/gi, '$1') }} />
-                        </div>
-                    )}
-                    {!(activeWorkshop as any).workshop_policy && !activeWorkshop.workshop_returning_policy && (
-                        <>
-                            {activeWorkshop.isRecorded ? (
-                                drhopeData.recordedWorkshopTerms && (
-                                    <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-sm">
-                                        <h4 className="text-base font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
-                                        <ul className="list-decimal list-inside space-y-2 text-slate-300">
-                                            {drhopeData.recordedWorkshopTerms.split('\n').map((line, index) => (
-                                                <li key={index}>{line}</li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                )
-                            ) : (
-                                drhopeData.liveWorkshopRefundPolicy && (
-                                    <div className="mt-8 text-right p-4 bg-black/20 rounded-lg border border-white/10 text-sm">
-                                        <h4 className="text-base font-bold text-white mb-3">شروط وسياسة الورشة :</h4>
-                                        <ul className="list-decimal list-inside space-y-2 text-slate-300">
-                                            {drhopeData.liveWorkshopRefundPolicy.split('\n').map((line, index) => (
-                                                <li key={index}>{line}</li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                )
-                            )}
-                        </>
                     )}
 
                 </div>
