@@ -17,7 +17,7 @@ import MusicPlayer from '../components/MusicPlayer';
 import AuthModal from '../components/AuthModal';
 import { PrivacyPolicyContent, TermsContent, ShippingPolicyContent, AboutContent } from '../components/LegalContent';
 import Custom404 from '../components/Custom404';
-import { EXCLUSIVE_WORKSHOP_MESSAGE, isWorkshopExpired, getPackageEffectivePrice } from '../utils';
+import { EXCLUSIVE_WORKSHOP_MESSAGE, formatArabicDate, formatArabicTime, isWorkshopExpired, getPackageEffectivePrice } from '../utils';
 
 // Code Splitting: Lazy load pages and modals for better performance
 import WorkshopsPage from '../pages/WorkshopsPage';
@@ -977,7 +977,7 @@ const PublicApp: React.FC = () => {
 
                             <div className="bg-white/5 rounded-2xl p-4 w-full border border-white/10 mb-8 backdrop-blur-md">
                                 <p className="text-white text-lg font-bold mb-1" dir="rtl">
-                                    {earliestWorkshop.start_date} | {earliestWorkshop.start_time}
+                                    {formatArabicDate(earliestWorkshop.start_date)} · {formatArabicTime(earliestWorkshop.start_time)}
                                 </p>
                                 <p className="text-pink-200 text-sm font-bold">
                                     بتوقيت دولة الإمارات العربية المتحدة

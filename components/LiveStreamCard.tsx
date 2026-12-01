@@ -52,6 +52,8 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
         return "تم التحقق من اشتراكك، استعدّي للانضمام!";
     };
 
+    const noLiveLink = !effectiveOnsite && !String(zoomLink || '').trim();
+
     const [timeLeft, setTimeLeft] = useState<{ days: number, hours: number, mins: number, secs: number } | null>(null);
 
     useEffect(() => {
@@ -184,9 +186,9 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     <span className="text-sm sm:text-base font-bold text-pink-100 tracking-wide">
                         {effectiveOnsite ? 'الحضور الشخصي للورشة' : 'البث المباشر عبر زووم'}
                     </span>
-                    <span className={`flex items-center gap-1.5 ${effectiveOnsite ? 'bg-fuchsia-600' : 'bg-red-600'} text-white text-[9px] font-black px-2 py-0.5 rounded-full animate-pulse shadow-lg shadow-purple-900/50 border border-purple-400/50 tracking-wider`}>
+                    <span className={`flex items-center gap-1.5 ${effectiveOnsite || noLiveLink ? 'bg-fuchsia-600' : 'bg-red-600 animate-pulse'} text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-lg shadow-purple-900/50 border border-purple-400/50 tracking-wider`}>
                         <span className="w-1 h-1 rounded-full bg-white"></span>
-                        {effectiveOnsite ? 'إعلان' : 'LIVE'}
+                        {effectiveOnsite ? 'إعلان' : noLiveLink ? 'قريبًا' : 'LIVE'}
                     </span>
                 </div>
 
@@ -199,7 +201,9 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                 <p className="text-slate-200 mb-4 w-full text-[14px] font-bold leading-relaxed">
                     {effectiveOnsite 
                         ? 'انضمّي إلينا في موقع الورشة لتجربة تفاعلية ملهمة.'
-                        : 'انضمّي الآن وتفاعلي معنا، واختاري مكانًا هادئًا لتجربة أعمق.'}
+                        : noLiveLink
+                            ? 'ستبدأ الورشة قريبًا، وسيظهر رابط البث هنا.'
+                            : 'انضمّي الآن وتفاعلي معنا، واختاري مكانًا هادئًا لتجربة أعمق.'}
                 </p>
 
                 {/* Dynamic Action Section - Outside the bottom card */}
@@ -211,6 +215,16 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                             <CalendarIcon className="w-5 h-5 text-fuchsia-400" />
                             <span>مؤكد حضورك الشخصي</span>
                         </div>
+                    ) : noLiveLink && user && isSubscribed ? (
+                        <button
+                            type="button"
+                            disabled
+                            aria-disabled="true"
+                            className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 text-white font-bold py-2.5 px-8 rounded-xl shadow-lg shadow-purple-900/30 text-sm sm:text-base border border-white/10 opacity-60 cursor-not-allowed"
+                        >
+                            <CalendarIcon className="w-5 h-5" />
+                            <span>الرابط سيظهر هنا قبل موعد البث</span>
+                        </button>
                     ) : (
                         !user ? (
                             <button

@@ -988,7 +988,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
 
                                             <div className="bg-white/5 rounded-2xl p-4 w-full border border-white/10 mb-8 backdrop-blur-md">
                                                 <p className="text-white text-lg font-bold mb-1" dir="rtl">
-                                                    يوم {formatArabicDate(comingSoonModalWorkshop.startDate)} الساعة {formatArabicTime(comingSoonModalWorkshop.startTime)}
+                                                    {formatArabicDate(comingSoonModalWorkshop.startDate)} · {formatArabicTime(comingSoonModalWorkshop.startTime)}
                                                 </p>
                                                 <p className="text-pink-300 text-xs font-bold">
                                                     بتوقيت دولة الإمارات العربية المتحدة
