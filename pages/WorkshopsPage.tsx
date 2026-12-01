@@ -205,7 +205,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
         )}
 
         {/* Limited-time offer announcement (from the dashboard; hides itself after the end date) */}
-        {onRoute && <OfferAnnouncementCard onOpenOffers={() => onRoute('/offers')} />}
+        {onRoute && <OfferAnnouncementCard onRoute={onRoute} onOpenWorkshop={onOpenWorkshopDetails} revisit={`${mode}:${window.location.pathname}`} />}
 
         {/* Search and Filter UI - Updated for Light Mode */}
         <div id="workshops_section" className="scroll-mt-36 my-3 sm:my-8 p-4 bg-white shadow-xl rounded-2xl border border-slate-200 relative overflow-hidden">

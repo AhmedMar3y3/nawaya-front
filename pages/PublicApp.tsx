@@ -1038,7 +1038,7 @@ const PublicApp: React.FC = () => {
                     {(currentPage === Page.WORKSHOPS || currentPage === Page.ANNUAL_PACKAGE) && isWorkshopPath && (
                         <WorkshopsPage
                             key={publicPath}
-                            onRoute={updatePath}
+                            onRoute={openDestination}
                             mode={publicPath === '/workshops/recorded' ? 'recorded' : publicPath === '/workshops/live' ? 'live' : publicPath === '/workshops' ? 'all' : 'home'}
                             onLiveStreamLoginRequest={handleLiveStreamCardLogin}
                             onScrollToSection={handleScrollToSection}

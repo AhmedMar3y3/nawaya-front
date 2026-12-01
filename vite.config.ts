@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0',
       proxy: {
         '/api': {
-          target: 'https://tan-bison-374038.hostingersite.com',
+          target: 'https://staging.nawayaevent.com',
           changeOrigin: true,
           secure: false,
         }
