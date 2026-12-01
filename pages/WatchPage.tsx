@@ -317,8 +317,8 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
   }
 
   return (
-    <div className="fixed inset-0 z-[9999] flex flex-col bg-black overflow-hidden font-arabic" dir="rtl">
-      <header className="flex-shrink-0 p-4 bg-slate-900/80 backdrop-blur-xl flex justify-between items-center border-b border-white/10 z-10">
+    <div className="fixed inset-0 z-[9999] flex flex-col bg-theme-gradient overflow-hidden font-arabic" dir="rtl">
+      <header className="flex-shrink-0 p-4 bg-theme-gradient shadow-xl shadow-black/30 flex justify-between items-center border-b border-fuchsia-500/40 z-10">
         <div className="flex-grow min-w-0 pr-2">
           <h1 className="text-base font-bold text-white truncate">{workshop.title}</h1>
           <p className="text-sm text-slate-300 truncate">
@@ -333,7 +333,7 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
         <div className="flex items-center gap-2">
           <button
             onClick={onBack}
-            className="flex items-center gap-x-2 min-h-[44px] py-2.5 px-6 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold text-sm transition-all border border-white/30 shadow-lg active:scale-95 flex-shrink-0"
+            className="flex items-center gap-x-2 min-h-[44px] py-2.5 px-6 rounded-full bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold text-sm transition-all duration-300 border border-white/10 shadow-lg shadow-purple-900/30 hover:scale-105 active:scale-95 flex-shrink-0"
           >
             <ArrowLeftIcon className="w-5 h-5 ml-1 rotate-180" />
             <span>العودة</span>
@@ -352,13 +352,13 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
         </div>
       )}
       {isSubscribed && isPortraitPhone && showRotateNote && mediaType !== 'audio' && (
-        <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 py-2 bg-slate-800/80 border-b border-white/10 text-sm text-slate-100">
+        <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 py-2 bg-fuchsia-900/40 border-b border-fuchsia-500/30 text-sm text-slate-100">
           <span>📱 اجعلي الهاتف في الوضع الأفقي لمشاهدة أوضح</span>
           <button onClick={() => setShowRotateNote(false)} className="text-slate-300 hover:text-white px-2" aria-label="إغلاق">✕</button>
         </div>
       )}
 
-      <main className="flex-grow flex items-center justify-center relative bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-slate-900 via-black to-black">
+      <main className="flex-grow flex items-center justify-center relative bg-theme-gradient">
         {isSubscribed ? (
           <div className={`w-full ${mediaType === 'audio' ? 'h-auto py-12' : 'h-full'} flex items-center justify-center`}>
             {renderPlayer()}

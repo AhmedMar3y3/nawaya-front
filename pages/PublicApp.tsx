@@ -61,6 +61,11 @@ function restoredWorkshop(): { id: number; title: string } | null {
     return isPageReload() && Number.isSafeInteger(saved?.id) && typeof saved.title === 'string' ? saved : null;
 }
 
+function restoredWatch(): { workshopId: number; recording: Recording } | null {
+    const saved = window.history.state?.nawayaWatch;
+    return isPageReload() && Number.isSafeInteger(saved?.workshopId) && saved.recording && typeof saved.recording.url === 'string' ? saved : null;
+}
+
 const directDialogs = ['/drhope/contact', '/drhope/private-workshop', '/drhope/consultation', '/partners', '/instagram-lives', '/reviews'];
 const ProductCheckoutModal = lazy(() => import('../components/ProductCheckoutModal'));
 const LegalModal = lazy(() => import('../components/LegalModal'));
@@ -133,6 +138,7 @@ const PublicApp: React.FC = () => {
     const [certificateToView, setCertificateToView] = useState<{ subscription: Subscription; workshop: Workshop } | null>(null);
 
     const [watchData, setWatchData] = useState<{ workshop: Workshop, recording: Recording } | null>(null);
+    const [pendingWatch, setPendingWatch] = useState(restoredWatch);
     const [paymentModalIntent, setPaymentModalIntent] = useState<PaymentIntent | null>(null);
     const [giftModalIntent, setGiftModalIntent] = useState<{ workshop: Workshop, pkg: Package | null, initialData?: any } | null>(null);
 
@@ -252,6 +258,24 @@ const PublicApp: React.FC = () => {
             nawayaWorkshop: openedWorkshopId && openedWorkshopTitle ? { id: openedWorkshopId, title: openedWorkshopTitle } : null,
         }, '');
     }, [openedWorkshopId, openedWorkshopTitle]);
+
+    // حفظ صفحة المشاهدة المفتوحة لاستعادتها عند تحديث الصفحة
+    useEffect(() => {
+        if (pendingWatch && !watchData) return;
+        window.history.replaceState({
+            ...window.history.state,
+            nawayaWatch: watchData ? { workshopId: Number(watchData.workshop.id), recording: watchData.recording } : null,
+        }, '');
+    }, [watchData, pendingWatch]);
+
+    useEffect(() => {
+        if (!pendingWatch || isInitialLoading) return;
+        if (!currentUser) { setPendingWatch(null); return; }
+        if (!workshops.length) return;
+        const workshop = workshops.find(w => Number(w.id) === pendingWatch.workshopId);
+        if (workshop) setWatchData({ workshop, recording: pendingWatch.recording });
+        setPendingWatch(null);
+    }, [pendingWatch, isInitialLoading, currentUser, workshops]);
 
     // --- Effects ---
 
