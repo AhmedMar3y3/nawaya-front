@@ -1,20 +1,22 @@
 import IntroAnimation from '../components/IntroAnimation';
 
 import { createPortal } from 'react-dom';
-import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, lazy, memo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, lazy } from 'react';
 import { useUser } from '../context/UserContext';
-import { Page, Workshop, Package, User, Subscription, ConsultationRequest, NoteResource, Recording, PaymentIntent, OrderStatus, SubscriptionStatus, SubscriptionCreateResponse, CharityCreateResponse, EarliestWorkshopData } from '../types';
+import { Page, Workshop, Package, User, Subscription, NoteResource, Recording, PaymentIntent, OrderStatus, SubscriptionStatus, SubscriptionCreateResponse, CharityCreateResponse, EarliestWorkshopData } from '../types';
 import Header from '../components/Header';
 import SiteNotices from '../components/SiteNotices';
 import PublicDestination from './PublicDestination';
 import { publicLinks } from '../publicNavigation';
-import { InformationCircleIcon, CloseIcon, SparklesIcon } from '../components/icons';
+import { CloseIcon, SparklesIcon } from '../components/icons';
 import Footer from '../components/Footer';
 import Toast from '../components/Toast';
 import WhatsAppButton from '../components/WhatsAppButton';
 import Chatbot from '../components/Chatbot';
 import MusicPlayer from '../components/MusicPlayer';
 import AuthModal from '../components/AuthModal';
+import PaymentResultModal, { clearPaymentRedirect, readPaymentRedirect } from '../components/PaymentResultModal';
+import LinkSoonModal from '../components/LinkSoonModal';
 import { PrivacyPolicyContent, TermsContent, ShippingPolicyContent, AboutContent } from '../components/LegalContent';
 import Custom404 from '../components/Custom404';
 import { EXCLUSIVE_WORKSHOP_MESSAGE, isWorkshopExpired, getPackageEffectivePrice } from '../utils';
@@ -22,6 +24,7 @@ import { EXCLUSIVE_WORKSHOP_MESSAGE, isWorkshopExpired, getPackageEffectivePrice
 // Code Splitting: Lazy load pages and modals for better performance
 import WorkshopsPage from '../pages/WorkshopsPage';
 const ProfilePage = lazy(() => import('../pages/ProfilePage'));
+const LiveJoinPrompt = lazy(() => import('../components/LiveJoinPrompt'));
 const WatchPage = lazy(() => import('../pages/WatchPage'));
 const PaymentModal = lazy(() => import('../components/PaymentModal'));
 const WorkshopDetailsModal = lazy(() => import('../components/WorkshopDetailsModal'));
@@ -49,7 +52,6 @@ const AnnualPackageModalShell: React.FC<{ onClose: () => void; children: React.R
     <DestinationModal title="الباقة السنوية" onClose={onClose} bare>{children}</DestinationModal>
 );
 const PrivateWorkshopRequestModal = lazy(() => import('../components/PrivateWorkshopRequestModal'));
-const DrHopeContactModal = lazy(() => import('../components/DrHopeContactModal'));
 function isPageReload() {
     const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
     return navigation?.type === 'reload';
@@ -58,6 +60,11 @@ function isPageReload() {
 function restoredWorkshop(): { id: number; title: string } | null {
     const saved = window.history.state?.nawayaWorkshop;
     return isPageReload() && Number.isSafeInteger(saved?.id) && typeof saved.title === 'string' ? saved : null;
+}
+
+function restoredWatch(): { workshopId: number; recording: Recording } | null {
+    const saved = window.history.state?.nawayaWatch;
+    return isPageReload() && Number.isSafeInteger(saved?.workshopId) && saved.recording && typeof saved.recording.url === 'string' ? saved : null;
 }
 
 const directDialogs = ['/drhope/contact', '/drhope/private-workshop', '/drhope/consultation', '/partners', '/instagram-lives', '/reviews'];
@@ -79,10 +86,13 @@ const LoadingFallback = () => (
 
 const PublicApp: React.FC = () => {
     const {
-        currentUser, workshops, products, placeOrder, addSubscription, addPendingGift, donateToPayItForward, cart,
+        currentUser, workshops, placeOrder, cart,
         createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop,
         adminLogin, fetchProfile, fetchEarliestWorkshop, isInitialLoading, refreshWorkshops
     } = useUser();
+
+    const [paymentRedirect, setPaymentRedirect] = useState(readPaymentRedirect);
+    const closePaymentResult = useCallback(() => { clearPaymentRedirect(); setPaymentRedirect(null); }, []);
 
     // Navigation State
     const [currentPage, setCurrentPage] = useState<Page>(Page.WORKSHOPS);
@@ -94,6 +104,7 @@ const PublicApp: React.FC = () => {
     const [publicPath, setPublicPath] = useState(() => directDialogs.includes(window.location.pathname) ? '/' : window.location.pathname);
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
     const [showSubscriptionAlert, setShowSubscriptionAlert] = useState(false);
+    const [showLivePrompt, setShowLivePrompt] = useState(false);
     const [showLinkSoonAlert, setShowLinkSoonAlert] = useState(false);
     const [authModalInitialView, setAuthModalInitialView] = useState<'login' | 'register'>('login');
     const [authModalHideRegister, setAuthModalHideRegister] = useState(false);
@@ -131,6 +142,7 @@ const PublicApp: React.FC = () => {
     const [certificateToView, setCertificateToView] = useState<{ subscription: Subscription; workshop: Workshop } | null>(null);
 
     const [watchData, setWatchData] = useState<{ workshop: Workshop, recording: Recording } | null>(null);
+    const [pendingWatch, setPendingWatch] = useState(restoredWatch);
     const [paymentModalIntent, setPaymentModalIntent] = useState<PaymentIntent | null>(null);
     const [giftModalIntent, setGiftModalIntent] = useState<{ workshop: Workshop, pkg: Package | null, initialData?: any } | null>(null);
 
@@ -157,9 +169,6 @@ const PublicApp: React.FC = () => {
 
     const finishIntro = useCallback(() => {
         setIntroStage('done');
-        if (initialHubOpenRef.current) return;
-        initialHubOpenRef.current = true;
-        setIsNavigationHubOpen(true);
     }, []);
 
     useEffect(() => {
@@ -191,7 +200,7 @@ const PublicApp: React.FC = () => {
     }, []);
 
     useEffect(() => {
-        if (['/index.php', '/index.html'].includes(window.location.pathname)) updatePath('/', true);
+        if (['/index.php', '/index.html'].includes(window.location.pathname)) { window.history.replaceState(window.history.state, '', '/' + window.location.search + window.location.hash); updatePath('/', true); }
         const pop = () => updatePath(window.location.pathname);
         window.addEventListener('popstate', pop);
         return () => window.removeEventListener('popstate', pop);
@@ -254,6 +263,24 @@ const PublicApp: React.FC = () => {
         }, '');
     }, [openedWorkshopId, openedWorkshopTitle]);
 
+    // حفظ صفحة المشاهدة المفتوحة لاستعادتها عند تحديث الصفحة
+    useEffect(() => {
+        if (pendingWatch && !watchData) return;
+        window.history.replaceState({
+            ...window.history.state,
+            nawayaWatch: watchData ? { workshopId: Number(watchData.workshop.id), recording: watchData.recording } : null,
+        }, '');
+    }, [watchData, pendingWatch]);
+
+    useEffect(() => {
+        if (!pendingWatch || isInitialLoading) return;
+        if (!currentUser) { setPendingWatch(null); return; }
+        if (!workshops.length) return;
+        const workshop = workshops.find(w => Number(w.id) === pendingWatch.workshopId);
+        if (workshop) setWatchData({ workshop, recording: pendingWatch.recording });
+        setPendingWatch(null);
+    }, [pendingWatch, isInitialLoading, currentUser, workshops]);
+
     // --- Effects ---
 
     useEffect(() => {
@@ -275,6 +302,57 @@ const PublicApp: React.FC = () => {
             }
         }
     }, [currentUser, postLoginPaymentIntent, postLoginGiftIntent, postLoginAnnualPackageIntent]);
+
+    // A live broadcast exists (online workshop with the live link set in the dashboard) - this decides whether the hub shows the live button
+    const liveLinkExists = !!(currentUser && earliestWorkshop && earliestWorkshop.package_type !== 'onsite' && String(earliestWorkshop.online_link || '').trim());
+    // ...and this user is subscribed to it - she gets the live prompt instead of the hub
+    const isSubscribedToEarliest = !!(earliestWorkshop && (earliestWorkshop.is_subscribed || (currentUser?.subscriptions || []).some(
+        sub => Number(sub.workshopId) === Number(earliestWorkshop.id) && sub.status !== 'REFUNDED' && !sub.isPayItForwardDonation
+    )));
+    const hasLiveForUser = liveLinkExists && isSubscribedToEarliest;
+    const hasLiveForUserRef = useRef(false);
+    hasLiveForUserRef.current = hasLiveForUser;
+
+    // "Where would you like to go?" opens automatically only for logged-in users (after the intro).
+    // It waits a moment for the live data to load, and is skipped when the live prompt is shown instead.
+    useEffect(() => {
+        if (introStage !== 'done' || !currentUser || initialHubOpenRef.current || paymentRedirect) return;
+        const timer = window.setTimeout(() => {
+            if (initialHubOpenRef.current) return;
+            initialHubOpenRef.current = true;
+            if (!hasLiveForUserRef.current) setIsNavigationHubOpen(true);
+        }, 1200);
+        return () => window.clearTimeout(timer);
+    }, [introStage, currentUser, paymentRedirect]);
+
+    // Live-stream prompt: for subscribers only, and only when the live link is set in the dashboard.
+    // It shows on every page load / login while the link exists; closing it only hides it until the next load.
+    const livePromptDismissedRef = useRef(false);
+    useEffect(() => {
+        if (!currentUser || paymentRedirect) { livePromptDismissedRef.current = false; setShowLivePrompt(false); return; }
+        if (!earliestWorkshop || livePromptDismissedRef.current) return;
+        const isPreview = (import.meta as any).env?.DEV && new URLSearchParams(window.location.search).get('preview_live_prompt') === '1';
+        if (isPreview) { setShowLivePrompt(true); return; }
+        if (!hasLiveForUser) { setShowLivePrompt(false); return; }
+        setShowLivePrompt(true);
+        setIsNavigationHubOpen(false);
+    }, [currentUser, earliestWorkshop, hasLiveForUser, paymentRedirect]);
+
+    const closeLivePrompt = () => {
+        livePromptDismissedRef.current = true;
+        setShowLivePrompt(false);
+    };
+
+    // Open the profile after returning from the payment result page (/?open=profile)
+    useEffect(() => {
+        if (!currentUser) return;
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('open') !== 'profile') return;
+        params.delete('open');
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}${params.toString() ? `?${params}` : ''}${window.location.hash}`);
+        fetchProfile();
+        setIsProfileOpen(true);
+    }, [currentUser]);
 
     // Handle Admin Impersonation Link
     useEffect(() => {
@@ -362,63 +440,15 @@ const PublicApp: React.FC = () => {
     // Ref to track the opened payment window
     const paymentWindowRef = useRef<Window | null>(null);
 
+    // Payment opens in the SAME tab (not a new window): in-app browsers (WhatsApp, Instagram...) block or break pop-up windows,
+    // which sent subscribers back to the site instead of the payment page.
     const handleOpenPayment = useCallback((url?: string) => {
-        if (url === 'CLOSE') {
-            if (paymentWindowRef.current && !paymentWindowRef.current.closed) {
-                paymentWindowRef.current.close();
-            }
-            paymentWindowRef.current = null;
-            return;
-        }
+        if (url === 'CLOSE') return;
 
         if (url) {
-            // If we have a pending window open, redirect it
-            if (paymentWindowRef.current && !paymentWindowRef.current.closed) {
-                try {
-                    paymentWindowRef.current.location.href = url;
-                    paymentWindowRef.current = null; // Clear ref after use
-                } catch (e) {
-                    // If window was closed or disconnected in between
-                    window.location.href = url;
-                }
-            } else {
-                // Fallback: Open new window if no pending window exists
-                // If it fails (blocked), we redirect the current window
-                const newWin = window.open(url, '_blank');
-                if (!newWin || newWin.closed || typeof newWin.closed === 'undefined') {
-                    window.location.href = url;
-                }
-            }
+            window.location.href = url;
         } else {
-            // Open a loading window immediately (triggered by user click)
-            const w = window.open('', '_blank');
-            if (w) {
-                paymentWindowRef.current = w;
-                w.document.write(`
-                    <html>
-                        <head>
-                            <title>جاري التحويل...</title>
-                            <meta charset="UTF-8">
-                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                            <style>
-                                body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #f8fafc; color: #334155; text-align: center; padding: 20px; }
-                                .loader { width: 48px; height: 48px; border: 5px solid #e2e8f0; border-bottom-color: #d946ef; border-radius: 50%; display: inline-block; box-sizing: border-box; animation: rotation 1s linear infinite; margin-bottom: 20px; }
-                                @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-                                h2 { margin: 0 0 10px; color: #4a1d64; font-size: 20px; }
-                                p { font-size: 14px; margin: 0; opacity: 0.8; line-height: 1.5; }
-                            </style>
-                        </head>
-                        <body>
-                            <span class="loader"></span>
-                            <h2>جاري تحويلك لبوابة الدفع الإلكتروني</h2>
-                            <p>يرجى الانتظار ولا تغلق هذه الصفحة، سيتم توجيهك الآن لإتمام العملية بأمان...</p>
-                        </body>
-                    </html>
-                `);
-            } else {
-                // Pop-up blocked? We'll handle it when the URL comes back by using location.href
-                console.warn('Pop-up blocked or not supported');
-            }
+            showToast('جاري تجهيز بوابة الدفع...', 'success');
         }
     }, []);
 
@@ -885,6 +915,20 @@ const PublicApp: React.FC = () => {
     return (
         <div className={`min-h-screen flex flex-col font-sans selection:bg-fuchsia-500/30 ${isHomePage ? 'bg-white text-slate-900' : 'bg-theme-gradient text-slate-200'}`}>
 
+            {showLivePrompt && currentUser && earliestWorkshop && (
+                <Suspense fallback={null}>
+                    <LiveJoinPrompt
+                        isOpen={showLivePrompt}
+                        title={earliestWorkshop.title}
+                        startDate={earliestWorkshop.start_date}
+                        startTime={earliestWorkshop.start_time}
+                        link={String(earliestWorkshop.online_link || '').trim() || undefined}
+                        onClose={closeLivePrompt}
+                        onJoin={() => { closeLivePrompt(); processLiveStreamAccess(currentUser); }}
+                    />
+                </Suspense>
+            )}
+
             {showSubscriptionAlert && currentUser && earliestWorkshop && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6 pointer-events-none">
                     <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm pointer-events-auto transition-opacity duration-500 animate-fadeIn" onClick={() => setShowSubscriptionAlert(false)}></div>
@@ -933,53 +977,7 @@ const PublicApp: React.FC = () => {
             )}
 
             {showLinkSoonAlert && currentUser && earliestWorkshop && (
-                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6 pointer-events-none">
-                    <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm pointer-events-auto transition-opacity duration-500 animate-fadeIn" onClick={() => setShowLinkSoonAlert(false)}></div>
-
-                    <div className="relative w-full max-w-lg bg-theme-gradient rounded-[2rem] shadow-[0_0_50px_rgba(192,38,211,0.3)] border border-fuchsia-500/50 overflow-hidden transform animate-zoomIn pointer-events-auto">
-                        <div className="absolute top-0 right-0 w-64 h-64 bg-fuchsia-600/10 blur-[100px] rounded-full -translate-y-1/2 translate-x-1/2"></div>
-                        <div className="absolute bottom-0 left-0 w-64 h-64 bg-purple-600/10 blur-[100px] rounded-full translate-y-1/2 -translate-x-1/2"></div>
-
-                        <div className="relative z-10 p-8 sm:p-10 flex flex-col items-center text-center">
-                            <button
-                                onClick={() => setShowLinkSoonAlert(false)}
-                                className="absolute top-6 right-6 p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-all transform hover:rotate-90"
-                            >
-                                <CloseIcon className="w-5 h-5" />
-                            </button>
-
-                            <div className="mb-6 relative">
-                                <div className="w-20 h-20 bg-gradient-to-tr from-fuchsia-500 to-purple-600 rounded-2xl rotate-12 flex items-center justify-center shadow-2xl shadow-fuchsia-500/20">
-                                    <span className="text-4xl text-white font-bold">?</span>
-                                </div>
-                            </div>
-
-                            <h3 className="text-white text-2xl sm:text-3xl font-black mb-3 tracking-tight leading-tight">
-                                رابط البث غير متوفر
-                            </h3>
-                            <p className="text-slate-300 text-base sm:text-lg mb-6 leading-relaxed font-medium px-4">
-                                سيظهر رابط البث المباشر هنا قبل موعد الورشة بوقت قصير.
-                            </p>
-
-                            <div className="bg-white/5 rounded-2xl p-4 w-full border border-white/10 mb-8 backdrop-blur-md">
-                                <p className="text-white text-lg font-bold mb-1" dir="rtl">
-                                    {earliestWorkshop.start_date} | {earliestWorkshop.start_time}
-                                </p>
-                                <p className="text-pink-200 text-sm font-bold">
-                                    بتوقيت دولة الإمارات العربية المتحدة
-                                </p>
-                            </div>
-
-                            <button
-                                onClick={() => setShowLinkSoonAlert(false)}
-                                className="group relative w-full sm:w-auto px-10 py-4 bg-white text-purple-900 font-extrabold text-lg rounded-2xl hover:bg-pink-100 transition-all duration-300 transform hover:scale-105 shadow-xl active:scale-95 flex items-center justify-center gap-3 overflow-hidden"
-                            >
-                                <span className="relative z-10">حسناً</span>
-                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <LinkSoonModal startDate={earliestWorkshop.start_date} startTime={earliestWorkshop.start_time} onClose={() => setShowLinkSoonAlert(false)} />
             )}
 
 
@@ -1084,6 +1082,7 @@ const PublicApp: React.FC = () => {
                 onPrivacyClick={() => setLegalModalContent({ title: 'سياسة الخصوصية', content: <PrivacyPolicyContent /> })}
             />
 
+            {paymentRedirect && !isAuthModalOpen && <PaymentResultModal redirect={paymentRedirect} authLoading={isInitialLoading} user={currentUser} onClose={closePaymentResult} onLogin={() => handleLoginClick()} onProfile={() => { closePaymentResult(); if (currentUser) { fetchProfile(); setIsProfileOpen(true); } else handleLoginClick(); }} />}
             <AuthModal
                 isOpen={isAuthModalOpen}
                 onClose={handleAuthModalClose}
@@ -1203,6 +1202,7 @@ const PublicApp: React.FC = () => {
             {isCvModalOpen && <Suspense fallback={null}><CvModal isOpen={isCvModalOpen} onClose={() => setIsCvModalOpen(false)} /></Suspense>}
             {isNavigationHubOpen && <Suspense fallback={null}><NavigationHubModal
                 onClose={() => setIsNavigationHubOpen(false)}
+                hasActiveLiveStream={liveLinkExists}
                 userFullName={currentUser?.fullName}
                 onNavigate={(target) => {
                     setIsNavigationHubOpen(false);

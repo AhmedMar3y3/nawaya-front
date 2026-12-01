@@ -8,7 +8,6 @@ import { useUser } from '../context/UserContext';
 import { isWorkshopExpired, parseWorkshopDateTime } from '../utils';
 import HowToAttendModal from '../components/HowToAttendModal';
 import AnnualPackageSection from '../components/AnnualPackageSection';
-import AnnualPackageSelection from '../components/AnnualPackageSelection';
 import OfferAnnouncementCard from '../components/OfferAnnouncementCard';
 
 interface WorkshopsPageProps {

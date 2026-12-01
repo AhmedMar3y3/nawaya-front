@@ -122,8 +122,8 @@ const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, o
       `}</style>
 
       {isExclusive && (
-        <div className="pointer-events-none absolute left-12 top-12 z-30 flex h-10 w-48 -translate-x-1/2 -translate-y-1/2 -rotate-45 items-center justify-center gap-2 border-y-2 border-amber-300 bg-gradient-to-r from-[#351340] via-[#60204f] to-[#351340] text-lg font-black leading-none text-white shadow-[0_4px_10px_rgba(53,19,64,0.35)]" dir="rtl">
-          <SparklesIcon className="h-5 w-5 text-amber-200" />
+        <div className="pointer-events-none absolute left-9 top-9 z-30 flex h-8 w-36 -translate-x-1/2 -translate-y-1/2 -rotate-45 items-center justify-center gap-1.5 border-y-2 border-fuchsia-200 bg-gradient-to-r from-purple-800 via-fuchsia-700 to-pink-600 text-sm font-black leading-none text-white shadow-[0_4px_10px_rgba(53,19,64,0.35)]" dir="rtl">
+          <SparklesIcon className="h-4 w-4 text-fuchsia-200" />
           <span>حصري</span>
         </div>
       )}
@@ -136,12 +136,12 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
       </div>
       {/* Cover area for ALL recorded workshops: the teaser clip when the dashboard provides demo_video_url, otherwise a unified cover */}
       {workshop.isRecorded && (
-        <div className="relative z-10 bg-black aspect-video rounded-t-2xl overflow-hidden" onClick={teaser ? (e) => e.stopPropagation() : undefined}>
+        <div className="relative z-10 bg-theme-gradient aspect-video rounded-t-2xl overflow-hidden" onClick={teaser ? (e) => e.stopPropagation() : undefined}>
           <span className="absolute top-2 right-2 z-10 px-3 py-1 text-[10px] sm:text-xs font-bold rounded-full bg-gradient-to-r from-purple-800 to-pink-600 text-white shadow ring-1 ring-white/30">مسجلة</span>
           {teaser ? (
             <>
               {teaser.kind === 'video' ? (
-                <video src={teaser.src} controls preload="none" playsInline className="w-full h-full object-contain bg-black" />
+                <video src={`${teaser.src}#t=0.1`} controls preload="metadata" playsInline className="w-full h-full object-contain bg-transparent" />
               ) : teaserPlaying ? (
                 <iframe src={`${teaser.src}${teaser.src.includes('?') ? '&' : '?'}autoplay=1`} title={workshop.title} className="w-full h-full" allow="autoplay; fullscreen; picture-in-picture" />
               ) : (
@@ -275,11 +275,11 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
       {/* Card Footer - Slightly Off-White Background */}
       <div className="p-4 sm:p-5 border-t border-slate-100 mt-auto bg-slate-50">
         {detailsRestricted ? (
-          <div dir="rtl" className="flex items-center gap-3 rounded-xl border border-[#eddaec] bg-gradient-to-l from-[#f9eef8] to-[#fffbf2] px-3 py-3 text-right shadow-sm">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#54204f] text-amber-100 shadow-sm" aria-hidden="true">
+          <div dir="rtl" className="flex items-center gap-3 rounded-xl border border-fuchsia-200 bg-gradient-to-l from-fuchsia-50 to-pink-50 px-3 py-3 text-right shadow-sm">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-r from-purple-800 to-pink-600 text-white shadow-sm" aria-hidden="true">
               <LockClosedIcon className="h-[18px] w-[18px]" />
             </span>
-            <p className="text-sm font-bold leading-6 text-[#54204f]">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
+            <p className="text-sm font-bold leading-6 text-fuchsia-900">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
           </div>
         ) : isSubscribed ? (
           <div className="flex flex-col gap-3">

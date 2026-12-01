@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { User, SubscriptionStatus } from '../types';
+import { User } from '../types';
 import { VideoIcon, LoginIcon, InformationCircleIcon, CalendarIcon } from './icons';
 import { EXCLUSIVE_WORKSHOP_MESSAGE, formatArabicDate, formatArabicTime, hasActiveWorkshopSubscription } from '../utils';
 import { useUser } from '../context/UserContext';
@@ -37,9 +37,6 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
             !sub.isPayItForwardDonation
     );
 
-    // Auto-Join Logic
-    const hasAutoJoined = React.useRef(false);
-
     const getStatusMessage = () => {
         if (isExclusive && !isSubscribed) return EXCLUSIVE_WORKSHOP_MESSAGE;
         if (isLoading) return "جاري التحقق من حالة الاشتراك...";
@@ -54,6 +51,8 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
         if (!zoomLink) return "الرابط سيظهر قريباً.";
         return "تم التحقق من اشتراكك، استعدّي للانضمام!";
     };
+
+    const noLiveLink = !effectiveOnsite && !String(zoomLink || '').trim();
 
     const [timeLeft, setTimeLeft] = useState<{ days: number, hours: number, mins: number, secs: number } | null>(null);
 
@@ -187,33 +186,45 @@ const LiveStreamCard: React.FC<LiveStreamCardProps> = ({
                     <span className="text-sm sm:text-base font-bold text-pink-100 tracking-wide">
                         {effectiveOnsite ? 'الحضور الشخصي للورشة' : 'البث المباشر عبر زووم'}
                     </span>
-                    <span className={`flex items-center gap-1.5 ${effectiveOnsite ? 'bg-fuchsia-600' : 'bg-red-600'} text-white text-[9px] font-black px-2 py-0.5 rounded-full animate-pulse shadow-lg shadow-purple-900/50 border border-purple-400/50 tracking-wider`}>
+                    <span className={`flex items-center gap-1.5 ${effectiveOnsite || noLiveLink ? 'bg-fuchsia-600' : 'bg-red-600 animate-pulse'} text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-lg shadow-purple-900/50 border border-purple-400/50 tracking-wider`}>
                         <span className="w-1 h-1 rounded-full bg-white"></span>
-                        {effectiveOnsite ? 'إعلان' : 'LIVE'}
+                        {effectiveOnsite ? 'إعلان' : noLiveLink ? 'قريبًا' : 'LIVE'}
                     </span>
                 </div>
 
                 <h4 className="text-[20px] font-black text-white mb-1 leading-tight drop-shadow-lg">
                     {workshopTitle}
                 </h4>
-                {isExclusive && <span className="mb-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">حصري</span>}
+                {isExclusive && <span className="mb-2 rounded-full bg-fuchsia-100 px-3 py-1 text-xs font-bold text-fuchsia-800">حصري</span>}
 
 
                 <p className="text-slate-200 mb-4 w-full text-[14px] font-bold leading-relaxed">
                     {effectiveOnsite 
                         ? 'انضمّي إلينا في موقع الورشة لتجربة تفاعلية ملهمة.'
-                        : 'انضمّي الآن وتفاعلي معنا، واختاري مكانًا هادئًا لتجربة أعمق.'}
+                        : noLiveLink
+                            ? 'ستبدأ الورشة قريبًا، وسيظهر رابط البث هنا.'
+                            : 'انضمّي الآن وتفاعلي معنا، واختاري مكانًا هادئًا لتجربة أعمق.'}
                 </p>
 
                 {/* Dynamic Action Section - Outside the bottom card */}
                 <div className="mb-4 w-full flex justify-center">
                     {isExclusive && !isSubscribed ? (
-                        <p className="text-center text-sm font-bold text-amber-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
+                        <p className="text-center text-sm font-bold text-fuchsia-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
                     ) : effectiveOnsite && isSubscribed ? (
                         <div className="bg-white/5 px-6 py-3 rounded-xl border border-white/10 text-slate-400 text-sm font-bold flex items-center gap-2">
                             <CalendarIcon className="w-5 h-5 text-fuchsia-400" />
                             <span>مؤكد حضورك الشخصي</span>
                         </div>
+                    ) : noLiveLink && user && isSubscribed ? (
+                        <button
+                            type="button"
+                            disabled
+                            aria-disabled="true"
+                            className="inline-flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 text-white font-bold py-2.5 px-8 rounded-xl shadow-lg shadow-purple-900/30 text-sm sm:text-base border border-white/10 opacity-60 cursor-not-allowed"
+                        >
+                            <CalendarIcon className="w-5 h-5" />
+                            <span>الرابط سيظهر هنا قبل موعد البث</span>
+                        </button>
                     ) : (
                         !user ? (
                             <button

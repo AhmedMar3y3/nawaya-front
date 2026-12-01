@@ -2,6 +2,7 @@
 import React, { useEffect } from 'react';
 import { useUser } from './context/UserContext';
 import PublicApp from './pages/PublicApp';
+import PaymentResultPage from './pages/PaymentResultPage';
 
 const App: React.FC = () => {
   const { activeTheme } = useUser();
@@ -32,6 +33,8 @@ const App: React.FC = () => {
     root.style.setProperty('--glow-color', activeTheme.glow.color);
     root.style.setProperty('--glow-intensity-factor', (activeTheme.glow.intensity / 50).toString());
   }, [activeTheme]);
+
+  if (window.location.pathname === '/payment-result') return <PaymentResultPage />;
 
   // Render Public View Only
   return <PublicApp />;

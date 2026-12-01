@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { User, Subscription, Workshop } from '../types';
-import { CloseIcon, PrintIcon } from './icons';
+import { CloseIcon } from './icons';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
 import { saveFileWithPicker, isFileSystemAccessSupported } from '../utils/downloadUtils';
 
