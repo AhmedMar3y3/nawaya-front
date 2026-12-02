@@ -569,7 +569,16 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
         return nextLiveSub ? apiWorkshops.find(w => w.id === nextLiveSub.workshopId) : null;
     }, [nextLiveSub, apiWorkshops]);
 
-    const sortedSubscriptions = subscriptions;
+    // الأحدث أولًا: بتاريخ الورشة، وعند عدم وجوده (التسجيلات القديمة) برقم الاشتراك
+    const sortedSubscriptions = useMemo(() => {
+        const timeOf = (sub: any) => {
+            const w = apiWorkshops.find(wk => wk.id === sub.workshopId);
+            const t = w?.startDate ? new Date(w.startDate).getTime() : NaN;
+            return Number.isFinite(t) ? t : 0;
+        };
+        const idOf = (sub: any) => Number(sub.apiData?.id) || 0;
+        return [...subscriptions].sort((a, b) => (timeOf(b) - timeOf(a)) || (idOf(b) - idOf(a)));
+    }, [subscriptions, apiWorkshops]);
 
     const handleGenerateRecs = async () => {
         if (!process.env.API_KEY) {
