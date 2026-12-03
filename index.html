@@ -17,6 +17,12 @@
   <meta name="author" content="Nawaya" />
   <link rel="canonical" href="https://nawayaevent.com/" />
   <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#5b21b6" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Dr. Hope" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
   <!-- Open Graph / Facebook / WhatsApp -->
   <meta property="og:type" content="website" />
@@ -496,13 +502,10 @@
       };
     }
 
+    // تسجيل service worker الخاص بـ Dr. Hope (بلا تخزين مؤقت للصفحات، انظر public/sw.js)
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(function (registrations) {
-        for (let registration of registrations) {
-          registration.unregister().then(function (boolean) {
-
-          });
-        }
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () { });
       });
     }
   </script>
