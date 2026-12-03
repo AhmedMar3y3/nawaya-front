@@ -513,17 +513,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
         return nextLiveSub ? apiWorkshops.find(w => w.id === nextLiveSub.workshopId) : null;
     }, [nextLiveSub, apiWorkshops]);
 
-    // الأحدث أولًا: بتاريخ الورشة، وعند عدم وجوده (التسجيلات القديمة) برقم الاشتراك
-    const sortedSubscriptions = useMemo(() => {
-        const timeOf = (sub: any) => {
-            const w = apiWorkshops.find(wk => wk.id === sub.workshopId);
-            const t = w?.startDate ? new Date(w.startDate).getTime() : NaN;
-            return Number.isFinite(t) ? t : 0;
-        };
-        const idOf = (sub: any) => Number(sub.apiData?.id) || 0;
-        return [...subscriptions].sort((a, b) => (timeOf(b) - timeOf(a)) || (idOf(b) - idOf(a)));
-    }, [subscriptions, apiWorkshops]);
-
     const handleGenerateRecs = async () => {
         if (!process.env.API_KEY) {
             showToast('خدمة الاقتراحات الذكية غير مفعلة حالياً.', 'warning');
@@ -604,13 +593,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
 
     useEffect(() => {
         if (!isOpen) { newContentCheckedRef.current = false; hasNewContentRef.current = false; setNewSubIds(new Set()); return; }
-        if (newContentCheckedRef.current || !profileData || sortedSubscriptions.length === 0) return;
+        if (newContentCheckedRef.current || !profileData || subscriptions.length === 0) return;
         newContentCheckedRef.current = true;
 
         const seen = readSeen();
         const fresh = new Set<string | number>();
         let baselineChanged = false;
-        sortedSubscriptions.forEach(sub => {
+        subscriptions.forEach(sub => {
             const w = apiWorkshops.find(wk => wk.id === sub.workshopId);
             if (!w) return;
             const key = String(w.id);
@@ -626,21 +615,21 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
         if (fresh.size > 0) {
             hasNewContentRef.current = true;
             setNewSubIds(fresh);
-            const firstNew = sortedSubscriptions.find(sub => fresh.has(sub.id));
+            const firstNew = subscriptions.find(sub => fresh.has(sub.id));
             if (firstNew) setExpandedId(firstNew.id);
         }
-    }, [isOpen, profileData, sortedSubscriptions, apiWorkshops]);
+    }, [isOpen, profileData, subscriptions, apiWorkshops]);
 
     // عند فتح بطاقة فيها جديد نعدّها مشاهَدة، فتعود مغلقة في الزيارة التالية
     useEffect(() => {
         if (expandedId === null || !newSubIds.has(expandedId)) return;
-        const sub = sortedSubscriptions.find(sb => sb.id === expandedId);
+        const sub = subscriptions.find(sb => sb.id === expandedId);
         const w = sub ? apiWorkshops.find(wk => wk.id === sub.workshopId) : null;
         if (!w) return;
         const seen = readSeen();
         seen[String(w.id)] = contentKeysOf(w);
         writeSeen(seen);
-    }, [expandedId, newSubIds, sortedSubscriptions, apiWorkshops]);
+    }, [expandedId, newSubIds, subscriptions, apiWorkshops]);
 
     useEffect(() => {
         // Reset view when modal is opened for a new user
@@ -971,11 +960,11 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                             )}
 
                             {/* Subscribed Workshops List */}
-                            {sortedSubscriptions.length > 0 && (
+                            {subscriptions.length > 0 && (
                                 <section>
-                                    <h3 className="text-base font-bold text-fuchsia-300 mb-4">كل الورش ({sortedSubscriptions.length})</h3>
+                                    <h3 className="text-base font-bold text-fuchsia-300 mb-4">كل الورش ({subscriptions.length})</h3>
                                     <div className="flex flex-col space-y-4">
-                                        {sortedSubscriptions.map((sub, index) => {
+                                        {subscriptions.map((sub, index) => {
                                             const workshop = apiWorkshops.find(w => w.id === sub.workshopId);
                                             if (!workshop) return null;
 
