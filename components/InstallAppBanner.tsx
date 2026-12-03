@@ -3,12 +3,15 @@ import { CloseIcon } from './icons';
 
 const DISMISS_KEY = 'drhope_install_dismissed';
 const DISMISS_DAYS = 14;
-const SHOW_DELAY_MS = 6000;
+const SHOW_DELAY_MS = 1500;
+const INSTALLED_KEY = 'drhope_installed'; // علامة على هذا الجهاز فقط، ولا تُرسل لأي جهة
 
 type Mode = 'android-prompt' | 'android-manual' | 'ios' | 'inapp-android' | 'inapp-ios';
 
 const safeGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const safeSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
+
+const markInstalled = () => safeSet(INSTALLED_KEY, String(Date.now()));
 
 const isStandalone = () =>
   window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true;
@@ -27,6 +30,7 @@ const InstallAppBanner: React.FC = () => {
   const [visible, setVisible] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
   const [deferred, setDeferred] = useState<any>(null);
+  const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
     // معاينة للتطوير فقط (npm run dev): ?install_preview=ios | android | android-prompt | inapp-ios | inapp-android
@@ -38,7 +42,8 @@ const InstallAppBanner: React.FC = () => {
       };
       if (preview && map[preview]) { setMode(map[preview]); setVisible(true); return; }
     }
-    if (isStandalone()) return;
+    if (isStandalone()) { markInstalled(); return; }
+    if (safeGet(INSTALLED_KEY)) return; // ثبّتته سابقًا على هذا الجهاز
     const { isIOS, isAndroid, inApp } = detectPlatform();
     if (!isIOS && !isAndroid) return; // الجوال فقط
     const last = Number(safeGet(DISMISS_KEY) || 0);
@@ -49,7 +54,7 @@ const InstallAppBanner: React.FC = () => {
       setDeferred(e);
       setMode('android-prompt');
     };
-    const onInstalled = () => { setVisible(false); safeSet(DISMISS_KEY, String(Date.now() + 365 * 86400000)); };
+    const onInstalled = () => { setVisible(false); markInstalled(); };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
 
@@ -57,15 +62,36 @@ const InstallAppBanner: React.FC = () => {
     else if (isIOS) setMode('ios');
     else setMode('android-manual'); // يتحول إلى android-prompt إن أطلق المتصفح الحدث
 
+    // أندرويد (Chrome): إن كان التطبيق مثبّتًا فعلًا على هذا الجهاز فلا نعرض شيئًا
+    let cancelled = false;
+    (navigator as any).getInstalledRelatedApps?.().then((apps: any[]) => {
+      if (!cancelled && apps && apps.length) { markInstalled(); setVisible(false); setMode(null); }
+    }).catch(() => { /* ignore */ });
+
     const t = window.setTimeout(() => setVisible(true), SHOW_DELAY_MS);
     return () => {
+      cancelled = true;
       window.clearTimeout(t);
       window.removeEventListener('beforeinstallprompt', onPrompt);
       window.removeEventListener('appinstalled', onInstalled);
     };
   }, []);
 
-  if (!visible || !mode) return null;
+  // نخفي البانر أثناء أي نافذة منبثقة مفتوحة (البث المباشر، قائمة الوجهات...) كي لا يغطي عليها
+  useEffect(() => {
+    if (!visible) return;
+    const check = () => {
+      const open = Array.from(document.querySelectorAll<HTMLElement>('.fixed.inset-0, [role="dialog"]'))
+        .some((el) => !el.closest('[data-install-banner]') && el.offsetParent !== null && getComputedStyle(el).pointerEvents !== 'none');
+      setBlocked(open);
+    };
+    check();
+    const mo = new MutationObserver(check);
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    return () => mo.disconnect();
+  }, [visible]);
+
+  if (!visible || !mode || blocked) return null;
 
   const dismiss = () => { safeSet(DISMISS_KEY, String(Date.now())); setVisible(false); };
 
@@ -105,7 +131,8 @@ const InstallAppBanner: React.FC = () => {
       dir="rtl"
       role="dialog"
       aria-label="تثبيت التطبيق"
-      className="fixed left-3 right-3 z-[60] mx-auto max-w-md rounded-2xl bg-white shadow-2xl border border-purple-100 p-3"
+      data-install-banner
+      className="fixed left-3 right-3 z-40 mx-auto max-w-md rounded-2xl bg-white shadow-2xl border border-purple-100 p-3"
       style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 88px)' }}
     >
       <div className="flex items-center gap-3">
@@ -126,7 +153,16 @@ const InstallAppBanner: React.FC = () => {
         </button>
       </div>
       {showSteps && steps && (
-        <p className="mt-2 text-xs text-gray-700 bg-purple-50 rounded-lg p-2 leading-relaxed">{steps}</p>
+        <div className="mt-2 text-xs text-gray-700 bg-purple-50 rounded-lg p-2 leading-relaxed">
+          <p>{steps}</p>
+          <button
+            type="button"
+            onClick={() => { markInstalled(); setVisible(false); }}
+            className="mt-2 font-bold text-purple-700 underline"
+          >
+            ثبّتُّه بالفعل
+          </button>
+        </div>
       )}
     </div>
   );
