@@ -112,6 +112,9 @@ export interface Package {
     groupDiscountPrice?: number;
     groupOfferEndDate?: string;
     groupMinSeats?: number;
+    // أسماء الخيارين كما تُكتب في الداش بورد (اختيارية؛ الافتراضي «أفراد» و«مجموعات»)
+    individualLabel?: string;
+    groupLabel?: string;
     features: string[] | string;
     paymentLink?: string;
     isActive?: boolean;

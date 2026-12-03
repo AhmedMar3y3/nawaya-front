@@ -479,6 +479,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     groupDiscountPrice: p.group_is_offer && p.group_offer_price != null ? Number(p.group_offer_price) : undefined,
                     groupOfferEndDate: p.group_offer_expiry_date || undefined,
                     groupMinSeats: p.group_min_seats != null ? Number(p.group_min_seats) : undefined,
+                    individualLabel: p.individual_label || undefined,
+                    groupLabel: p.group_label || undefined,
                     features: p.features, // Can be string (HTML) or array
                     isActive: p.is_active,
                     attendanceType: existing?.location === 'حضوري' ? 'حضوري' : 'أونلاين', // Infer or default

@@ -45,6 +45,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
     const includeSelf = initialData?.includeSelf === true;
     const useGroupTier = initialData?.tier === 'group' && hasGroupPricing(selectedPackage);
     const groupMin = getGroupMinSeats(selectedPackage);
+    const groupLabel = selectedPackage?.groupLabel || 'المجموعات'; // اسم خيار المجموعات كما يُكتب في الداش بورد
     const groupPrice = getGroupEffectivePrice(selectedPackage);
 
     // --- Friend Logic ---
@@ -318,12 +319,12 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                     {useGroupTier && remainingForGroup > 0 && (
                         <p className="text-fuchsia-200 text-sm text-center mb-3">
                             {activeTab === 'friend'
-                                ? `أضيفي ${remainingForGroup === 1 ? 'صديقة أخرى' : `${remainingForGroup} صديقات أخريات`} لتفعيل سعر المجموعات.`
-                                : `أضيفي ${remainingForGroup === 1 ? 'مقعدًا آخر' : `${remainingForGroup} مقاعد أخرى`} لتفعيل سعر المجموعات.`}
+                                ? `أضيفي ${remainingForGroup === 1 ? 'صديقة أخرى' : `${remainingForGroup} صديقات أخريات`} لتفعيل سعر «${groupLabel}».`
+                                : `أضيفي ${remainingForGroup === 1 ? 'مقعدًا آخر' : `${remainingForGroup} مقاعد أخرى`} لتفعيل سعر «${groupLabel}».`}
                         </p>
                     )}
                     {groupApplies && countsAsMember && (
-                        <p className="text-fuchsia-200 text-sm text-center mb-3">اشتراككِ السابق في هذه الورشة يُحتسب ضمن المجموعة.</p>
+                        <p className="text-fuchsia-200 text-sm text-center mb-3">اشتراككِ السابق في هذه الورشة يُحتسب ضمن «{groupLabel}».</p>
                     )}
                     {groupApplies && regularTotal > totalAmount && (
                         <div className="flex justify-between items-center mb-2 px-1 text-sm">

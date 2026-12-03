@@ -297,8 +297,8 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                         const lines: string[] = [];
                                                         if (indEnd && grpEnd && indEnd === grpEnd) lines.push(`التسجيل المبكر صالح إلى ${formatArabicDate(indEnd)}`);
                                                         else {
-                                                            if (indEnd) lines.push(`التسجيل المبكر${isGroupCard ? ' (أفراد)' : ''} صالح إلى ${formatArabicDate(indEnd)}`);
-                                                            if (grpEnd) lines.push(`التسجيل المبكر (مجموعات) صالح إلى ${formatArabicDate(grpEnd)}`);
+                                                            if (indEnd) lines.push(`التسجيل المبكر${isGroupCard ? ` (${pkg.individualLabel || 'أفراد'})` : ''} صالح إلى ${formatArabicDate(indEnd)}`);
+                                                            if (grpEnd) lines.push(`التسجيل المبكر (${pkg.groupLabel || 'مجموعات'}) صالح إلى ${formatArabicDate(grpEnd)}`);
                                                         }
                                                         return (
                                                             <div className={`mt-1 space-y-0.5 text-xs font-bold text-fuchsia-300 ${isGroupCard ? 'text-center' : 'text-right'}`}>
@@ -349,7 +349,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                         {individualAvailable && (
                                                         <button type="button" onClick={pick('individual')} className={rowClass(individualSelected)}>
                                                             <Radio on={individualSelected} />
-                                                            <span className="flex-1 text-sm font-bold">أفراد</span>
+                                                            <span className="flex-1 text-sm font-bold">{pkg.individualLabel || 'أفراد'}</span>
                                                             <span className="flex items-baseline gap-x-2 whitespace-nowrap">
                                                                 <span className="text-xl font-bold text-fuchsia-300">{individualNow}</span>
                                                                 {isOfferActive && <span className="text-sm text-slate-400 line-through">{pkg.price}</span>}
@@ -359,7 +359,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                         )}
                                                         <button type="button" onClick={pick('group')} className={rowClass(groupSelected)}>
                                                             <Radio on={groupSelected} />
-                                                            <span className="flex-1 text-sm font-bold">مجموعات <span className="text-xs font-normal text-slate-400">({getGroupMinSeats(pkg)}+)</span></span>
+                                                            <span className="flex-1 text-sm font-bold">{pkg.groupLabel || 'مجموعات'} <span className="text-xs font-normal text-slate-400">({getGroupMinSeats(pkg)}+)</span></span>
                                                             <span className="flex items-baseline gap-x-2 whitespace-nowrap">
                                                                 <span className="text-xl font-bold text-fuchsia-300">{groupNow}</span>
                                                                 {groupHasOffer && <span className="text-sm text-slate-400 line-through">{pkg.groupPrice}</span>}
