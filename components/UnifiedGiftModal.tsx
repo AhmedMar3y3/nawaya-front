@@ -68,7 +68,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
     // --- Totals ---
     const seatCount = activeTab === 'friend' ? friendRecipients.length + (includeSelf ? 1 : 0) : fundSeats;
     // المشتركة سابقًا في هذه الورشة تُحتسب مقعدًا أول لاستحقاق سعر المجموعات (ولا تدفع عن نفسها)
-    const countsAsMember = useGroupTier && !includeSelf && hasActiveWorkshopSubscription(currentUser, workshop.id);
+    const countsAsMember = activeTab === 'friend' && useGroupTier && !includeSelf && hasActiveWorkshopSubscription(currentUser, workshop.id);
     const groupSeats = seatCount + (countsAsMember ? 1 : 0);
     const groupApplies = useGroupTier && groupPrice !== null && groupSeats >= groupMin;
     const pricePerSeat = groupApplies ? groupPrice! : individualPrice;
@@ -316,7 +316,11 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                 {/* Footer */}
                 <footer className="p-5 border-t border-fuchsia-500/20 bg-black/40 rounded-b-2xl">
                     {useGroupTier && remainingForGroup > 0 && (
-                        <p className="text-fuchsia-200 text-sm text-center mb-3">سجّلي مع {remainingForGroup} {remainingForGroup === 1 ? 'أخرى' : 'أخريات'} لتفعيل سعر المجموعات.</p>
+                        <p className="text-fuchsia-200 text-sm text-center mb-3">
+                            {activeTab === 'friend'
+                                ? `أضيفي ${remainingForGroup === 1 ? 'صديقة أخرى' : `${remainingForGroup} صديقات أخريات`} لتفعيل سعر المجموعات.`
+                                : `أضيفي ${remainingForGroup === 1 ? 'مقعدًا آخر' : `${remainingForGroup} مقاعد أخرى`} لتفعيل سعر المجموعات.`}
+                        </p>
                     )}
                     {groupApplies && countsAsMember && (
                         <p className="text-fuchsia-200 text-sm text-center mb-3">اشتراككِ السابق في هذه الورشة يُحتسب ضمن المجموعة.</p>
