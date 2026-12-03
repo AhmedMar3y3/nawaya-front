@@ -1,17 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { CloseIcon } from './icons';
+import { INSTALLED_KEY, markInstalled, trackInstall } from '../pwaTracking';
 
 const DISMISS_KEY = 'drhope_install_dismissed';
 const DISMISS_DAYS = 14;
 const SHOW_DELAY_MS = 1500;
-const INSTALLED_KEY = 'drhope_installed'; // علامة على هذا الجهاز فقط، ولا تُرسل لأي جهة
 
 type Mode = 'android-prompt' | 'android-manual' | 'ios' | 'inapp-android' | 'inapp-ios';
 
 const safeGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const safeSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
-
-const markInstalled = () => safeSet(INSTALLED_KEY, String(Date.now()));
 
 const isStandalone = () =>
   window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true;
@@ -42,7 +40,7 @@ const InstallAppBanner: React.FC = () => {
       };
       if (preview && map[preview]) { setMode(map[preview]); setVisible(true); return; }
     }
-    if (isStandalone()) { markInstalled(); return; }
+    if (isStandalone()) { markInstalled(); trackInstall('standalone-open'); return; }
     if (safeGet(INSTALLED_KEY)) return; // ثبّتته سابقًا على هذا الجهاز
     const { isIOS, isAndroid, inApp } = detectPlatform();
     if (!isIOS && !isAndroid) return; // الجوال فقط
@@ -54,7 +52,7 @@ const InstallAppBanner: React.FC = () => {
       setDeferred(e);
       setMode('android-prompt');
     };
-    const onInstalled = () => { setVisible(false); markInstalled(); };
+    const onInstalled = () => { setVisible(false); markInstalled(); trackInstall('appinstalled'); };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
 
@@ -157,7 +155,7 @@ const InstallAppBanner: React.FC = () => {
           <p>{steps}</p>
           <button
             type="button"
-            onClick={() => { markInstalled(); setVisible(false); }}
+            onClick={() => { markInstalled(); trackInstall('manual-confirm'); setVisible(false); }}
             className="mt-2 font-bold text-purple-700 underline"
           >
             ثبّتُّه بالفعل
