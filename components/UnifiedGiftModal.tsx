@@ -3,7 +3,7 @@ import React, { useState, useMemo } from 'react';
 import { Workshop, Package } from '../types';
 import { CloseIcon, HeartIcon, GiftIcon, UserIcon, PlusCircleIcon, TrashIcon, ArrowRightIcon } from './icons';
 import { useUser } from '../context/UserContext';
-import { toEnglishDigits, getPackageEffectivePrice, hasGroupPricing, getGroupEffectivePrice, getGroupMinSeats } from '../utils';
+import { toEnglishDigits, getPackageEffectivePrice, hasGroupPricing, getGroupEffectivePrice, getGroupMinSeats, hasActiveWorkshopSubscription } from '../utils';
 
 interface UnifiedGiftModalProps {
     workshop: Workshop;
@@ -67,11 +67,14 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
 
     // --- Totals ---
     const seatCount = activeTab === 'friend' ? friendRecipients.length + (includeSelf ? 1 : 0) : fundSeats;
-    const groupApplies = useGroupTier && groupPrice !== null && seatCount >= groupMin;
+    // المشتركة سابقًا في هذه الورشة تُحتسب مقعدًا أول لاستحقاق سعر المجموعات (ولا تدفع عن نفسها)
+    const countsAsMember = useGroupTier && !includeSelf && hasActiveWorkshopSubscription(currentUser, workshop.id);
+    const groupSeats = seatCount + (countsAsMember ? 1 : 0);
+    const groupApplies = useGroupTier && groupPrice !== null && groupSeats >= groupMin;
     const pricePerSeat = groupApplies ? groupPrice! : individualPrice;
     const totalAmount = seatCount * pricePerSeat;
     const regularTotal = seatCount * individualPrice;
-    const remainingForGroup = useGroupTier ? Math.max(0, groupMin - seatCount) : 0;
+    const remainingForGroup = useGroupTier ? Math.max(0, groupMin - groupSeats) : 0;
 
     const handleProceed = (e: React.FormEvent) => {
         e.preventDefault();
@@ -314,6 +317,9 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                 <footer className="p-5 border-t border-fuchsia-500/20 bg-black/40 rounded-b-2xl">
                     {useGroupTier && remainingForGroup > 0 && (
                         <p className="text-fuchsia-200 text-sm text-center mb-3">سجّلي مع {remainingForGroup} {remainingForGroup === 1 ? 'أخرى' : 'أخريات'} لتفعيل سعر المجموعات.</p>
+                    )}
+                    {groupApplies && countsAsMember && (
+                        <p className="text-fuchsia-200 text-sm text-center mb-3">اشتراككِ السابق في هذه الورشة يُحتسب ضمن المجموعة.</p>
                     )}
                     {groupApplies && regularTotal > totalAmount && (
                         <div className="flex justify-between items-center mb-2 px-1 text-sm">
