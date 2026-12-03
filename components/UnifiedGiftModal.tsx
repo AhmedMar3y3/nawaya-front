@@ -110,7 +110,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
             });
         } else {
             if (fundSeats <= 0) {
-                setError('يرجى تحديد مقعد واحد على الأقل للمساهمة.');
+                setError('يرجى تحديد مقعد واحد على الأقل للإهداء.');
                 return;
             }
             onProceed({
@@ -135,8 +135,8 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                 {/* Header */}
                 <header className="p-5 flex justify-between items-center border-b border-fuchsia-500/20 flex-shrink-0 bg-black/20">
                     <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                        <GiftIcon className="w-6 h-6 text-fuchsia-400" />
-                        <span>إهداء مقعد</span>
+                        {activeTab === 'fund' ? <HeartIcon className="w-6 h-6 text-fuchsia-400" /> : <GiftIcon className="w-6 h-6 text-fuchsia-400" />}
+                        <span>{activeTab === 'fund' ? 'إحسان' : 'إهداء لصديقاتي'}</span>
                     </h3>
                     {onBack ? (
                         <button onClick={onBack} className="p-2 rounded-full hover:bg-white/10 text-slate-300 transition-colors transform hover:-translate-x-1">
@@ -149,8 +149,8 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                     )}
                 </header>
 
-                {/* Tabs */}
-                <div className="p-4 flex gap-3 bg-black/20">
+                {/* Tabs (تظهر فقط إن فُتحت النافذة دون تحديد النوع) */}
+                {!initialData?.type && <div className="p-4 flex gap-3 bg-black/20">
                     <button
                         onClick={() => setActiveTab('friend')}
                         className={`flex-1 py-3 px-4 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 border outline-none focus:outline-none focus-visible:ring-0 ${activeTab === 'friend' ? 'bg-gradient-to-r from-purple-800 to-pink-600 border-fuchsia-500/40 text-white shadow-lg shadow-purple-900/30' : 'bg-fuchsia-900/30 border-fuchsia-500/50 text-fuchsia-200 hover:bg-fuchsia-500/30'}`}
@@ -165,7 +165,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                         <HeartIcon className="w-5 h-5" />
                         <span>إحسان</span>
                     </button>
-                </div>
+                </div>}
 
                 <div className="p-6 overflow-y-auto flex-grow custom-scrollbar">
                     {activeTab === 'friend' ? (
@@ -293,9 +293,9 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                         <div className="space-y-6 animate-fade-in text-center pt-8">
                             <div className="bg-fuchsia-900/20 p-6 rounded-2xl border border-fuchsia-500/30">
                                 <HeartIcon className="w-16 h-16 text-fuchsia-400 mx-auto mb-4 animate-pulse" />
-                                <h4 className="text-lg font-bold text-white mb-2">ساهم في نشر المعرفة</h4>
+                                <h4 className="text-lg font-bold text-white mb-2">أهدي مقعدًا لنشر المعرفة</h4>
                                 <p className="text-slate-300 text-sm leading-relaxed">
-                                    سيتم إضافة هذه المقاعد إلى إحسان لمنحها للمستحقين من الراغبين بالحضور وغير القادرين مادياً.
+                                    ستُهدى هذه المقاعد عبر «إحسان» إلى الراغبات في الحضور ممن لم تتح لهن ظروفهن ذلك.
                                 </p>
                             </div>
 

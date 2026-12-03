@@ -457,39 +457,37 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
 
                     {isExclusive ? (
                         <p className="border-t border-fuchsia-500/30 p-4 text-sm font-semibold text-fuchsia-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
-                    ) : <footer className={`p-4 pb-6 sm:pb-4 border-t border-fuchsia-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-2 gap-4'}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
-                        {isGroupPackage ? (
+                    ) : <footer className={`p-4 pb-6 sm:pb-4 border-t border-fuchsia-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : 'grid grid-cols-1 sm:grid-cols-3 gap-3'}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
+                        {activeWorkshop.isFree ? (
+                            <button
+                                onClick={handleEnrollClick}
+                                className="bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20 w-full max-w-md"
+                            >
+                                اشتراك مجاني
+                            </button>
+                        ) : (
                             <>
+                                {(!hasGroupPricing(selectedPackage) || Number(selectedPackage?.price) > 0) && (
+                                    <button
+                                        onClick={handleEnrollClick}
+                                        className="bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20"
+                                    >
+                                        {expiredSub ? 'تجديد الاشتراك لنفسي' : 'إهداء لنفسي'}
+                                    </button>
+                                )}
+                                <button
+                                    onClick={() => handleGiftClick('friend')}
+                                    className="flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20"
+                                >
+                                    <GiftIcon className="w-5 h-5" />
+                                    <span>إهداء لصديقاتي</span>
+                                </button>
                                 <button
                                     onClick={() => handleGiftClick('fund')}
                                     className="flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20"
                                 >
                                     <HeartIcon className="w-5 h-5" />
                                     <span>إحسان</span>
-                                </button>
-                                <button
-                                    onClick={() => handleGiftClick(alreadySubscribed ? 'friend' : 'selfAndFriends')}
-                                    className="bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20"
-                                >
-                                    {alreadySubscribed ? 'إهداء لصديقاتي' : 'إهداء لنفسي وصديقاتي'}
-                                </button>
-                            </>
-                        ) : (
-                            <>
-                                {!activeWorkshop.isFree && (
-                                    <button
-                                        onClick={() => handleGiftClick()}
-                                        className="flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20"
-                                    >
-                                        <GiftIcon className="w-5 h-5" />
-                                        <span>إهداء مقعد</span>
-                                    </button>
-                                )}
-                                <button
-                                    onClick={handleEnrollClick}
-                                    className={`bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20 ${activeWorkshop.isFree ? 'w-full max-w-md' : ''}`}
-                                >
-                                    {activeWorkshop.isFree ? 'اشتراك مجاني' : expiredSub ? 'تجديد الاشتراك لنفسي' : 'إهداء الورشة لنفسي'}
                                 </button>
                             </>
                         )}
