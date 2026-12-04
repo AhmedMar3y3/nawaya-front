@@ -60,13 +60,6 @@ export const API_ENDPOINTS = {
         GET_ALL: '/api/notifications',
         MARK_AS_READ: (id: string | number) => `/api/notifications/${id}/read`,
         DELETE: (id: string | number) => `/api/notifications/${id}`,
-    },
-    // إشعارات الجوال (Web Push): نقاط يجهّزها الخادم، والواجهة لا تُظهر شيئًا حتى يتوفر المفتاح العام.
-    PWA_INSTALL: '/api/pwa/install',
-    PUSH: {
-        VAPID_KEY: '/api/push/vapid-key',
-        SUBSCRIBE: '/api/push/subscribe',
-        UNSUBSCRIBE: '/api/push/unsubscribe',
     }
 };
 

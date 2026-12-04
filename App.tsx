@@ -3,7 +3,6 @@ import React, { useEffect } from 'react';
 import { useUser } from './context/UserContext';
 import PublicApp from './pages/PublicApp';
 import PaymentResultPage from './pages/PaymentResultPage';
-import InstallAppBanner from './components/InstallAppBanner';
 
 const App: React.FC = () => {
   const { activeTheme } = useUser();
@@ -38,12 +37,7 @@ const App: React.FC = () => {
   if (window.location.pathname === '/payment-result') return <PaymentResultPage />;
 
   // Render Public View Only
-  return (
-    <>
-      <PublicApp />
-      <InstallAppBanner />
-    </>
-  );
+  return <PublicApp />;
 }
 
 export default App;

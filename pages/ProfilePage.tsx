@@ -13,7 +13,6 @@ import { PledgeModal } from '../components/PledgeModal';
 import DebtPaymentModal from '../components/DebtPaymentModal';
 import { trackEvent } from '../analytics';
 import LinkSoonModal from '../components/LinkSoonModal';
-import PushToggle from '../components/PushToggle';
 
 
 
@@ -896,7 +895,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                 </div>
 
                 <div className="flex-grow overflow-y-auto p-6 space-y-8">
-                    <PushToggle />
                     {profileLoadFailed && (
                         <div className="rounded-xl border border-fuchsia-500/30 bg-white/5 p-4 text-sm" role="status">
                             <p>تعذّر تحميل بيانات الملف الشخصي.</p>
