@@ -43,3 +43,27 @@
 @media (prefers-reduced-motion: reduce) {
   .announcement-controls * { transition: none; }
 }
+.announcement-banner { container-type: inline-size; }
+.announcement-greeting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: clamp(20px, 3cqi, 24px) 16px;
+  gap: 8px;
+  background: linear-gradient(110deg, #30205e 0%, #24134e 48%, #431580 100%);
+}
+.announcement-greeting__image {
+  height: clamp(64px, 11cqi, 80px);
+  flex-shrink: 0;
+  aspect-ratio: 2.05;
+  padding: 4px;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 8px 20px #140b2d30;
+}
+.announcement-greeting__image[hidden] { display: none; }
+.announcement-greeting__image img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.announcement-greeting__title { color: white; font-size: clamp(20px, 3.2cqi, 24px); font-weight: 900; line-height: 1.25; }
+.announcement-greeting__subtitle { color: #e2d7ef; font-size: clamp(14px, 2.2cqi, 16px); font-weight: 700; line-height: 1.5; max-width: 576px; }

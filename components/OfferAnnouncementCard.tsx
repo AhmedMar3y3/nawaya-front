@@ -2,8 +2,7 @@ import React, { useEffect, useState } from 'react';
 import './offer-announcement.css';
 import { useUser } from '../context/UserContext';
 import { useAdvertisements } from '../hooks/useAdvertisements';
-import { advertisementDestination } from '../utils/advertisements';
-import { OCCASION_SYMBOLS, previewOccasionAd } from './occasionSymbols';
+import { advertisementDate, advertisementDestination } from '../utils/advertisements';
 import { SparklesIcon, ArrowLeftIcon, BellIcon, StarIcon, GiftIcon, LightBulbIcon, CalendarIcon, ClockIcon, HeartIcon, AcademicCapIcon, TagIcon, PlayCircleIcon, UsersIcon, CheckCircleIcon } from './icons';
 
 interface Props { onRoute: (path: string) => void; onOpenWorkshop: (id: number) => void; revisit: string }
@@ -22,7 +21,7 @@ interface Slide {
   button: string;
   destination: string | number | null;
   greeting?: boolean;
-  symbol?: string;
+  image?: string;
 }
 
 // Expiry uses Cairo calendar days, matching the advertisements endpoint.
@@ -41,17 +40,19 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   calendar: CalendarIcon, clock: ClockIcon, heart: HeartIcon, 'graduation-cap': AcademicCapIcon,
   tag: TagIcon, 'play-circle': PlayCircleIcon, users: UsersIcon, 'check-circle': CheckCircleIcon,
 };
-const labels: Record<string, string> = { greeting: 'تهنئة', discount: 'عرض لفترة محدودة', live: 'بث مباشر', upcoming_workshop: 'ورشة قادمة', public: 'إعلان عام' };
+const labels: Record<string, string> = { discount: 'عرض لفترة محدودة', live: 'بث مباشر', upcoming_workshop: 'ورشة قادمة', public: 'إعلان عام' };
 const dateFormat = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+const GreetingImage: React.FC<{ src: string }> = ({ src }) => {
+  const [loaded, setLoaded] = useState(false);
+  return <div className="announcement-greeting__image" hidden={!loaded}>
+    <img src={src} alt="" onLoad={() => setLoaded(true)} onError={() => setLoaded(false)} />
+  </div>;
+};
 
 const OfferAnnouncementCard: React.FC<Props> = ({ onRoute, onOpenWorkshop, revisit }) => {
   const { cairoDate } = useUser();
-  const { items: fetchedItems, status: fetchedStatus, retryAt, retry } = useAdvertisements(revisit);
-  // Dev-only preview of an occasion greeting: ?preview_occasion=qatar|ramadan
-  const previewKind = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('preview_occasion') : null;
-  const previewAd = previewKind ? previewOccasionAd(previewKind) : null;
-  const items = previewAd ? [previewAd] : fetchedItems;
-  const status = previewAd ? 'ready' : fetchedStatus;
+  const { items, status, retryAt, retry } = useAdvertisements(revisit);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [rotationStopped, setRotationStopped] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -63,10 +64,12 @@ const OfferAnnouncementCard: React.FC<Props> = ({ onRoute, onOpenWorkshop, revis
   }, [status]);
   const allSlides: Slide[] = items.map(ad => {
     let badge: Badge = { kind: 'icon', Icon: BellIcon };
-    const symbol = ad.badge_type === 'icon'
-      ? ad.badge_value.split(/\s+/).map(token => token.replace(/^fa-/, '')).find(token => token in OCCASION_SYMBOLS)
-      : undefined;
-    const greeting = ad.type === 'greeting' || symbol !== undefined;
+    if (ad.type === 'congratulations') {
+      return {
+        key: String(ad.id), tag: '', title: ad.title, greeting: true, image: ad.image,
+        line: ad.sub_title, badge, button: '', destination: null,
+      };
+    }
     if (ad.badge_type === 'discount_percentage' && ad.badge_value.trim() !== '' && Number.isFinite(Number(ad.badge_value)) && Number(ad.badge_value) >= 0 && Number(ad.badge_value) <= 100) {
       badge = { kind: 'percent', value: `${Number(ad.badge_value)}٪` };
     } else if (ad.badge_type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(ad.badge_value) && Number.isFinite(Date.parse(ad.badge_value)) && new Date(ad.badge_value).toISOString().slice(0, 10) === ad.badge_value) {
@@ -77,13 +80,12 @@ const OfferAnnouncementCard: React.FC<Props> = ({ onRoute, onOpenWorkshop, revis
       badge = { kind: 'icon', Icon: name ? iconMap[name] : BellIcon };
     }
     return {
-      key: String(ad.id), tag: greeting ? labels.greeting : (labels[ad.type] || labels.public), title: ad.title, greeting, symbol,
-      line: greeting ? <>{ad.sub_title}</> : <>{ad.sub_title}{ad.end_date && <span className="block text-fuchsia-200 text-sm">ينتهي في <bdi>{ad.end_date}</bdi> · {daysLeftText(ad.end_date, cairoDate)}</span>}</>,
+      key: String(ad.id), tag: labels[ad.type] || labels.public, title: ad.title,
+      line: <>{ad.sub_title}{ad.end_date && <span className="block text-fuchsia-200 text-sm">ينتهي في <bdi>{advertisementDate(ad.end_date)}</bdi> · {daysLeftText(advertisementDate(ad.end_date), cairoDate)}</span>}</>,
       badge, button: ad.button_text, destination: advertisementDestination(ad),
     };
   });
-  // While an occasion greeting is active, it is shown alone (other announcements wait until it ends).
-  const slides = allSlides.some(slide => slide.greeting) ? allSlides.filter(slide => slide.greeting) : allSlides;
+  const slides = allSlides;
   const count = slides.length;
   useEffect(() => {
     if (count < 2 || paused || rotationStopped) return;
@@ -99,7 +101,7 @@ const OfferAnnouncementCard: React.FC<Props> = ({ onRoute, onOpenWorkshop, revis
   return (
     <section
       aria-label="إعلانات"
-      className="my-3 sm:my-5 bg-theme-header-gradient rounded-3xl border border-fuchsia-500/50 shadow-xl shadow-fuchsia-900/30 relative overflow-hidden"
+      className="announcement-banner my-3 sm:my-5 bg-theme-header-gradient rounded-3xl border border-fuchsia-500/50 shadow-xl shadow-fuchsia-900/30 relative overflow-hidden"
       dir="rtl"
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setPaused(false); }}
@@ -113,13 +115,11 @@ const OfferAnnouncementCard: React.FC<Props> = ({ onRoute, onOpenWorkshop, revis
           <div
             key={slide.key}
             aria-hidden={i !== active}
-            className={`col-start-1 row-start-1 flex flex-col items-center justify-center text-center gap-2 px-4 py-5 sm:py-6 transition-opacity duration-700 ${i === active ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+            className={`announcement-greeting col-start-1 row-start-1 transition-opacity duration-700 ${i === active ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
           >
-            <div className="flex h-16 min-w-[6rem] items-center justify-center rounded-2xl bg-white px-3 shadow-lg shadow-fuchsia-900/40 md:h-20">
-              {slide.symbol ? OCCASION_SYMBOLS[slide.symbol] : slide.badge.kind === 'icon' ? <slide.badge.Icon className="w-9 h-9 md:w-10 md:h-10 text-fuchsia-500" /> : null}
-            </div>
-            <h2 className="text-xl md:text-2xl font-black text-white leading-tight">{slide.title}</h2>
-            <p className="max-w-xl text-sm md:text-base font-bold text-slate-200">{slide.line}</p>
+            {slide.image && <GreetingImage key={slide.image} src={slide.image} />}
+            <h2 className="announcement-greeting__title">{slide.title}</h2>
+            <p className="announcement-greeting__subtitle">{slide.line}</p>
           </div>
         ) : (
           <div

@@ -45,11 +45,8 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
         if (activePackages.length > 0) {
             // Find currently selected package in new packages list to preserve selection if possible
             const currentId = selectedPackage?.id;
-            const isCurrentActive = activePackages.some(p => p.id === currentId);
 
-            if (!isCurrentActive) {
-                setSelectedPackage(activePackages[0]);
-            }
+            setSelectedPackage(activePackages.find(p => p.id === currentId) || activePackages[0]);
         } else if (allPackages.length > 0) {
             // If none are active, maybe select the first one but it will be disabled
             setSelectedPackage(null);
@@ -80,7 +77,9 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
     }, [details, detailsRestricted, currentUser]);
 
     const handleEnrollClick = () => {
-        if (!selectedPackage || selectedPackage.isActive === false) {
+        if (!details) return;
+        if (isGroupPackage) { handleGiftClick('selfAndFriends'); return; }
+        if (!details || !selectedPackage || selectedPackage.isActive === false) {
             showToast('نعتذر، انتهت فترة التسجيل في هذه الباقة.', 'error');
             return;
         }
@@ -101,11 +100,11 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
     };
 
     const handleGiftClick = (mode?: 'friend' | 'fund' | 'selfAndFriends') => {
-        if (!selectedPackage || selectedPackage.isActive === false) {
+        if (!details || !selectedPackage || selectedPackage.isActive === false) {
             showToast('نعتذر، انتهت فترة التسجيل في هذه الباقة.', 'error');
             return;
         }
-        onGiftRequest(activeWorkshop, selectedPackage, mode, hasGroupPricing(selectedPackage) ? modeFor(selectedPackage) : 'individual');
+        onGiftRequest(activeWorkshop, selectedPackage, isGroupPackage && mode !== 'fund' ? 'selfAndFriends' : mode, mode === 'fund' ? 'individual' : isGroupPackage ? 'group' : 'individual');
     };
 
     const modeFor = (pkg?: Package | null): 'individual' | 'group' => (hasGroupPricing(pkg) && !(Number(pkg?.price) > 0)) ? 'group' : purchaseMode;
@@ -297,7 +296,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                         const lines: string[] = [];
                                                         if (indEnd && grpEnd && indEnd === grpEnd) lines.push(`التسجيل المبكر صالح إلى ${formatArabicDate(indEnd)}`);
                                                         else {
-                                                            if (indEnd) lines.push(`التسجيل المبكر${isGroupCard ? ` (${pkg.individualLabel || 'أفراد'})` : ''} صالح إلى ${formatArabicDate(indEnd)}`);
+                                                            if (indEnd) lines.push(`التسجيل المبكر${isGroupCard ? ' (فردي)' : ''} صالح إلى ${formatArabicDate(indEnd)}`);
                                                             if (grpEnd) lines.push(`التسجيل المبكر (${pkg.groupLabel || 'مجموعات'}) صالح إلى ${formatArabicDate(grpEnd)}`);
                                                         }
                                                         return (
@@ -349,7 +348,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                         {individualAvailable && (
                                                         <button type="button" onClick={pick('individual')} className={rowClass(individualSelected)}>
                                                             <Radio on={individualSelected} />
-                                                            <span className="flex-1 text-sm font-bold">{pkg.individualLabel || 'أفراد'}</span>
+                                                            <span className="flex-1 text-sm font-bold">فردي</span>
                                                             <span className="flex items-baseline gap-x-2 whitespace-nowrap">
                                                                 <span className="text-xl font-bold text-fuchsia-300">{individualNow}</span>
                                                                 {isOfferActive && <span className="text-sm text-slate-400 line-through">{pkg.price}</span>}
@@ -359,7 +358,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                         )}
                                                         <button type="button" onClick={pick('group')} className={rowClass(groupSelected)}>
                                                             <Radio on={groupSelected} />
-                                                            <span className="flex-1 text-sm font-bold">{pkg.groupLabel || 'مجموعات'} <span className="text-xs font-normal text-slate-400">({getGroupMinSeats(pkg)}+)</span></span>
+                                                            <span className="flex-1 text-sm font-bold">{pkg.groupLabel || 'مجموعات'} <span className="text-xs font-normal text-slate-400">({getGroupMinSeats(pkg)} أفراد، السعر للفرد)</span></span>
                                                             <span className="flex items-baseline gap-x-2 whitespace-nowrap">
                                                                 <span className="text-xl font-bold text-fuchsia-300">{groupNow}</span>
                                                                 {groupHasOffer && <span className="text-sm text-slate-400 line-through">{pkg.groupPrice}</span>}
@@ -372,12 +371,13 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
 
                                             <div className="mt-3 pr-8">
                                                 {(() => {
-                                                    const lines: string[] = Array.isArray(pkg.features)
-                                                        ? (pkg.features as string[])
-                                                        : parseFeatureLines(String(pkg.features || ''));
+                                                    const features = isSelected && hasGroupPricing(pkg) && modeFor(pkg) === 'group' ? pkg.groupFeatures || '' : pkg.features;
+                                                    const lines: string[] = Array.isArray(features)
+                                                        ? (features as string[])
+                                                        : parseFeatureLines(String(features || ''));
                                                     const blank = lines.indexOf('');
                                                     // Text before the first blank line = an intro note (whatever it says); the rest = checklist items.
-                                                    const early = !Array.isArray(pkg.features) && blank > 0 ? lines.slice(0, blank) : [];
+                                                    const early = !Array.isArray(features) && blank > 0 ? lines.slice(0, blank) : [];
                                                     const rest = (blank > 0 && early.length ? lines.slice(blank + 1) : lines).filter(l => l !== '');
                                                     return (
                                                         <>
@@ -472,7 +472,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                         onClick={handleEnrollClick}
                                         className="bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20"
                                     >
-                                        {expiredSub ? 'تجديد الاشتراك لنفسي' : 'إهداء لنفسي'}
+                                        {isGroupPackage ? 'حجز لنفسي وصديقاتي' : expiredSub ? 'تجديد الاشتراك لنفسي' : 'إهداء لنفسي'}
                                     </button>
                                 )}
                                 <button
@@ -480,7 +480,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                     className="flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20"
                                 >
                                     <GiftIcon className="w-5 h-5" />
-                                    <span>إهداء لصديقاتي</span>
+                                    <span>{isGroupPackage ? 'حجز المجموعة' : 'إهداء لصديقاتي'}</span>
                                 </button>
                                 <button
                                     onClick={() => handleGiftClick('fund')}
