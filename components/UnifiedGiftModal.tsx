@@ -153,7 +153,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                 <header className="p-5 flex justify-between items-center border-b border-fuchsia-500/20 flex-shrink-0 bg-black/20">
                     <h3 className="text-xl font-bold text-white flex items-center gap-2">
                         {activeTab === 'fund' ? <HeartIcon className="w-6 h-6 text-fuchsia-400" /> : <GiftIcon className="w-6 h-6 text-fuchsia-400" />}
-                        <span>{activeTab === 'fund' ? 'إحسان' : useGroupTier ? 'حجز لنفسي وصديقاتي' : 'إهداء لصديقاتي'}</span>
+                        <span>{activeTab === 'fund' ? 'إحسان' : useGroupTier ? 'إهداء لنفسي وصديقاتي' : 'إهداء لصديقاتي'}</span>
                     </h3>
                     {onBack ? (
                         <button onClick={onBack} className="p-2 rounded-full hover:bg-white/10 text-slate-300 transition-colors transform hover:-translate-x-1">
