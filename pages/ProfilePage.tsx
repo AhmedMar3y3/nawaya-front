@@ -396,6 +396,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                     isApproved: true,
                     paymentMethod: 'LINK' as const,
                     package_type: sub.package_type,
+                    packageVariant: sub.package_variant || 'solo',
                     isExpired: sub.is_expired,
                     isSuspended: sub.is_suspended,
                     isDebt: sub.is_debt,
@@ -1063,6 +1064,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
 
                                                                     {/* Subscription Type & Current Status Breakdown */}
                                                                     <div className="mt-3 pt-3 border-t border-white/10">
+                                                                        <span className="text-xs text-fuchsia-300">{sub.packageVariant === 'groups' ? 'مجموعة' : 'فردي'}</span>
                                                                         {sub.package_type && (
                                                                             <div className="flex items-center gap-x-2 bg-white/5 p-2 rounded">
                                                                                 <span className="text-slate-400 text-sm">نوع اشتراكك:</span>

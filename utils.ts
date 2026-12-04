@@ -319,28 +319,23 @@ export const getPackageEffectivePrice = (pkg?: Package | null, fallbackPrice: nu
  * A package has group pricing when the dashboard enabled it and gave it a valid price.
  */
 export const hasGroupPricing = (pkg?: Package | null): boolean => {
-  return !!pkg && pkg.groupEnabled === true && typeof pkg.groupPrice === 'number' && pkg.groupPrice > 0;
+  return !!pkg && pkg.groupEnabled === true && typeof pkg.groupPrice === 'number' && pkg.groupPrice > 0 && Number.isInteger(pkg.groupMinSeats) && pkg.groupMinSeats! >= 2;
 };
 
 /**
- * Minimum number of seats for the group price to apply (defaults to 2).
+ * Exact configured group size. Invalid or absent sizes cannot be booked.
  */
 export const getGroupMinSeats = (pkg?: Package | null): number => {
   const min = Number(pkg?.groupMinSeats);
-  return Number.isFinite(min) && min >= 2 ? Math.floor(min) : 2;
+  return Number.isInteger(min) && min >= 2 ? min : 0;
 };
 
 /**
- * Per-seat group price: the group early-registration offer while it is active, otherwise the group price.
+ * Per-person group price is independent of solo offers and discounts.
  */
 export const getGroupEffectivePrice = (pkg?: Package | null): number | null => {
   if (!hasGroupPricing(pkg)) return null;
-  const offerAsPackage = {
-    price: pkg!.groupPrice,
-    discountPrice: pkg!.groupDiscountPrice,
-    availability: pkg!.groupOfferEndDate ? { endDate: pkg!.groupOfferEndDate } : undefined,
-  } as Package;
-  return isPackageOfferActive(offerAsPackage) ? pkg!.groupDiscountPrice! : pkg!.groupPrice!;
+  return pkg!.groupPrice!;
 };
 
 /**

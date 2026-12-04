@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { API_BASE_URL } from '../constants';
 import { useUser } from '../context/UserContext';
-import { Advertisement, parseAdvertisements } from '../utils/advertisements';
+import { Advertisement, advertisementDate, parseAdvertisements } from '../utils/advertisements';
 
 export function useAdvertisements(revisit: string) {
   const { cairoDate } = useUser();
@@ -57,5 +57,5 @@ export function useAdvertisements(revisit: string) {
     document.addEventListener('visibilitychange', visible);
     return () => { disposed = true; controller?.abort(); clearTimeout(timer); document.removeEventListener('visibilitychange', visible); };
   }, [cairoDate, revisit, attempt]);
-  return { items: items.filter(ad => ad.is_active && (!ad.start_date || ad.start_date <= cairoDate) && (!ad.end_date || ad.end_date >= cairoDate)), status, retryAt, retry: () => setAttempt(v => v + 1) };
+  return { items: items.filter(ad => ad.is_active && (!ad.start_date || advertisementDate(ad.start_date) <= cairoDate) && (!ad.end_date || advertisementDate(ad.end_date) >= cairoDate)), status, retryAt, retry: () => setAttempt(v => v + 1) };
 }
