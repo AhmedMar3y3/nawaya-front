@@ -466,7 +466,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
 
                     {isExclusive ? (
                         <p className="border-t border-fuchsia-500/30 p-4 text-sm font-semibold text-fuchsia-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
-                    ) : <footer className={`p-4 pb-6 sm:pb-4 border-t border-fuchsia-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : `grid grid-cols-1 ${isGroupPackage ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3`}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
+                    ) : <footer className={`p-4 pb-6 sm:pb-4 border-t border-fuchsia-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : `grid ${isGroupPackage ? 'grid-cols-2' : 'grid-cols-3'} gap-2 sm:gap-3`}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
                         {activeWorkshop.isFree ? (
                             <button
                                 onClick={handleEnrollClick}
@@ -479,7 +479,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                 {(!hasGroupPricing(selectedPackage) || Number(selectedPackage?.price) > 0) && (
                                     <button
                                         onClick={handleEnrollClick}
-                                        className="bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20"
+                                        className="bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 px-1 sm:px-4 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-xs sm:text-sm leading-tight border border-fuchsia-500/20"
                                     >
                                         {isGroupPackage ? 'إهداء لصديقاتي' : expiredSub ? 'تجديد الاشتراك لنفسي' : 'إهداء لنفسي'}
                                     </button>
@@ -487,17 +487,17 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                 {!isGroupPackage && (
                                     <button
                                         onClick={() => handleGiftClick('friend')}
-                                        className="flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20"
+                                        className="flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 px-1 sm:px-4 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-xs sm:text-sm leading-tight border border-fuchsia-500/20"
                                     >
-                                        <GiftIcon className="w-5 h-5" />
+                                        <GiftIcon className="w-5 h-5 hidden sm:block" />
                                         <span>إهداء لصديقاتي</span>
                                     </button>
                                 )}
                                 <button
                                     onClick={() => handleGiftClick('fund')}
-                                    className="flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20"
+                                    className="flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 px-1 sm:px-4 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-xs sm:text-sm leading-tight border border-fuchsia-500/20"
                                 >
-                                    <HeartIcon className="w-5 h-5" />
+                                    <HeartIcon className="w-5 h-5 hidden sm:block" />
                                     <span>إحسان</span>
                                 </button>
                             </>
