@@ -1,4 +1,6 @@
-export const API_BASE_URL = 'https://dashboard.nawayaevent.com';
+import { backendForHostname } from './utils/backend';
+
+export const API_BASE_URL = backendForHostname(window.location.hostname);
 
 export const API_ENDPOINTS = {
     AUTH: {

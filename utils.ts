@@ -316,6 +316,29 @@ export const getPackageEffectivePrice = (pkg?: Package | null, fallbackPrice: nu
 };
 
 /**
+ * A package has group pricing when the dashboard enabled it and gave it a valid price.
+ */
+export const hasGroupPricing = (pkg?: Package | null): boolean => {
+  return !!pkg && pkg.groupEnabled === true && typeof pkg.groupPrice === 'number' && pkg.groupPrice > 0 && Number.isInteger(pkg.groupMinSeats) && pkg.groupMinSeats! >= 2;
+};
+
+/**
+ * Exact configured group size. Invalid or absent sizes cannot be booked.
+ */
+export const getGroupMinSeats = (pkg?: Package | null): number => {
+  const min = Number(pkg?.groupMinSeats);
+  return Number.isInteger(min) && min >= 2 ? min : 0;
+};
+
+/**
+ * Per-person group price is independent of solo offers and discounts.
+ */
+export const getGroupEffectivePrice = (pkg?: Package | null): number | null => {
+  if (!hasGroupPricing(pkg)) return null;
+  return pkg!.groupPrice!;
+};
+
+/**
  * Converts a string containing Arabic numerals to a string with English numerals.
  */
 export const toEnglishDigits = (str: string): string => {

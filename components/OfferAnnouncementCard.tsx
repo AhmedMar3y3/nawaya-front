@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
+import './offer-announcement.css';
 import { useUser } from '../context/UserContext';
-import { activeDiscounts } from '../publicNavigation';
-import { SparklesIcon, ArrowLeftIcon } from './icons';
+import { useAdvertisements } from '../hooks/useAdvertisements';
+import { advertisementDate, advertisementDestination } from '../utils/advertisements';
+import { SparklesIcon, ArrowLeftIcon, BellIcon, StarIcon, GiftIcon, LightBulbIcon, CalendarIcon, ClockIcon, HeartIcon, AcademicCapIcon, TagIcon, PlayCircleIcon, UsersIcon, CheckCircleIcon } from './icons';
 
-interface Props { onOpenOffers: () => void }
+interface Props { onRoute: (path: string) => void; onOpenWorkshop: (id: number) => void; revisit: string }
 
 type Badge =
   | { kind: 'percent'; value: string }
   | { kind: 'date'; day: string; month: string }
-  | { kind: 'sparkles' };
+  | { kind: 'icon'; Icon: React.ComponentType<{ className?: string }> };
 
 interface Slide {
   key: string;
@@ -17,11 +19,12 @@ interface Slide {
   line: React.ReactNode;
   badge: Badge;
   button: string;
-  demo?: boolean;
+  destination: string | number | null;
+  greeting?: boolean;
+  image?: string;
 }
 
-// Shows what is currently announced: the dashboard offer(s) (title, percentage, end date).
-// It disappears by itself when the offer's end date has passed (same rule used by the old top strip).
+// Expiry uses Cairo calendar days, matching the advertisements endpoint.
 function daysLeftText(endDate: string, today: string) {
   const days = Math.round((Date.parse(endDate) - Date.parse(today)) / 86400000);
   if (!Number.isFinite(days)) return '';
@@ -32,65 +35,97 @@ function daysLeftText(endDate: string, today: string) {
   return `يتبقى ${days} يومًا`;
 }
 
-const OfferAnnouncementCard: React.FC<Props> = ({ onOpenOffers }) => {
-  const { publicSettings, cairoDate } = useUser();
-  const offers = activeDiscounts(publicSettings, cairoDate);
+const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+  bullhorn: BellIcon, star: StarIcon, gift: GiftIcon, bolt: LightBulbIcon,
+  calendar: CalendarIcon, clock: ClockIcon, heart: HeartIcon, 'graduation-cap': AcademicCapIcon,
+  tag: TagIcon, 'play-circle': PlayCircleIcon, users: UsersIcon, 'check-circle': CheckCircleIcon,
+};
+const labels: Record<string, string> = { discount: 'عرض لفترة محدودة', live: 'بث مباشر', upcoming_workshop: 'ورشة قادمة', public: 'إعلان عام' };
+const dateFormat = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+const GreetingImage: React.FC<{ src: string }> = ({ src }) => {
+  const [loaded, setLoaded] = useState(false);
+  return <div className="announcement-greeting__image" hidden={!loaded}>
+    <img src={src} alt="" onLoad={() => setLoaded(true)} onError={() => setLoaded(false)} />
+  </div>;
+};
+
+const OfferAnnouncementCard: React.FC<Props> = ({ onRoute, onOpenWorkshop, revisit }) => {
+  const { cairoDate } = useUser();
+  const { items, status, retryAt, retry } = useAdvertisements(revisit);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-
-  const slides: Slide[] = [];
-  offers.forEach(offer => {
-    const title = offer.title || 'خصم على الورش';
-    const titleHasPercentage = /[0-9٠-٩۰-۹]\s*[%٪]|[%٪]\s*[0-9٠-٩۰-۹]/.test(title);
-    const left = daysLeftText(offer.end_date, cairoDate);
-    slides.push({
-      key: `offer-${offer.id}`,
-      tag: 'عرض لفترة محدودة',
-      title,
-      line: <>ينتهي العرض في <bdi className="text-white">{offer.end_date}</bdi>{left && <span className="text-fuchsia-300"> · {left}</span>}</>,
-      badge: titleHasPercentage ? { kind: 'sparkles' } : { kind: 'percent', value: `${offer.percentage}٪` },
-      button: 'اكتشفي الورش المشمولة',
-    });
+  const [rotationStopped, setRotationStopped] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (status !== 'error') return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [status]);
+  const allSlides: Slide[] = items.map(ad => {
+    let badge: Badge = { kind: 'icon', Icon: BellIcon };
+    if (ad.type === 'congratulations') {
+      return {
+        key: String(ad.id), tag: '', title: ad.title, greeting: true, image: ad.image,
+        line: ad.sub_title, badge, button: '', destination: null,
+      };
+    }
+    if (ad.badge_type === 'discount_percentage' && ad.badge_value.trim() !== '' && Number.isFinite(Number(ad.badge_value)) && Number(ad.badge_value) >= 0 && Number(ad.badge_value) <= 100) {
+      badge = { kind: 'percent', value: `${Number(ad.badge_value)}٪` };
+    } else if (ad.badge_type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(ad.badge_value) && Number.isFinite(Date.parse(ad.badge_value)) && new Date(ad.badge_value).toISOString().slice(0, 10) === ad.badge_value) {
+      const parts = dateFormat.formatToParts(new Date(ad.badge_value + 'T12:00:00Z'));
+      badge = { kind: 'date', day: parts.find(p => p.type === 'day')?.value || '', month: parts.find(p => p.type === 'month')?.value || '' };
+    } else if (ad.badge_type === 'icon') {
+      const name = ad.badge_value.split(/\s+/).map(token => token.replace(/^fa-/, '')).find(token => token in iconMap);
+      badge = { kind: 'icon', Icon: name ? iconMap[name] : BellIcon };
+    }
+    return {
+      key: String(ad.id), tag: labels[ad.type] || labels.public, title: ad.title,
+      line: <>{ad.sub_title}{ad.end_date && <span className="block text-fuchsia-200 text-sm">ينتهي في <bdi>{advertisementDate(ad.end_date)}</bdi> · {daysLeftText(advertisementDate(ad.end_date), cairoDate)}</span>}</>,
+      badge, button: ad.button_text, destination: advertisementDestination(ad),
+    };
   });
-  // Design sample only: appears with `npm run dev`, never in the production build.
-  if ((import.meta as any).env?.DEV) {
-    slides.push({
-      key: 'demo-meeting',
-      tag: 'لقاء مباشر · نموذج تجريبي',
-      title: 'لقاء دكتور هوب عبر زوم',
-      line: <>الخميس ٥ ديسمبر · ٨:٠٠ مساءً بتوقيت الإمارات <span className="text-fuchsia-300">· يبدأ بعد ٣ أيام</span></>,
-      badge: { kind: 'date', day: '٥', month: 'ديسمبر' },
-      button: 'احجزي مقعدك',
-      demo: true,
-    });
-  }
-
+  const slides = allSlides;
   const count = slides.length;
   useEffect(() => {
-    if (count < 2 || paused) return;
+    if (count < 2 || paused || rotationStopped) return;
     const t = window.setInterval(() => setIndex(i => (i + 1) % count), 6000);
     return () => window.clearInterval(t);
-  }, [count, paused]);
+  }, [count, paused, rotationStopped]);
 
+  if (status === 'loading') return <div className="my-3 sm:my-5 min-h-28 rounded-3xl bg-white/5 animate-pulse" role="status" aria-label="جاري تحميل الإعلانات" />;
+  if (status === 'error') return <div className="my-3 text-center text-sm text-slate-300" role="status">تعذر تحميل الإعلانات <button type="button" disabled={now < retryAt} onClick={retry} className="underline disabled:opacity-50">إعادة المحاولة{now < retryAt ? ` (${Math.ceil((retryAt - now) / 1000)})` : ''}</button></div>;
   if (count === 0) return null;
   const active = index % count;
 
   return (
     <section
       aria-label="إعلانات"
-      className="my-3 sm:my-5 bg-theme-header-gradient rounded-3xl border border-fuchsia-500/50 shadow-xl shadow-fuchsia-900/30 relative overflow-hidden"
+      className="announcement-banner my-3 sm:my-5 bg-theme-header-gradient rounded-3xl border border-fuchsia-500/50 shadow-xl shadow-fuchsia-900/30 relative overflow-hidden"
       dir="rtl"
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setPaused(false); }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
       <div className="absolute -top-12 -left-12 w-40 h-40 rounded-full bg-fuchsia-500/20 blur-3xl pointer-events-none"></div>
 
       <div className="relative z-10 grid">
-        {slides.map((slide, i) => (
+        {slides.map((slide, i) => slide.greeting ? (
           <div
             key={slide.key}
             aria-hidden={i !== active}
-            className={`col-start-1 row-start-1 flex flex-wrap md:flex-nowrap items-center gap-3 md:gap-5 p-3 sm:p-4 ${count > 1 ? 'pb-8 sm:pb-8' : ''} transition-opacity duration-700 ${i === active ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+            className={`announcement-greeting col-start-1 row-start-1 transition-opacity duration-700 ${i === active ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+          >
+            {slide.image && <GreetingImage key={slide.image} src={slide.image} />}
+            <h2 className="announcement-greeting__title">{slide.title}</h2>
+            <p className="announcement-greeting__subtitle">{slide.line}</p>
+          </div>
+        ) : (
+          <div
+            key={slide.key}
+            aria-hidden={i !== active}
+            className={`col-start-1 row-start-1 flex flex-wrap md:flex-nowrap items-center gap-3 md:gap-5 p-3 sm:p-4 transition-opacity duration-700 ${i === active ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
           >
             {/* Badge circle (right in RTL) */}
             <div className="flex-shrink-0 w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-white shadow-lg shadow-fuchsia-900/40 flex flex-col items-center justify-center text-center rotate-3">
@@ -106,7 +141,7 @@ const OfferAnnouncementCard: React.FC<Props> = ({ onOpenOffers }) => {
                   <span className="text-sm font-black text-slate-700 mt-0.5">{slide.badge.month}</span>
                 </>
               )}
-              {slide.badge.kind === 'sparkles' && <SparklesIcon className="w-9 h-9 md:w-10 md:h-10 text-fuchsia-500" />}
+              {slide.badge.kind === 'icon' && <slide.badge.Icon className="w-9 h-9 md:w-10 md:h-10 text-fuchsia-500" />}
             </div>
 
             {/* Text */}
@@ -120,33 +155,44 @@ const OfferAnnouncementCard: React.FC<Props> = ({ onOpenOffers }) => {
             </div>
 
             {/* Button (left in RTL) */}
-            <button
+            {slide.destination !== null && <button
               type="button"
               tabIndex={i === active ? 0 : -1}
-              onClick={onOpenOffers}
+              onClick={() => { if (typeof slide.destination === 'number') onOpenWorkshop(slide.destination); else if (slide.destination) onRoute(slide.destination); }}
               className="flex-shrink-0 w-full md:w-auto group/btn flex items-center justify-center gap-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-black py-2.5 px-6 rounded-full shadow-lg shadow-fuchsia-900/40 transition-all duration-300 hover:scale-105 active:scale-95 text-sm md:text-base"
             >
               <ArrowLeftIcon className="w-5 h-5 transform group-hover/btn:-translate-x-1 transition-transform" />
               <span>{slide.button}</span>
-            </button>
+            </button>}
           </div>
         ))}
       </div>
 
-      {/* Dots */}
       {count > 1 && (
-        <div className="absolute bottom-2.5 inset-x-0 z-20 flex items-center justify-center gap-2.5">
-          {slides.map((slide, i) => (
-            <button
-              key={slide.key}
-              type="button"
-              aria-label={`الإعلان ${i + 1} من ${count}`}
-              aria-current={i === active}
-              onClick={() => setIndex(i)}
-              className={`h-2 rounded-full transition-all duration-300 ${i === active ? 'w-6 bg-fuchsia-400' : 'w-2 bg-white/40 hover:bg-white/70'}`}
-            />
-          ))}
-        </div>
+        <nav className="announcement-controls" aria-label="التحكم في الإعلانات">
+          <div className="announcement-controls__group">
+            <button type="button" className="announcement-control" aria-label="الإعلان السابق" onClick={() => setIndex((active + count - 1) % count)}>
+              <ArrowLeftIcon className="w-4 h-4 rotate-180" />
+            </button>
+            <span className="announcement-counter" aria-live="off"><bdi>{active + 1} / {count}</bdi></span>
+            <button type="button" className="announcement-control" aria-label="الإعلان التالي" onClick={() => setIndex((active + 1) % count)}>
+              <ArrowLeftIcon className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="announcement-dots">
+            {slides.map((slide, i) => (
+              <button key={slide.key} type="button" className="announcement-dot" aria-label={`الإعلان ${i + 1}: ${slide.title}`} aria-current={i === active ? 'true' : undefined} onClick={() => setIndex(i)}>
+                <span />
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={() => setRotationStopped(value => !value)} className="announcement-control announcement-toggle" aria-pressed={rotationStopped} aria-label={rotationStopped ? 'تشغيل تبديل الإعلانات' : 'إيقاف تبديل الإعلانات'}>
+            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" className="w-4 h-4">
+              {rotationStopped ? <path d="M6 3.5v13l10-6.5z" /> : <path d="M5 4h3v12H5zm7 0h3v12h-3z" />}
+            </svg>
+            <span>{rotationStopped ? 'تشغيل تلقائي' : 'إيقاف مؤقت'}</span>
+          </button>
+        </nav>
       )}
     </section>
   );

@@ -106,6 +106,16 @@ export interface Package {
     name: string;
     price: number;
     discountPrice?: number;
+    // Group pricing (optional - absent until the API sends it; UI is unchanged without it)
+    groupFeatures?: string | null;
+    groupEnabled?: boolean;
+    groupPrice?: number;
+    groupDiscountPrice?: number;
+    groupOfferEndDate?: string;
+    groupMinSeats?: number;
+    // أسماء الخيارين كما تُكتب في الداش بورد (اختيارية؛ الافتراضي «أفراد» و«مجموعات»)
+    individualLabel?: string;
+    groupLabel?: string;
     features: string[] | string;
     paymentLink?: string;
     isActive?: boolean;
@@ -267,6 +277,8 @@ export interface Subscription {
     gifterPhone?: string;
     attended?: boolean;
     attendanceType?: 'أونلاين' | 'حضوري';
+    packageVariant?: 'solo' | 'groups';
+    groupBookingId?: string | null;
     package_type?: string;
     apiData?: any; // Raw API data including workshop.date_range
     isYearly?: boolean;
@@ -557,6 +569,8 @@ export interface SubscriptionCreateResponse {
         workshop_title: string;
         package_id: string | number;
         package_title: string;
+        package_variant?: 'solo' | 'groups';
+        group_booking_id?: string | null;
         price: number;
     };
     subscriptions: {
@@ -566,6 +580,8 @@ export interface SubscriptionCreateResponse {
             workshop_title: string;
             package_id: string | number;
             package_title: string;
+            package_variant?: 'solo' | 'groups';
+            group_booking_id?: string | null;
             price: number;
         };
     }[];
@@ -579,6 +595,8 @@ export interface SubscriptionCreateResponse {
 }
 
 export interface SubscriptionCreateInput {
+    package_variant?: 'solo' | 'groups';
+    message?: string[];
     package_id: number;
     subscription_type: 'myself' | 'gift';
     recipient_name?: string[];
@@ -593,7 +611,8 @@ export interface PaymentProcessResponse {
     data: {
         invoice_url?: string;
         invoice_id?: string;
-        subscription_id: number;
+        subscription_id?: number;
+        subscription_ids?: number[];
         message?: string;
     };
 }

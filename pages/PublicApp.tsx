@@ -43,6 +43,7 @@ const PartnersModal = lazy(() => import('../components/PartnersModal'));
 const BoutiqueModal = lazy(() => import('../components/BoutiqueModal'));
 import DestinationModal from '../components/DestinationModal';
 import OffersContent from '../components/OffersContent';
+import TermsConsentModal from '../components/TermsConsentModal';
 import { usePublicContent } from '../hooks/usePublicContent';
 const OverTop: React.FC<{ children: React.ReactNode }> = ({ children }) => createPortal(<div className="relative z-[100]">{children}</div>, document.body);
 const DrHopeInfoModal = lazy(() => import('../components/DrHopeInfoModal'));
@@ -88,7 +89,7 @@ const PublicApp: React.FC = () => {
     const {
         currentUser, workshops, placeOrder, cart,
         createSubscription, processSubscriptionPayment, buyCharitySeats, processCharityPayment, earliestWorkshop,
-        adminLogin, fetchProfile, fetchEarliestWorkshop, isInitialLoading, refreshWorkshops
+        adminLogin, fetchProfile, fetchEarliestWorkshop, isInitialLoading, refreshWorkshops, drhopeData
     } = useUser();
 
     const [paymentRedirect, setPaymentRedirect] = useState(readPaymentRedirect);
@@ -672,7 +673,20 @@ const PublicApp: React.FC = () => {
         if (message === EXCLUSIVE_WORKSHOP_MESSAGE) void refreshWorkshops();
     };
 
-    const handleEnrollRequest = useCallback(async (workshop: Workshop, selectedPackage: Package | null) => {
+    // Terms gate: shown right before the order is created (after login / after gift data), never skipped.
+    const [termsGate, setTermsGate] = useState<{ title: string; heading: string; html?: string; lines: string[]; run: () => void } | null>(null);
+    const askTerms = useCallback((workshop: Workshop, run: () => void): boolean => {
+        const html = String((workshop as any).workshop_policy || workshop.workshop_returning_policy || '')
+            .replace(/(<\/(?:b|strong)>)\s*(?:&nbsp;)?\s*:\s*/gi, '$1');
+        const fallback = workshop.isRecorded ? drhopeData.recordedWorkshopTerms : drhopeData.liveWorkshopRefundPolicy;
+        const lines = (fallback || '').split('\n').filter(l => l.trim());
+        if (!html && lines.length === 0) return false;
+        const heading = workshop.isRecorded ? 'شروط وأحكام الورش المسجلة' : 'شروط وأحكام الورش الأونلاين والحضوري';
+        setTermsGate({ title: workshop.title, heading, html: html || undefined, lines, run });
+        return true;
+    }, [drhopeData]);
+
+    const handleEnrollRequest = useCallback(async (workshop: Workshop, selectedPackage: Package | null, consented?: boolean) => {
         if (isExclusiveWorkshop(workshop)) {
             showToast(EXCLUSIVE_WORKSHOP_MESSAGE, 'warning');
             return;
@@ -691,6 +705,8 @@ const PublicApp: React.FC = () => {
             return;
         }
 
+        if (!consented && askTerms(workshop, () => handleEnrollRequest(workshop, selectedPackage, true))) return;
+
         isCreatingSubscription.current = true;
         let failureMessage = 'فشل إنشاء طلب الاشتراك، يرجى المحاولة لاحقاً.';
         const result = await createSubscription({
@@ -702,18 +718,10 @@ const PublicApp: React.FC = () => {
         if (result) {
             setOpenedWorkshopId(null);
             setSubscriptionApiResponse(result);
-            const apiPrice = result.subscriptions[0]?.subscription_details.price;
 
-            // Prioritize package price (especially if discounted and offer is active)
-            const packagePrice = getPackageEffectivePrice(selectedPackage);
-
-            // Fix: handle 0 case strictly. If API says 0 OR package says 0 (free), use 0.
-            // Also handle potential string '0' response
-            const isApiFree = String(apiPrice) === '0';
-            const isPackageFree = packagePrice === 0;
-            const isWorkshopFree = workshop.isFree === true;
-
-            const finalPrice = (isApiFree || isPackageFree || isWorkshopFree) ? 0 : packagePrice;
+            const finalPrice = workshop.isFree ? 0 : result.subscriptions.reduce(
+                (sum, subscription) => sum + Number(subscription.subscription_details.price), 0
+            );
 
             if (finalPrice === 0) {
                 // For free workshops, we now open the modal with 0 amount to show internal success
@@ -741,15 +749,15 @@ const PublicApp: React.FC = () => {
         } else {
             showWorkshopBookingError(failureMessage);
         }
-    }, [currentUser, createSubscription, handleLoginClick, isExclusiveWorkshop, showToast, showWorkshopBookingError]);
+    }, [currentUser, createSubscription, handleLoginClick, isExclusiveWorkshop, showToast, showWorkshopBookingError, askTerms]);
 
-    const handleGiftRequest = useCallback((workshop: Workshop, selectedPackage: Package | null) => {
+    const handleGiftRequest = useCallback((workshop: Workshop, selectedPackage: Package | null, mode?: 'friend' | 'fund' | 'selfAndFriends', tier?: 'individual' | 'group') => {
         if (isExclusiveWorkshop(workshop)) {
             showToast(EXCLUSIVE_WORKSHOP_MESSAGE, 'warning');
             return;
         }
         setOpenedWorkshopId(null);
-        setGiftModalIntent({ workshop, pkg: selectedPackage });
+        setGiftModalIntent({ workshop, pkg: selectedPackage, initialData: mode ? { type: mode === 'fund' ? 'fund' : 'friend', includeSelf: mode === 'selfAndFriends', tier } : undefined });
         setIsGiftModalOpen(true);
     }, [isExclusiveWorkshop, showToast]);
 
@@ -778,7 +786,7 @@ const PublicApp: React.FC = () => {
         }
 
         const paymentResult = await processSubscriptionPayment({
-            subscription_id: subscriptionIds.length === 1 ? subscriptionIds[0] : subscriptionIds,
+            subscription_id: subscriptionIds,
             payment_type: method === 'CARD' ? 'online' : 'bank_transfer'
         });
 
@@ -838,7 +846,7 @@ const PublicApp: React.FC = () => {
         }
     };
 
-    const handleGiftProceed = async (data: { type: 'friend' | 'fund'; recipients?: any[]; giftMessage?: string; seats?: number; totalAmount: number }) => {
+    const handleGiftProceed = async (data: { type: 'friend' | 'fund'; recipients?: any[]; giftMessage?: string; seats?: number; totalAmount: number; includeSelf?: boolean; tier?: 'individual' | 'group' }, consented?: boolean) => {
         if (!giftModalIntent) return;
         const { workshop, pkg } = giftModalIntent;
         if (isExclusiveWorkshop(workshop)) {
@@ -855,16 +863,26 @@ const PublicApp: React.FC = () => {
 
         if (!pkg || isCreatingSubscription.current) return;
 
+        if (!consented && askTerms(workshop, () => handleGiftProceed(data, true))) return;
+
+        if (data.type === 'friend' && data.tier === 'group' && !data.includeSelf) {
+            // سعر المجموعات للصديقات فقط (دون اشتراك الدافعة) بانتظار تأكيد الخادم
+            showToast('الإهداء بسعر المجموعات دون اشتراككِ غير متاح بعد، يمكنك اختيار «نعم» أو الإهداء بالسعر الفردي.', 'warning');
+            return;
+        }
+
         if (data.type === 'friend') {
             isCreatingSubscription.current = true;
             let failureMessage = 'فشل إنشاء طلب الإهداء.';
             const createResult = await createSubscription({
                 package_id: pkg.id,
-                subscription_type: 'gift',
+                package_variant: data.tier === 'group' ? 'groups' : 'solo',
+                subscription_type: data.tier === 'group' ? 'myself' : 'gift',
                 recipient_name: data.recipients?.map(r => r.name),
                 recipient_phone: data.recipients?.map(r => r.originalPhone || r.phone),
                 recipient_email: data.recipients?.map(r => r.email),
-                country_id: data.recipients?.map(r => r.countryId || 1)
+                country_id: data.recipients?.map(r => r.countryId),
+                message: data.recipients?.map(() => data.giftMessage || '')
             }, message => { failureMessage = message; });
             isCreatingSubscription.current = false;
 
@@ -875,7 +893,7 @@ const PublicApp: React.FC = () => {
                     type: 'gift',
                     item: workshop,
                     pkg: pkg,
-                    amount: createResult.subscriptions.reduce((sum, s) => sum + s.subscription_details.price, 0),
+                    amount: createResult.subscriptions.reduce((sum, s) => sum + Number(s.subscription_details.price), 0),
                     recipientDetails: data
                 };
                 setPaymentModalIntent(intent);
@@ -1032,7 +1050,7 @@ const PublicApp: React.FC = () => {
                     {(currentPage === Page.WORKSHOPS || currentPage === Page.ANNUAL_PACKAGE) && isWorkshopPath && (
                         <WorkshopsPage
                             key={publicPath}
-                            onRoute={updatePath}
+                            onRoute={openDestination}
                             mode={publicPath === '/workshops/recorded' ? 'recorded' : publicPath === '/workshops/live' ? 'live' : publicPath === '/workshops' ? 'all' : 'home'}
                             onLiveStreamLoginRequest={handleLiveStreamCardLogin}
                             onScrollToSection={handleScrollToSection}
@@ -1107,6 +1125,15 @@ const PublicApp: React.FC = () => {
                     />
                 </Suspense>
             )}
+            <TermsConsentModal
+                isOpen={!!termsGate}
+                onClose={() => setTermsGate(null)}
+                onAccept={() => { const gate = termsGate; setTermsGate(null); gate?.run(); }}
+                workshopTitle={termsGate?.title || ''}
+                heading={termsGate?.heading}
+                html={termsGate?.html}
+                lines={termsGate?.lines}
+            />
             {isPaymentModalOpen && paymentModalIntent && (
                 <Suspense fallback={null}>
                     <PaymentModal
@@ -1123,9 +1150,9 @@ const PublicApp: React.FC = () => {
                         onCardPaymentSubmit={() => paymentModalIntent.type === 'payItForward' ? handleCharityPaymentSubmit('CARD') : handlePaymentSubmit('CARD')}
                         onBankPaymentSubmit={() => paymentModalIntent.type === 'payItForward' ? handleCharityPaymentSubmit('BANK_TRANSFER') : handlePaymentSubmit('BANK_TRANSFER')}
                         itemTitle={paymentModalIntent.item.title || paymentModalIntent.item.subject}
-                        itemPackageName={paymentModalIntent.pkg?.name}
+                        itemPackageName={paymentModalIntent.recipientDetails?.tier === 'group' ? paymentModalIntent.pkg?.groupLabel : paymentModalIntent.pkg?.name}
                         amount={paymentModalIntent.amount || 0}
-                        currency={paymentModalIntent.pkg?.currency || paymentModalIntent.item?.currency || 'درهم'}
+                        currency={paymentModalIntent.type === 'payItForward' || paymentModalIntent.type === 'consultation' ? paymentModalIntent.pkg?.currency || paymentModalIntent.item?.currency || 'درهم' : 'د.إ'}
                         currentUser={currentUser}
                         onRequestLogin={() => { setIsPaymentModalOpen(false); handleLoginClick(false); setPostLoginPaymentIntent(paymentModalIntent); }}
                         paymentType={paymentModalIntent.type}
@@ -1142,7 +1169,8 @@ const PublicApp: React.FC = () => {
                             } else if (paymentModalIntent.type === 'gift' || paymentModalIntent.type === 'payItForward') {
                                 setGiftModalIntent({
                                     workshop: paymentModalIntent.item as Workshop,
-                                    pkg: paymentModalIntent.pkg || (paymentModalIntent.item as Workshop).packages?.[0] || null
+                                    pkg: paymentModalIntent.pkg || (paymentModalIntent.item as Workshop).packages?.[0] || null,
+                                    initialData: paymentModalIntent.recipientDetails
                                 });
                                 setIsGiftModalOpen(true);
                             }

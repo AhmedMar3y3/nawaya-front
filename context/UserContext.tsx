@@ -473,6 +473,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     name: p.title,
                     price: p.price,
                     discountPrice: p.is_offer ? p.offer_price : undefined,
+                    groupEnabled: !!p.has_groups_package && p.groups_package?.is_active !== false,
+                    groupPrice: p.groups_package?.price != null ? Number(p.groups_package.price) : undefined,
+                    groupMinSeats: p.groups_package?.users_count != null ? Number(p.groups_package.users_count) : undefined,
+                    individualLabel: p.title,
+                    groupLabel: p.groups_package?.title,
+                    groupFeatures: p.groups_package?.features,
                     features: p.features, // Can be string (HTML) or array
                     isActive: p.is_active,
                     attendanceType: existing?.location === 'حضوري' ? 'حضوري' : 'أونلاين', // Infer or default
@@ -1763,6 +1769,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                             workshopId: Number(sub.workshop.id),
                             activationDate: new Date().toISOString(),
                             expiryDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+                            packageId: sub.package_id,
+                            packageVariant: sub.package_variant || 'solo',
+                            groupBookingId: sub.group_booking_id,
                             isApproved: true,
                             status: SubscriptionStatus.ACTIVE,
                             paymentMethod: 'LINK' as const,
@@ -2034,6 +2043,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const formData = new FormData();
             formData.append('package_id', input.package_id.toString());
             formData.append('subscription_type', input.subscription_type);
+            formData.append('package_variant', input.package_variant || 'solo');
+            input.message?.forEach((message, i) => formData.append(`message[${i}]`, message));
 
             if (input.recipient_name) {
                 input.recipient_name.forEach((name, i) => formData.append(`recipient_name[${i}]`, name));

@@ -207,7 +207,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, onCardPaym
 
                                 {paymentType === 'gift' && recipientDetails?.recipients && (
                                     <div className="mt-4 pt-4 border-t border-white/10">
-                                        <h4 className="text-xs font-bold text-fuchsia-300 mb-2 uppercase tracking-wide">المهدى لهن:</h4>
+                                        <h4 className="text-xs font-bold text-fuchsia-300 mb-2 uppercase tracking-wide">{recipientDetails.tier === 'group' ? 'الصديقات في المجموعة:' : 'المهدى لهن:'}</h4>
                                         <div className="space-y-1">
                                             {recipientDetails.recipients.map((r: any, idx: number) => (
                                                 <div key={idx} className="flex items-center gap-2 text-sm">

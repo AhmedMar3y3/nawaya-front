@@ -11,7 +11,7 @@ interface LinkSoonModalProps {
 /** نافذة «رابط البث غير متوفر»: تظهر قبل نشر رابط البث، وتُستخدم في الرئيسية والملف الشخصي. */
 const LinkSoonModal: React.FC<LinkSoonModalProps> = ({ startDate, startTime, onClose }) => (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6 pointer-events-none">
-            <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm pointer-events-auto transition-opacity duration-500 animate-fadeIn" onClick={() => onClose}></div>
+            <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm pointer-events-auto transition-opacity duration-500 animate-fadeIn" onClick={onClose}></div>
 
             <div className="relative w-full max-w-lg bg-theme-gradient rounded-[2rem] shadow-[0_0_50px_rgba(192,38,211,0.3)] border border-fuchsia-500/50 overflow-hidden transform animate-zoomIn pointer-events-auto">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-fuchsia-600/10 blur-[100px] rounded-full -translate-y-1/2 translate-x-1/2"></div>
@@ -19,7 +19,7 @@ const LinkSoonModal: React.FC<LinkSoonModalProps> = ({ startDate, startTime, onC
 
                 <div className="relative z-10 p-8 sm:p-10 flex flex-col items-center text-center">
                     <button
-                        onClick={() => onClose}
+                        onClick={onClose}
                         className="absolute top-6 right-6 p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-all transform hover:rotate-90"
                     >
                         <CloseIcon className="w-5 h-5" />
@@ -48,7 +48,7 @@ const LinkSoonModal: React.FC<LinkSoonModalProps> = ({ startDate, startTime, onC
                     </div>
 
                     <button
-                        onClick={() => onClose}
+                        onClick={onClose}
                         className="group relative w-full sm:w-auto px-10 py-4 bg-white text-purple-900 font-extrabold text-lg rounded-2xl hover:bg-pink-100 transition-all duration-300 transform hover:scale-105 shadow-xl active:scale-95 flex items-center justify-center gap-3 overflow-hidden"
                     >
                         <span className="relative z-10">حسناً</span>
