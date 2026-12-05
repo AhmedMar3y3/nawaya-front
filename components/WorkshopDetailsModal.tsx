@@ -196,6 +196,46 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         </div>
                     )}
 
+                    {/* Gift workshop: shown right after the timing card */}
+                            {!isExclusive && (activeWorkshop.has_gift_workshop && activeWorkshop.gift_workshop) && (
+                                <div className="mb-2.5 mt-1">
+                                    <div className="relative border-2 border-fuchsia-400 rounded-xl p-4 bg-fuchsia-900/5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[0_0_15px_rgba(217,70,239,0.15)]">
+
+                                        <div className="flex items-start gap-4 w-full sm:w-auto">
+                                            <div className="w-12 h-12 rounded-lg bg-fuchsia-500/10 border border-fuchsia-500/20 flex items-center justify-center flex-shrink-0">
+                                                <GiftIcon className="w-6 h-6 text-fuchsia-400" />
+                                            </div>
+
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-2 mb-1">
+                                                    <span className="text-xs font-bold text-fuchsia-300 bg-fuchsia-500/10 px-2 py-0.5 rounded">هدية مجانية</span>
+                                                </div>
+                                                <h3 className="font-bold text-white text-lg leading-tight">{activeWorkshop.gift_workshop.title}</h3>
+                                                <div className="flex flex-wrap gap-x-4 gap-y-2 mt-2">
+                                                    {(activeWorkshop.gift_workshop as any).teacher && (
+                                                        <p className="text-xs sm:text-sm text-fuchsia-100 flex items-center gap-1.5 bg-fuchsia-500/15 px-2.5 py-1 rounded-md border border-fuchsia-400/40">
+                                                            <AcademicCapIcon className="w-3.5 h-3.5 text-fuchsia-400" />
+                                                            {(activeWorkshop.gift_workshop as any).teacher}
+                                                        </p>
+                                                    )}
+                                                    <p className="text-xs sm:text-sm text-fuchsia-100 flex items-center gap-1.5 bg-fuchsia-500/15 px-2.5 py-1 rounded-md border border-fuchsia-400/40">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-fuchsia-500"></span>
+                                                        {activeWorkshop.gift_workshop.type_label}
+                                                    </p>
+                                                    {(activeWorkshop.gift_workshop as any).date_range && (
+                                                        <p className="text-xs sm:text-sm text-fuchsia-100 flex items-center gap-1.5 bg-fuchsia-500/15 px-2.5 py-1 rounded-md border border-fuchsia-400/40">
+                                                            <CalendarIcon className="w-3.5 h-3.5 text-fuchsia-400" />
+                                                            {(activeWorkshop.gift_workshop as any).date_range}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                                                            </div>
+                                </div>
+                            )}
+
                     {activeWorkshop.location !== 'مسجلة' && (activeWorkshop.address || activeWorkshop.hotelName || activeWorkshop.hallName) && (
                         <div className="mb-2.5 p-3 sm:p-4 bg-black/20 rounded-xl flex items-center gap-x-4 sm:gap-x-6 border border-slate-700">
                             <GlobeAltIcon className="w-8 h-8 sm:w-12 sm:h-12 text-fuchsia-400 flex-shrink-0" />
@@ -252,9 +292,9 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                             {/* Gift Workshop Display */}
                             {/* Gift Workshop Display - Simple Bordered Design */}
                             <h3 className="text-sm font-bold mb-6 sm:mb-10 text-center text-white">
-                                {activeWorkshop.isRecorded ? 'اختر الباقة المناسبة للورشة المسجلة' : 'اختر الباقة المناسبة'}
+                                {activeWorkshop.isRecorded ? 'الباقات المتاحة للورشة المسجلة' : 'الباقات المتاحة'}
                             </h3>
-                            <div className="space-y-4">
+                            <div className="space-y-9">
                                 {allPackages.map(pkg => {
                                     const isSelected = selectedPackage?.id === pkg.id;
                                     const isInactive = pkg.isActive === false;
@@ -264,7 +304,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                         <div
                                             key={pkg.id}
                                             onClick={() => handlePackageSelect(pkg)}
-                                            className={`relative rounded-lg p-4 border-2 transition-all duration-300 cursor-pointer ${isInactive ? 'opacity-50 grayscale border-slate-800' : isSelected ? 'border-fuchsia-400 bg-fuchsia-500/20 shadow-lg shadow-fuchsia-500/20' : 'border-slate-700 hover:border-slate-500 bg-white/5'}`}
+                                            className={`relative rounded-lg p-4 ${hasGroupPricing(pkg) && !isInactive ? 'pt-6' : ''} border-2 transition-all duration-300 cursor-pointer ${isInactive ? 'opacity-50 grayscale border-slate-800' : isSelected ? 'border-fuchsia-400 bg-fuchsia-500/20 shadow-lg shadow-fuchsia-500/20' : 'border-slate-700 hover:border-slate-500 bg-white/5'}`}
                                         >
                                             {isInactive && (
                                                 <div className="absolute -top-4 left-4 bg-white text-red-600 text-sm px-4 py-1.5 rounded-full font-bold shadow-xl z-20 border-2 border-red-600 animate-pulse">
@@ -276,6 +316,11 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                     عرض خاص
                                                 </div>
                                             )}
+                                            {hasGroupPricing(pkg) && !isInactive && (
+                                                <div className="absolute -top-4 left-1/2 -translate-x-1/2 max-w-[58%] truncate bg-purple-900 border border-fuchsia-400 text-white text-lg font-bold px-5 py-1 rounded-full shadow-md z-10">
+                                                    {pkg.name}
+                                                </div>
+                                            )}
                                             <div className="flex items-center justify-between gap-x-4">
                                                 {!(hasGroupPricing(pkg) && !isInactive) && (
                                                 <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${isSelected ? 'border-fuchsia-400' : 'border-slate-500'}`}>
@@ -283,28 +328,19 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                 </div>
                                                 )}
                                                 <div className="flex-1">
-                                                    <h4 className={`font-bold text-base text-slate-100 ${hasGroupPricing(pkg) && !isInactive ? 'text-center text-lg' : 'text-right'} ${isInactive ? 'line-through' : ''}`}>
+                                                    {!(hasGroupPricing(pkg) && !isInactive) && (
+                                                    <h4 className={`font-bold text-base text-slate-100 text-right ${isInactive ? 'line-through' : ''}`}>
                                                         {pkg.name}
                                                     </h4>
-                                                    {(() => {
-                                                        if (isInactive || hasGroupPricing(pkg)) return null;
-                                                        const isGroupCard = hasGroupPricing(pkg);
-                                                        const groupNowP = getGroupEffectivePrice(pkg);
-                                                        const indEnd = isOfferActive && pkg.availability?.endDate ? String(pkg.availability.endDate) : null;
-                                                        const grpEnd = isGroupCard && groupNowP !== null && groupNowP < (pkg.groupPrice || 0) && pkg.groupOfferEndDate ? String(pkg.groupOfferEndDate) : null;
-                                                        if (!indEnd && !grpEnd) return null;
-                                                        const lines: string[] = [];
-                                                        if (indEnd && grpEnd && indEnd === grpEnd) lines.push(`التسجيل المبكر صالح إلى ${formatArabicDate(indEnd)}`);
-                                                        else {
-                                                            if (indEnd) lines.push(`التسجيل المبكر${isGroupCard ? ' (فردي)' : ''} صالح إلى ${formatArabicDate(indEnd)}`);
-                                                            if (grpEnd) lines.push(`التسجيل المبكر (${pkg.groupLabel || 'مجموعات'}) صالح إلى ${formatArabicDate(grpEnd)}`);
-                                                        }
-                                                        return (
-                                                            <div className={`mt-1 space-y-0.5 text-xs font-bold text-fuchsia-300 ${isGroupCard ? 'text-center' : 'text-right'}`}>
-                                                                {lines.map(l => <p key={l}>{l}</p>)}
-                                                            </div>
-                                                        );
-                                                    })()}
+                                                    )}
+                                                    {!hasGroupPricing(pkg) && pkg.individualLabel && (
+                                                        <p className="mt-1 text-sm text-slate-300">{pkg.individualLabel}</p>
+                                                    )}
+                                                    {pkg.isOffer && pkg.availability?.endDate && !isInactive && (
+                                                        <p className={`mt-1 text-xs font-bold text-fuchsia-300 ${hasGroupPricing(pkg) ? 'text-center' : 'text-center sm:text-right'}`}>
+                                                            العرض صالح إلى {formatArabicDate(pkg.availability.endDate)}
+                                                        </p>
+                                                    )}
                                                 </div>
                                                 {!(hasGroupPricing(pkg) && !isInactive) && (
                                                 <div className="text-left whitespace-nowrap">
@@ -323,9 +359,10 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                 )}
                                             </div>
 
+
                                             {hasGroupPricing(pkg) && !isInactive && (() => {
                                                 const groupNow = getGroupEffectivePrice(pkg);
-                                                const groupHasOffer = groupNow !== null && groupNow < (pkg.groupPrice || 0);
+                                                const groupHasOffer = pkg.isOffer === true && pkg.groupDiscountPrice != null && Number.isFinite(pkg.groupDiscountPrice);
                                                 const individualNow = isOfferActive ? pkg.discountPrice : pkg.price;
                                                 const currencyLabel = pkg.currency || activeWorkshop.currency || 'درهم';
                                                 const individualAvailable = Number(pkg.price) > 0;
@@ -343,44 +380,35 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                     </span>
                                                 );
                                                 const rowClass = (on: boolean) => `w-full flex items-center gap-3 rounded-xl border px-3 py-2 text-right transition-all ${on ? 'bg-fuchsia-500/25 border-fuchsia-400 text-white' : 'bg-transparent border-slate-600 text-slate-300 hover:border-fuchsia-500/60'}`;
-                                                const indEndRow = isOfferActive && pkg.availability?.endDate ? String(pkg.availability.endDate) : null;
-                                                const grpEndRow = groupHasOffer && pkg.groupOfferEndDate ? String(pkg.groupOfferEndDate) : null;
                                                 return (
-                                                    <div className="mt-3 flex flex-col">
+                                                    <div className="mt-3 flex flex-col gap-2">
                                                         {individualAvailable && (
-                                                        <div>
                                                         <button type="button" onClick={pick('individual')} className={rowClass(individualSelected)}>
                                                             <Radio on={individualSelected} />
-                                                            <span className="flex-1 text-sm font-bold">فردي</span>
+                                                            <span className="flex-1 text-sm font-bold">{pkg.individualLabel || 'فردي'}</span>
                                                             <span className="flex items-baseline gap-x-2 whitespace-nowrap">
-                                                                <span className="text-xl font-bold text-fuchsia-300">{individualNow}</span>
+                                                                <span className="text-xl font-bold text-white">{individualNow}</span>
                                                                 {isOfferActive && <span className="text-sm text-slate-400 line-through">{pkg.price}</span>}
                                                                 <span className="text-xs text-slate-400">{currencyLabel}</span>
                                                             </span>
                                                         </button>
-                                                        {indEndRow && <p className="text-xs font-bold text-fuchsia-300 mt-1.5 text-center">التسجيل المبكر صالح إلى {formatArabicDate(indEndRow)}</p>}
-                                                        </div>
                                                         )}
-                                                        {individualAvailable && <div className="my-3 border-t border-fuchsia-400/30" aria-hidden="true"></div>}
-                                                        <div>
                                                         <button type="button" onClick={pick('group')} className={rowClass(groupSelected)}>
                                                             <Radio on={groupSelected} />
-                                                            <span className="flex-1 text-sm font-bold">{pkg.groupLabel || 'مجموعات'} <span className="text-xs font-normal text-slate-400">({getGroupMinSeats(pkg)} أفراد، السعر للفرد)</span></span>
+                                                            <span className="flex-1 text-sm font-bold">{pkg.groupLabel || 'مجموعات'} <span className="block sm:inline text-xs font-normal text-slate-400">({getGroupMinSeats(pkg) === 2 ? 'فردان' : `${getGroupMinSeats(pkg)} ${getGroupMinSeats(pkg) <= 10 ? 'أفراد' : 'فردًا'}`} على الأقل، السعر للفرد)</span></span>
                                                             <span className="flex items-baseline gap-x-2 whitespace-nowrap">
-                                                                <span className="text-xl font-bold text-fuchsia-300">{groupNow}</span>
+                                                                <span className="text-xl font-bold text-white">{groupNow}</span>
                                                                 {groupHasOffer && <span className="text-sm text-slate-400 line-through">{pkg.groupPrice}</span>}
                                                                 <span className="text-xs text-slate-400">{currencyLabel}</span>
                                                             </span>
                                                         </button>
-                                                        {grpEndRow && <p className="text-xs font-bold text-fuchsia-300 mt-1.5 text-center">التسجيل المبكر صالح إلى {formatArabicDate(grpEndRow)}</p>}
-                                                        </div>
                                                     </div>
                                                 );
                                             })()}
 
-                                            <div className="mt-3 pr-8">
+                                            <div className="mt-3">
                                                 {(() => {
-                                                    const features = isSelected && hasGroupPricing(pkg) && modeFor(pkg) === 'group' ? pkg.groupFeatures || '' : pkg.features;
+                                                    const features = pkg.features;
                                                     const lines: string[] = Array.isArray(features)
                                                         ? (features as string[])
                                                         : parseFeatureLines(String(features || ''));
@@ -388,14 +416,19 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                     // Text before the first blank line = an intro note (whatever it says); the rest = checklist items.
                                                     const early = !Array.isArray(features) && blank > 0 ? lines.slice(0, blank) : [];
                                                     const rest = (blank > 0 && early.length ? lines.slice(blank + 1) : lines).filter(l => l !== '');
+                                                    if (!early.length && !rest.length) return null;
                                                     return (
-                                                        <>
+                                                        <details className="group rounded-xl border border-slate-600 bg-black/25 [&_summary::-webkit-details-marker]:hidden">
+                                                            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-white outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400">
+                                                                <span>تعرّفي على مميزات الباقة</span>
+                                                                <svg className="w-4 h-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+                                                            </summary>
+                                                            <div className="px-3 pb-3 pt-1">
                                                             {early.length > 0 && (
                                                                 <div className="mb-3 text-sm font-bold text-fuchsia-100 bg-fuchsia-500/15 border border-fuchsia-400/40 px-3 py-2 rounded-xl space-y-0.5">
                                                                     {early.map(l => <p key={l}>{l}</p>)}
                                                                 </div>
                                                             )}
-                                                            {rest.length > 0 && <p className="mb-2 text-sm font-bold text-fuchsia-300">مميزات الباقة</p>}
                                                             <ul className="space-y-1.5 text-slate-200 text-sm">
                                                                 {rest.map(f => (
                                                                     <li key={f} className="flex items-start gap-x-2">
@@ -404,60 +437,18 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                                     </li>
                                                                 ))}
                                                             </ul>
-                                                        </>
+                                                            </div>
+                                                        </details>
                                                     );
                                                 })()}
 
-                                                {!hasGroupPricing(pkg) && isOfferActive && pkg.availability && pkg.availability.endDate && (
-                                                    <p className="text-xs text-fuchsia-300 mt-2 text-center">
-                                                        متاح حتى: {formatArabicDate(pkg.availability.endDate)}
-                                                    </p>
-                                                )}
                                             </div>
+
                                         </div>
                                     )
                                 })}
                             </div>
 
-                            {/* Gift Workshop Display - Moved Below Packages */}
-                            {(activeWorkshop.has_gift_workshop && activeWorkshop.gift_workshop) && (
-                                <div className="mt-8">
-                                    <div className="relative border-2 border-fuchsia-400 rounded-xl p-4 bg-fuchsia-900/5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[0_0_15px_rgba(217,70,239,0.15)]">
-
-                                        <div className="flex items-start gap-4 w-full sm:w-auto">
-                                            <div className="w-12 h-12 rounded-lg bg-fuchsia-500/10 border border-fuchsia-500/20 flex items-center justify-center flex-shrink-0">
-                                                <GiftIcon className="w-6 h-6 text-fuchsia-400" />
-                                            </div>
-
-                                            <div className="flex-1">
-                                                <div className="flex items-center gap-2 mb-1">
-                                                    <span className="text-xs font-bold text-fuchsia-300 bg-fuchsia-500/10 px-2 py-0.5 rounded">هدية مجانية</span>
-                                                </div>
-                                                <h3 className="font-bold text-white text-lg leading-tight">{activeWorkshop.gift_workshop.title}</h3>
-                                                <div className="flex flex-wrap gap-x-4 gap-y-2 mt-2">
-                                                    {(activeWorkshop.gift_workshop as any).teacher && (
-                                                        <p className="text-xs sm:text-sm text-fuchsia-100 flex items-center gap-1.5 bg-fuchsia-500/15 px-2.5 py-1 rounded-md border border-fuchsia-400/40">
-                                                            <AcademicCapIcon className="w-3.5 h-3.5 text-fuchsia-400" />
-                                                            {(activeWorkshop.gift_workshop as any).teacher}
-                                                        </p>
-                                                    )}
-                                                    <p className="text-xs sm:text-sm text-fuchsia-100 flex items-center gap-1.5 bg-fuchsia-500/15 px-2.5 py-1 rounded-md border border-fuchsia-400/40">
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-fuchsia-500"></span>
-                                                        {activeWorkshop.gift_workshop.type_label}
-                                                    </p>
-                                                    {(activeWorkshop.gift_workshop as any).date_range && (
-                                                        <p className="text-xs sm:text-sm text-fuchsia-100 flex items-center gap-1.5 bg-fuchsia-500/15 px-2.5 py-1 rounded-md border border-fuchsia-400/40">
-                                                            <CalendarIcon className="w-3.5 h-3.5 text-fuchsia-400" />
-                                                            {(activeWorkshop.gift_workshop as any).date_range}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                                                            </div>
-                                </div>
-                            )}
                         </div>
                     )}
 
@@ -466,7 +457,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
 
                     {isExclusive ? (
                         <p className="border-t border-fuchsia-500/30 p-4 text-sm font-semibold text-fuchsia-200">{EXCLUSIVE_WORKSHOP_MESSAGE}</p>
-                    ) : <footer className={`p-4 pb-6 sm:pb-4 border-t border-fuchsia-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : `grid grid-cols-1 ${isGroupPackage ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3`}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
+                    ) : <footer className={`p-4 pb-6 sm:pb-4 border-t border-fuchsia-500/30 flex-shrink-0 bg-black/10 ${activeWorkshop.isFree ? 'flex justify-center' : `grid ${isGroupPackage ? 'grid-cols-2' : 'grid-cols-3'} gap-2 sm:gap-3`}`} style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
                         {activeWorkshop.isFree ? (
                             <button
                                 onClick={handleEnrollClick}
@@ -479,7 +470,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                 {(!hasGroupPricing(selectedPackage) || Number(selectedPackage?.price) > 0) && (
                                     <button
                                         onClick={handleEnrollClick}
-                                        className="bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20"
+                                        className="bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 px-1 sm:px-4 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-xs sm:text-sm leading-tight border border-fuchsia-500/20"
                                     >
                                         {isGroupPackage ? 'إهداء لصديقاتي' : expiredSub ? 'تجديد الاشتراك لنفسي' : 'إهداء لنفسي'}
                                     </button>
@@ -487,17 +478,17 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                 {!isGroupPackage && (
                                     <button
                                         onClick={() => handleGiftClick('friend')}
-                                        className="flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20"
+                                        className="flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 px-1 sm:px-4 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-xs sm:text-sm leading-tight border border-fuchsia-500/20"
                                     >
-                                        <GiftIcon className="w-5 h-5" />
+                                        <GiftIcon className="w-5 h-5 hidden sm:block" />
                                         <span>إهداء لصديقاتي</span>
                                     </button>
                                 )}
                                 <button
                                     onClick={() => handleGiftClick('fund')}
-                                    className="flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20"
+                                    className="flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 px-1 sm:px-4 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-xs sm:text-sm leading-tight border border-fuchsia-500/20"
                                 >
-                                    <HeartIcon className="w-5 h-5" />
+                                    <HeartIcon className="w-5 h-5 hidden sm:block" />
                                     <span>إحسان</span>
                                 </button>
                             </>

@@ -471,18 +471,19 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 const packages: Package[] = w.packages?.map((p: any) => ({
                     id: p.id,
                     name: p.title,
-                    price: p.price,
-                    discountPrice: p.is_offer ? p.offer_price : undefined,
-                    groupEnabled: !!p.has_groups_package && p.groups_package?.is_active !== false,
+                    price: Number(p.solo_package?.price ?? p.price),
+                    isOffer: p.is_offer === true,
+                    discountPrice: p.is_offer ? Number(p.solo_package?.offer_price ?? p.offer_price) : undefined,
+                    groupEnabled: !!p.has_groups_package && p.groups_package != null,
                     groupPrice: p.groups_package?.price != null ? Number(p.groups_package.price) : undefined,
                     groupMinSeats: p.groups_package?.users_count != null ? Number(p.groups_package.users_count) : undefined,
-                    individualLabel: p.title,
+                    groupDiscountPrice: p.is_offer && p.groups_package?.offer_price != null ? Number(p.groups_package.offer_price) : undefined,
+                    individualLabel: p.solo_package?.title || p.title,
                     groupLabel: p.groups_package?.title,
-                    groupFeatures: p.groups_package?.features,
                     features: p.features, // Can be string (HTML) or array
                     isActive: p.is_active,
                     attendanceType: existing?.location === 'حضوري' ? 'حضوري' : 'أونلاين', // Infer or default
-                    availability: p.offer_expiry_date ? { endDate: p.offer_expiry_date } : undefined,
+                    availability: p.is_offer && p.offer_expiry_date ? { endDate: p.offer_expiry_date } : undefined,
                     currency: p.currency || p.currency_symbol || p.currency_name || p.currency_code || w.currency || w.currency_symbol || w.currency_name || w.currency_code || existing?.currency || 'درهم'
                 })) || existing?.packages || [];
 
