@@ -175,7 +175,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                 <CalendarIcon className="w-8 h-8 sm:w-12 sm:h-12 text-fuchsia-400 flex-shrink-0" />
                             )}
                             <div>
-                                <h3 className="text-sm font-bold text-slate-400">{dateLabel}</h3>
+                                <h3 className="text-sm font-bold text-slate-300">{dateLabel}</h3>
                                 <p className="text-base sm:text-lg font-bold text-white">{dateDisplay}</p>
                             </div>
                         </div>
@@ -185,11 +185,11 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         <div className="mb-2.5 p-3 sm:p-4 bg-black/20 rounded-xl flex items-center gap-x-4 sm:gap-x-6 border border-slate-700">
                             <ClockIcon className="w-8 h-8 sm:w-12 sm:h-12 text-fuchsia-400 flex-shrink-0" />
                             <div>
-                                <h3 className="text-sm font-bold text-slate-400">توقيت الورشة</h3>
+                                <h3 className="text-sm font-bold text-slate-300">توقيت الورشة</h3>
                                 <p className="text-base sm:text-lg font-bold text-white">
                                     {formatWorkshopTimeDisplay(activeWorkshop.start_time || activeWorkshop.startTime, activeWorkshop.end_time || activeWorkshop.endTime)}
                                 </p>
-                                <p className="text-sm text-slate-400 mt-0.5 font-semibold">
+                                <p className="text-sm text-slate-300 mt-0.5 font-semibold">
                                     {formatWorkshopTimezone(activeWorkshop.country)}
                                 </p>
                             </div>
@@ -240,7 +240,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                         <div className="mb-2.5 p-3 sm:p-4 bg-black/20 rounded-xl flex items-center gap-x-4 sm:gap-x-6 border border-slate-700">
                             <GlobeAltIcon className="w-8 h-8 sm:w-12 sm:h-12 text-fuchsia-400 flex-shrink-0" />
                             <div>
-                                <h3 className="text-sm font-bold text-slate-400">مكان الإنعقاد</h3>
+                                <h3 className="text-sm font-bold text-slate-300">مكان الإنعقاد</h3>
                                 <p className="text-base sm:text-lg font-bold text-white">
                                     {formatWorkshopAddress(activeWorkshop)}
                                 </p>
@@ -276,13 +276,13 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                     {activeWorkshop.isRecorded && allPackages.length === 0 ? (
                         <>
                             <div className="mt-6 text-center border-t border-white/20 pt-4">
-                                <p className="text-sm text-slate-400">السعر</p>
+                                <p className="text-sm text-slate-300">السعر</p>
                                 {activeWorkshop.isFree ? (
                                     <span className="block text-3xl sm:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-fuchsia-300 to-fuchsia-400 my-2">مجاناً</span>
                                 ) : (
                                     <>
                                         <span className="block text-3xl sm:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-fuchsia-300 to-fuchsia-400 my-2">{activeWorkshop.price}</span>
-                                        <p className="text-xs sm:text-sm text-slate-400">{activeWorkshop.currency || 'درهم'} / وما يعادله من عملات اخري</p>
+                                        <p className="text-xs sm:text-sm text-slate-300">{activeWorkshop.currency || 'درهم'} / وما يعادله من عملات اخري</p>
                                     </>
                                 )}
                             </div>
@@ -348,12 +348,12 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                         {isOfferActive ? (
                                                             <div className="flex items-center gap-x-2">
                                                                 <span className="font-bold text-xl sm:text-2xl text-fuchsia-300">{pkg.discountPrice}</span>
-                                                                <span className="text-sm text-slate-400 line-through">{pkg.price}</span>
+                                                                <span className="text-sm text-slate-300 line-through">{pkg.price}</span>
                                                             </div>
                                                         ) : (
                                                             <span className="font-bold text-xl sm:text-2xl text-fuchsia-300">{pkg.price}</span>
                                                         )}
-                                                        <span className="text-sm text-slate-400"> {pkg.currency || activeWorkshop.currency || 'درهم'}</span>
+                                                        <span className="text-sm text-slate-300"> {pkg.currency || activeWorkshop.currency || 'درهم'}</span>
                                                     </div>
                                                 </div>
                                                 )}
@@ -388,18 +388,18 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                             <span className="flex-1 text-sm font-bold">{pkg.individualLabel || 'فردي'}</span>
                                                             <span className="flex items-baseline gap-x-2 whitespace-nowrap">
                                                                 <span className="text-xl font-bold text-white">{individualNow}</span>
-                                                                {isOfferActive && <span className="text-sm text-slate-400 line-through">{pkg.price}</span>}
-                                                                <span className="text-xs text-slate-400">{currencyLabel}</span>
+                                                                {isOfferActive && <span className="text-sm text-slate-300 line-through">{pkg.price}</span>}
+                                                                <span className="text-xs text-slate-300">{currencyLabel}</span>
                                                             </span>
                                                         </button>
                                                         )}
                                                         <button type="button" onClick={pick('group')} className={rowClass(groupSelected)}>
                                                             <Radio on={groupSelected} />
-                                                            <span className="flex-1 text-sm font-bold">{pkg.groupLabel || 'مجموعات'} <span className="block sm:inline text-xs font-normal text-slate-400">({getGroupMinSeats(pkg) === 2 ? 'فردان' : `${getGroupMinSeats(pkg)} ${getGroupMinSeats(pkg) <= 10 ? 'أفراد' : 'فردًا'}`} على الأقل، السعر للفرد)</span></span>
+                                                            <span className="flex-1 text-sm font-bold">{pkg.groupLabel || 'مجموعات'} <span className="block sm:inline text-xs font-normal text-slate-300">({getGroupMinSeats(pkg) === 2 ? 'فردان' : `${getGroupMinSeats(pkg)} ${getGroupMinSeats(pkg) <= 10 ? 'أفراد' : 'فردًا'}`} على الأقل، السعر للفرد)</span></span>
                                                             <span className="flex items-baseline gap-x-2 whitespace-nowrap">
                                                                 <span className="text-xl font-bold text-white">{groupNow}</span>
-                                                                {groupHasOffer && <span className="text-sm text-slate-400 line-through">{pkg.groupPrice}</span>}
-                                                                <span className="text-xs text-slate-400">{currencyLabel}</span>
+                                                                {groupHasOffer && <span className="text-sm text-slate-300 line-through">{pkg.groupPrice}</span>}
+                                                                <span className="text-xs text-slate-300">{currencyLabel}</span>
                                                             </span>
                                                         </button>
                                                     </div>
