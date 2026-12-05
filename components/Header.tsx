@@ -29,7 +29,7 @@ interface HeaderProps {
 }
 
 const LogoButton: React.FC<{ logoUrl?: string; onClick: () => void; isMobile?: boolean }> = ({ logoUrl, onClick, isMobile }) => {
-  const sizeClasses = isMobile ? 'w-16 h-16' : 'w-16 h-16 md:w-24 md:h-24';
+  const sizeClasses = isMobile ? 'w-14 h-14' : 'w-16 h-16 md:w-24 md:h-24';
 
   if (logoUrl) {
     const btnClasses = `group ${sizeClasses} flex items-center justify-center rounded-full transition-all duration-500 transform hover:scale-105 focus:outline-none shadow-[0_0_20px_rgba(236,72,153,0.3)] hover:shadow-[0_0_30px_rgba(236,72,153,0.6)] bg-white border-2 border-pink-400/30 hover:border-pink-400/50 overflow-hidden isolate`;
@@ -215,7 +215,7 @@ const Header: React.FC<HeaderProps> = ({
 
   const navLinkClasses = `py-2 px-4 rounded-md font-semibold transition-all duration-300 transform hover:scale-105 text-slate-200 hover:text-white hover:bg-white/10 text-base`;
   const iconButtonClasses = `w-10 h-10 flex items-center justify-center rounded-full transition-all duration-300 transform hover:scale-105 text-slate-200 hover:bg-white/10 hover:text-white`;
-  const mobileIconButtonClasses = `w-full h-12 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 text-slate-200 hover:bg-white/10 active:scale-95 transition-all`;
+  const mobileIconButtonClasses = `w-full h-10 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 text-slate-200 hover:bg-white/10 active:scale-95 transition-all`;
   const primaryButtonClasses = "bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-2.5 px-6 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg shadow-purple-900/30 hover:shadow-pink-500/30 border border-white/10 text-sm whitespace-nowrap";
 
   const headerLinks = drhopeData.headerLinks || {
@@ -278,13 +278,13 @@ const Header: React.FC<HeaderProps> = ({
 
               {/* Navigation Hub */}
               <button onClick={onOpenNavigationHub} className={mobileIconButtonClasses} title="إلى أين تودّين الذهاب؟">
-                <GlobeAltIcon className="w-6 h-6" />
+                <GlobeAltIcon className="w-5 h-5" />
               </button>
 
               {/* Notifications */}
               <div ref={mobileNotificationContainerRef}>
                 <button onClick={handleMobileNotificationsToggle} className={`${mobileIconButtonClasses} relative`}>
-                  <BellIcon className={`w-6 h-6 ${user && unreadCount > 0 && !isMobileNotificationsOpen ? 'nawaya-bell-shake' : ''}`} />
+                  <BellIcon className={`w-5 h-5 ${user && unreadCount > 0 && !isMobileNotificationsOpen ? 'nawaya-bell-shake' : ''}`} />
                   {user && unreadCount > 0 && (
                     <span className="absolute -top-1 -right-1 h-3.5 w-3.5 bg-fuchsia-600 rounded-full text-[9px] flex items-center justify-center text-white font-bold animate-pulse shadow-lg shadow-fuchsia-500/50">
                       {unreadCount}
@@ -327,7 +327,7 @@ const Header: React.FC<HeaderProps> = ({
                   key={kind}
                   onClick={() => handleDrHopeMenuToggle(kind)}
                   aria-expanded={open}
-                  className={`mobile-menu-trigger flex items-center justify-center gap-2 border rounded-xl px-2 py-2.5 text-sm font-bold shadow-lg active:scale-[0.99] transition-all duration-300 ${open ? 'bg-fuchsia-500/20 border-fuchsia-500/50 text-white' : 'bg-white/5 border-white/10 text-slate-100 hover:bg-white/10'}`}
+                  className={`mobile-menu-trigger flex items-center justify-center gap-2 border rounded-xl px-2 py-2 text-sm font-bold shadow-lg active:scale-[0.99] transition-all duration-300 ${open ? 'bg-fuchsia-500/20 border-fuchsia-500/50 text-white' : 'bg-white/5 border-white/10 text-slate-100 hover:bg-white/10'}`}
                 >
                   <MenuIcon className="w-5 h-5 text-pink-300 shrink-0" />
                   <span>{label}</span>
@@ -341,7 +341,7 @@ const Header: React.FC<HeaderProps> = ({
           <div className="w-full">
             <button
               onClick={handleProfileClick}
-              className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-800 to-fuchsia-700 hover:from-purple-700 hover:to-fuchsia-600 text-white font-bold py-3 rounded-xl shadow-lg border border-white/10 active:scale-[0.99] transition-all"
+              className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-800 to-fuchsia-700 hover:from-purple-700 hover:to-fuchsia-600 text-white font-bold py-2.5 rounded-xl shadow-lg border border-white/10 active:scale-[0.99] transition-all"
             >
               <UserIcon className="w-5 h-5" />
               <span>{user ? 'الملف الشخصي' : 'تسجيل الدخول للملف الشخصي'}</span>

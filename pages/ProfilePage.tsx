@@ -743,7 +743,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                             {isEditing ? (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="flex flex-col gap-1">
-                                        <label className="text-xs text-slate-400 font-bold mb-1">الاسم الكامل</label>
+                                        <label className="text-xs text-slate-300 font-bold mb-1">الاسم الكامل</label>
                                         <input
                                             type="text"
                                             value={editName}
@@ -753,7 +753,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                         />
                                     </div>
                                     <div className="flex flex-col gap-1">
-                                        <label className="text-xs text-slate-400 font-bold mb-1">البريد الإلكتروني</label>
+                                        <label className="text-xs text-slate-300 font-bold mb-1">البريد الإلكتروني</label>
                                         <input
                                             type="email"
                                             value={editEmail}
@@ -763,7 +763,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                         />
                                     </div>
                                     <div className="flex flex-col gap-1">
-                                        <label className="text-xs text-slate-400 font-bold mb-1">كود الدولة</label>
+                                        <label className="text-xs text-slate-300 font-bold mb-1">كود الدولة</label>
                                         <select
                                             value={editCountryCode}
                                             onChange={e => setEditCountryCode(e.target.value)}
@@ -779,7 +779,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                         </select>
                                     </div>
                                     <div className="flex flex-col gap-1">
-                                        <label className="text-xs text-slate-400 font-bold mb-1">رقم الهاتف</label>
+                                        <label className="text-xs text-slate-300 font-bold mb-1">رقم الهاتف</label>
                                         <input
                                             type="tel"
                                             value={editPhone}
@@ -826,12 +826,12 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                     </div>
                                     {/* Contact info */}
                                     <div className="flex flex-col gap-1.5 mt-2">
-                                        <div className="flex items-center gap-2 text-xs text-slate-400">
+                                        <div className="flex items-center gap-2 text-xs text-slate-300">
                                             <EnvelopeIcon className="w-3.5 h-3.5 text-fuchsia-400/70 flex-shrink-0" />
                                             <span className="truncate font-medium">{user.email}</span>
                                         </div>
                                         {user.phone && (
-                                            <div className="flex items-center gap-2 text-xs text-slate-400">
+                                            <div className="flex items-center gap-2 text-xs text-slate-300">
                                                 <PhoneIcon className="w-3.5 h-3.5 text-fuchsia-400/70 flex-shrink-0" />
                                                 <span className="ltr-input font-medium">{user.phone}</span>
                                             </div>
@@ -849,7 +849,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                     <div className="flex items-center gap-1">
                                                         <span className="text-fuchsia-200/80 text-[10px] font-black uppercase tracking-wider">الرصيد المستحق :</span>
                                                         <span className="text-white text-sm font-black">{totalDebt}</span>
-                                                        <span className="text-fuchsia-400 text-[10px] font-bold">AED</span>
+                                                        <span className="text-fuchsia-400 text-[10px] font-bold">درهم</span>
                                                     </div>
                                                     <span className="text-white bg-gradient-to-r from-purple-600 to-pink-600 text-[9px] font-bold px-2 py-0.5 rounded-full mt-0.5 shadow-sm">بادر بالسداد الآن</span>
                                                 </div>
@@ -875,7 +875,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                         <span className="text-fuchsia-200/80 text-[12px] font-black uppercase tracking-wider mb-0.5">الرصيد المستحق</span>
                                         <div className="flex items-baseline gap-1 mb-1.5" dir="ltr">
                                             <span className="text-white text-2xl font-black tracking-tight leading-none">{totalDebt}</span>
-                                            <span className="text-fuchsia-400 text-[10px] font-bold">AED</span>
+                                            <span className="text-fuchsia-400 text-[10px] font-bold">درهم</span>
                                         </div>
                                         <span className="inline-block bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-bold px-3 py-1 rounded-lg shadow-md hover:shadow-lg transition-all group-hover:scale-105">بادر بالسداد الآن</span>
                                     </div>
@@ -1009,7 +1009,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                     <span className="inline-flex items-center gap-1 bg-red-600 text-white text-[10px] px-2 py-0.5 rounded-full animate-pulse">LIVE</span>
                                                                 )}
                                                             </div>
-                                                            <div className="flex items-center gap-2 text-xs text-slate-400">
+                                                            <div className="flex items-center gap-2 text-xs text-slate-300">
                                                                 <CalendarIcon className="w-3 h-3" />
                                                                 <span>
                                                                     {fullDateValue}
@@ -1040,7 +1040,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                     <CheckCircleIcon className="w-5 h-5" />
                                                                 </span>
                                                             )}
-                                                            <ChevronDownIcon className={`w-5 h-5 text-slate-400 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
+                                                            <ChevronDownIcon className={`w-5 h-5 text-slate-300 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
                                                         </div>
                                                     </div>
 
@@ -1067,7 +1067,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                         <span className="text-xs text-fuchsia-300">{sub.packageVariant === 'groups' ? 'مجموعة' : 'فردي'}</span>
                                                                         {sub.package_type && (
                                                                             <div className="flex items-center gap-x-2 bg-white/5 p-2 rounded">
-                                                                                <span className="text-slate-400 text-sm">نوع اشتراكك:</span>
+                                                                                <span className="text-slate-300 text-sm">نوع اشتراكك:</span>
                                                                                 <span className="text-fuchsia-300 font-bold text-sm">
                                                                                     {sub.package_type === 'online' ? 'أونلاين' :
                                                                                         sub.package_type === 'onsite' ? 'حضور شخصي' :
@@ -1076,7 +1076,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                             </div>
                                                                         )}
                                                                         <div className="flex items-center gap-x-2 bg-white/5 p-2 rounded mt-2">
-                                                                            <span className="text-slate-400 text-sm">حالة الاشتراك:</span>
+                                                                            <span className="text-slate-300 text-sm">حالة الاشتراك:</span>
                                                                             {sub.isSuspended ? (
                                                                                 <span className="bg-amber-400/20 border border-amber-400/40 text-amber-300 font-black text-base px-3 py-0.5 rounded-full">اشتراكك معلق</span>
                                                                             ) : sub.isExpired ? (
@@ -1090,7 +1090,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                                 <div className="flex items-center gap-x-2">
                                                                                     <InformationCircleIcon className="w-4 h-4 text-fuchsia-400" />
                                                                                     <span className="text-fuchsia-300 text-sm font-bold">الرصيد المستحق:</span>
-                                                                                    <span className="text-white font-black text-sm">{sub.debt} AED</span>
+                                                                                    <span className="text-white font-black text-sm">{sub.debt} درهم</span>
                                                                                 </div>
                                                                                 <button
                                                                                     onClick={(e) => { e.stopPropagation(); setDebtPaymentModalData({ subscription: sub, workshop }) }}
@@ -1128,7 +1128,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                                     <span className="font-bold text-white text-base group-hover:text-fuchsia-300 transition-colors">
                                                                                         الدخول إلى البث المباشر عبر ZOOM
                                                                                     </span>
-                                                                                    <p className="text-xs text-slate-400 mt-1">اضغط هنا للانضمام للقاعة</p>
+                                                                                    <p className="text-xs text-slate-300 mt-1">اضغط هنا للانضمام للقاعة</p>
                                                                                 </div>
                                                                             </button>
                                                                         </div>
@@ -1205,7 +1205,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                                     <span className="font-bold text-white text-sm sm:text-base group-hover:text-green-300 transition-colors truncate max-w-[150px] sm:max-w-none">
                                                                                         {note.name}
                                                                                     </span>
-                                                                                    <span className="text-[10px] text-slate-400 mt-0.5">اضغط لتحميل الملف</span>
+                                                                                    <span className="text-[10px] text-slate-300 mt-0.5">اضغط لتحميل الملف</span>
                                                                                 </div>
                                                                             </button>
 
@@ -1276,7 +1276,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                             <div key={`debt-${sub.id}`} className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-fuchsia-500/10 p-4 rounded-xl border border-fuchsia-500/30">
                                                 <div>
                                                     <p className="font-bold text-white">{workshop!.title}</p>
-                                                    <p className="text-sm text-fuchsia-200 mt-1">المبلغ المستحق: <span className="font-black text-white">{sub.debt} AED</span></p>
+                                                    <p className="text-sm text-fuchsia-200 mt-1">المبلغ المستحق: <span className="font-black text-white">{sub.debt} درهم</span></p>
                                                 </div>
                                                 <button
                                                     onClick={() => setDebtPaymentModalData({ subscription: sub, workshop: workshop! })}
@@ -1334,7 +1334,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                 <span className="w-2 h-2 rounded-full bg-fuchsia-400 shadow-[0_0_8px_rgba(232,121,249,0.5)]"></span>
                                                                 <p className="font-black text-white text-sm sm:text-base leading-tight">استشارة: {req.message || req.subject}</p>
                                                             </div>
-                                                            <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                                                            <div className="flex items-center gap-2 text-[11px] text-slate-300">
                                                                 <CalendarIcon className="w-3.5 h-3.5 opacity-60" />
                                                                 <span>تاريخ الطلب: {formatArabicDate(req.requestedAt)}</span>
                                                             </div>
@@ -1359,7 +1359,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                     </div>
                                                                     <div className="flex flex-col">
                                                                         <span className="text-white font-black text-sm">{formatArabicDate(req.consultationDate)}</span>
-                                                                        <span className="text-slate-400 text-xs">الساعة {formatArabicTime(req.consultationTime)}</span>
+                                                                        <span className="text-slate-300 text-xs">الساعة {formatArabicTime(req.consultationTime)}</span>
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -1392,7 +1392,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                             {isLoadingRecs ? (
                                 <div className="flex flex-col items-center justify-center p-12 space-y-4">
                                     <div className="w-12 h-12 border-4 border-fuchsia-500/30 border-t-fuchsia-500 rounded-full animate-spin"></div>
-                                    <p className="text-slate-400 font-bold">جاري البحث عن أفضل الورشات لك...</p>
+                                    <p className="text-slate-300 font-bold">جاري البحث عن أفضل الورشات لك...</p>
                                 </div>
                             ) : recommendations.length > 0 ? (
                                 <div className="space-y-4">
@@ -1412,15 +1412,15 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                 <h4 className="font-bold text-white group-hover:text-fuchsia-400 transition-colors">{rec.workshop.title}</h4>
                                                 <span className="text-[10px] bg-fuchsia-500/20 text-fuchsia-300 px-2 py-0.5 rounded-full font-bold">مقترح</span>
                                             </div>
-                                            <p className="text-sm text-slate-400 mt-1 flex items-center gap-2">
+                                            <p className="text-sm text-slate-300 mt-1 flex items-center gap-2">
                                                 <UserCircleIcon className="w-4 h-4 opacity-70" />
                                                 المدرب: {rec.workshop.instructor}
                                             </p>
-                                            <p className="text-sm text-slate-400 flex items-center gap-2">
+                                            <p className="text-sm text-slate-300 flex items-center gap-2">
                                                 <GlobeAltIcon className="w-4 h-4 opacity-70" />
                                                 النوع: {rec.workshop.location}
                                             </p>
-                                            <blockquote className="mt-3 border-r-4 border-fuchsia-500/50 pr-4 text-xs italic text-slate-400 leading-relaxed">
+                                            <blockquote className="mt-3 border-r-4 border-fuchsia-500/50 pr-4 text-xs italic text-slate-300 leading-relaxed">
                                                 {rec.reason}
                                             </blockquote>
                                             <div className="text-left mt-4">
@@ -1539,7 +1539,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                     <p className="text-white text-sm md:text-base font-bold leading-snug flex-grow">{item.workshop?.title}</p>
                                     <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-3 flex-shrink-0 mt-2 sm:mt-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/5">
                                         <span className="text-fuchsia-300 font-black text-sm md:text-base bg-fuchsia-500/10 px-3 py-1.5 rounded-lg border border-fuchsia-500/30 whitespace-nowrap" dir="ltr">
-                                            {item.sub.debt} AED
+                                            {item.sub.debt} درهم
                                         </span>
                                         {item.workshop && (
                                             <button
@@ -1557,7 +1557,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                 </div>
                             ))}
                             {debtWorkshops.length === 0 && (
-                                <div className="p-8 text-center text-slate-400 text-sm">
+                                <div className="p-8 text-center text-slate-300 text-sm">
                                     لا توجد مديونية مفصلة
                                 </div>
                             )}
