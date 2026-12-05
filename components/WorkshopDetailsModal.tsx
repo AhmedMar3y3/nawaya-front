@@ -287,7 +287,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                         {pkg.name}
                                                     </h4>
                                                     {(() => {
-                                                        if (isInactive) return null;
+                                                        if (isInactive || hasGroupPricing(pkg)) return null;
                                                         const isGroupCard = hasGroupPricing(pkg);
                                                         const groupNowP = getGroupEffectivePrice(pkg);
                                                         const indEnd = isOfferActive && pkg.availability?.endDate ? String(pkg.availability.endDate) : null;
@@ -343,9 +343,12 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                     </span>
                                                 );
                                                 const rowClass = (on: boolean) => `w-full flex items-center gap-3 rounded-xl border px-3 py-2 text-right transition-all ${on ? 'bg-fuchsia-500/25 border-fuchsia-400 text-white' : 'bg-transparent border-slate-600 text-slate-300 hover:border-fuchsia-500/60'}`;
+                                                const indEndRow = isOfferActive && pkg.availability?.endDate ? String(pkg.availability.endDate) : null;
+                                                const grpEndRow = groupHasOffer && pkg.groupOfferEndDate ? String(pkg.groupOfferEndDate) : null;
                                                 return (
-                                                    <div className="mt-3 flex flex-col gap-2">
+                                                    <div className="mt-3 flex flex-col">
                                                         {individualAvailable && (
+                                                        <div>
                                                         <button type="button" onClick={pick('individual')} className={rowClass(individualSelected)}>
                                                             <Radio on={individualSelected} />
                                                             <span className="flex-1 text-sm font-bold">فردي</span>
@@ -355,7 +358,11 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                                 <span className="text-xs text-slate-400">{currencyLabel}</span>
                                                             </span>
                                                         </button>
+                                                        {indEndRow && <p className="text-xs font-bold text-fuchsia-300 mt-1.5 text-center">التسجيل المبكر صالح إلى {formatArabicDate(indEndRow)}</p>}
+                                                        </div>
                                                         )}
+                                                        {individualAvailable && <div className="my-3 border-t border-fuchsia-400/30" aria-hidden="true"></div>}
+                                                        <div>
                                                         <button type="button" onClick={pick('group')} className={rowClass(groupSelected)}>
                                                             <Radio on={groupSelected} />
                                                             <span className="flex-1 text-sm font-bold">{pkg.groupLabel || 'مجموعات'} <span className="text-xs font-normal text-slate-400">({getGroupMinSeats(pkg)} أفراد، السعر للفرد)</span></span>
@@ -365,6 +372,8 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                                 <span className="text-xs text-slate-400">{currencyLabel}</span>
                                                             </span>
                                                         </button>
+                                                        {grpEndRow && <p className="text-xs font-bold text-fuchsia-300 mt-1.5 text-center">التسجيل المبكر صالح إلى {formatArabicDate(grpEndRow)}</p>}
+                                                        </div>
                                                     </div>
                                                 );
                                             })()}
@@ -399,7 +408,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                     );
                                                 })()}
 
-                                                {isOfferActive && pkg.availability && pkg.availability.endDate && (
+                                                {!hasGroupPricing(pkg) && isOfferActive && pkg.availability && pkg.availability.endDate && (
                                                     <p className="text-xs text-fuchsia-300 mt-2 text-center">
                                                         متاح حتى: {formatArabicDate(pkg.availability.endDate)}
                                                     </p>
