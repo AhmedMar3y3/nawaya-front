@@ -199,7 +199,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                     {/* Gift workshop: shown right after the timing card */}
                             {!isExclusive && (activeWorkshop.has_gift_workshop && activeWorkshop.gift_workshop) && (
                                 <div className="mb-2.5 mt-1">
-                                    <div className="relative border-2 border-fuchsia-400 rounded-xl p-4 bg-fuchsia-900/5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[0_0_15px_rgba(217,70,239,0.15)]">
+                                    <div className="relative border border-fuchsia-500/40 rounded-xl p-3 sm:p-4 bg-black/20 flex flex-col sm:flex-row items-center justify-between gap-4">
 
                                         <div className="flex items-start gap-4 w-full sm:w-auto">
                                             <div className="w-12 h-12 rounded-lg bg-fuchsia-500/10 border border-fuchsia-500/20 flex items-center justify-center flex-shrink-0">
