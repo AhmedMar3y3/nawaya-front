@@ -849,7 +849,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                     <div className="flex items-center gap-1">
                                                         <span className="text-fuchsia-200/80 text-[10px] font-black uppercase tracking-wider">الرصيد المستحق :</span>
                                                         <span className="text-white text-sm font-black">{totalDebt}</span>
-                                                        <span className="text-fuchsia-400 text-[10px] font-bold">AED</span>
+                                                        <span className="text-fuchsia-400 text-[10px] font-bold">درهم</span>
                                                     </div>
                                                     <span className="text-white bg-gradient-to-r from-purple-600 to-pink-600 text-[9px] font-bold px-2 py-0.5 rounded-full mt-0.5 shadow-sm">بادر بالسداد الآن</span>
                                                 </div>
@@ -875,7 +875,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                         <span className="text-fuchsia-200/80 text-[12px] font-black uppercase tracking-wider mb-0.5">الرصيد المستحق</span>
                                         <div className="flex items-baseline gap-1 mb-1.5" dir="ltr">
                                             <span className="text-white text-2xl font-black tracking-tight leading-none">{totalDebt}</span>
-                                            <span className="text-fuchsia-400 text-[10px] font-bold">AED</span>
+                                            <span className="text-fuchsia-400 text-[10px] font-bold">درهم</span>
                                         </div>
                                         <span className="inline-block bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-bold px-3 py-1 rounded-lg shadow-md hover:shadow-lg transition-all group-hover:scale-105">بادر بالسداد الآن</span>
                                     </div>
@@ -1090,7 +1090,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                                 <div className="flex items-center gap-x-2">
                                                                                     <InformationCircleIcon className="w-4 h-4 text-fuchsia-400" />
                                                                                     <span className="text-fuchsia-300 text-sm font-bold">الرصيد المستحق:</span>
-                                                                                    <span className="text-white font-black text-sm">{sub.debt} AED</span>
+                                                                                    <span className="text-white font-black text-sm">{sub.debt} درهم</span>
                                                                                 </div>
                                                                                 <button
                                                                                     onClick={(e) => { e.stopPropagation(); setDebtPaymentModalData({ subscription: sub, workshop }) }}
@@ -1276,7 +1276,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                             <div key={`debt-${sub.id}`} className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-fuchsia-500/10 p-4 rounded-xl border border-fuchsia-500/30">
                                                 <div>
                                                     <p className="font-bold text-white">{workshop!.title}</p>
-                                                    <p className="text-sm text-fuchsia-200 mt-1">المبلغ المستحق: <span className="font-black text-white">{sub.debt} AED</span></p>
+                                                    <p className="text-sm text-fuchsia-200 mt-1">المبلغ المستحق: <span className="font-black text-white">{sub.debt} درهم</span></p>
                                                 </div>
                                                 <button
                                                     onClick={() => setDebtPaymentModalData({ subscription: sub, workshop: workshop! })}
@@ -1539,7 +1539,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                     <p className="text-white text-sm md:text-base font-bold leading-snug flex-grow">{item.workshop?.title}</p>
                                     <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-3 flex-shrink-0 mt-2 sm:mt-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/5">
                                         <span className="text-fuchsia-300 font-black text-sm md:text-base bg-fuchsia-500/10 px-3 py-1.5 rounded-lg border border-fuchsia-500/30 whitespace-nowrap" dir="ltr">
-                                            {item.sub.debt} AED
+                                            {item.sub.debt} درهم
                                         </span>
                                         {item.workshop && (
                                             <button
