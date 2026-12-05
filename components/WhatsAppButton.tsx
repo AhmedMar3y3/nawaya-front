@@ -24,10 +24,10 @@ const WhatsAppButton: React.FC = () => {
       target="_blank"
       rel="noopener noreferrer"
       onClick={handleClick}
-      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 bg-green-500 text-white w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center shadow-lg transform hover:scale-125 transition-transform duration-300 z-50"
+      className="fixed bottom-3 right-3 sm:bottom-6 sm:right-6 bg-green-500/90 text-white w-11 h-11 sm:w-16 sm:h-16 rounded-full flex items-center justify-center shadow-lg transform hover:scale-125 transition-transform duration-300 z-50"
       aria-label="Contact us on WhatsApp"
     >
-      <WhatsAppIcon className="w-7 h-7 sm:w-8 sm:h-8" />
+      <WhatsAppIcon className="w-6 h-6 sm:w-8 sm:h-8" />
     </a>
   );
 };

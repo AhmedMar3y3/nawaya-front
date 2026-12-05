@@ -136,7 +136,7 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
       </div>
       {/* Cover area for ALL recorded workshops: the teaser clip when the dashboard provides demo_video_url, otherwise a unified cover */}
       {workshop.isRecorded && (
-        <div className="relative z-10 bg-theme-gradient aspect-video rounded-t-2xl overflow-hidden" onClick={teaser ? (e) => e.stopPropagation() : undefined}>
+        <div className={`relative z-10 bg-theme-gradient ${teaser ? 'aspect-video' : 'h-28 sm:h-36'} rounded-t-2xl overflow-hidden`} onClick={teaser ? (e) => e.stopPropagation() : undefined}>
           <span className="absolute top-2 right-2 z-10 px-3 py-1 text-[10px] sm:text-xs font-bold rounded-full bg-gradient-to-r from-purple-800 to-pink-600 text-white shadow ring-1 ring-white/30">مسجلة</span>
           {teaser ? (
             <>
