@@ -224,7 +224,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                             {(
                                 <div className="bg-fuchsia-900/20 border border-fuchsia-500/30 p-4 rounded-xl text-center">
                                     <p className="text-slate-200 text-sm leading-relaxed">
-                                        {useGroupTier && !alreadyMember && <>{groupInfoText}<br /></>}يمكنك إضافة أكثر من صديقة. سيتم إرسال الهدية لكل واحدة منهن بشكل منفصل.
+                                        {useGroupTier && !alreadyMember && <></>}يمكنك إضافة أكثر من صديقة. سيتم إرسال الهدية لكل واحدة منهن بشكل منفصل.
                                     </p>
                                 </div>
                             )}
