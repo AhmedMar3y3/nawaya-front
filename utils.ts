@@ -261,6 +261,9 @@ export const isWorkshopExpired = (workshop: Workshop): boolean => {
  * Checks if a package discount/offer is currently active (not expired).
  */
 export const isPackageOfferActive = (pkg?: Package | null): boolean => {
+  if (pkg?.isOffer !== undefined) {
+    return pkg.isOffer && Number.isFinite(pkg.discountPrice) && pkg.discountPrice! >= 0;
+  }
   if (!pkg || pkg.discountPrice === undefined || pkg.discountPrice === null || pkg.discountPrice <= 0) {
     return false;
   }
@@ -331,10 +334,13 @@ export const getGroupMinSeats = (pkg?: Package | null): number => {
 };
 
 /**
- * Per-person group price is independent of solo offers and discounts.
+ * Per-person group price uses its own discount under the shared offer flag.
  */
 export const getGroupEffectivePrice = (pkg?: Package | null): number | null => {
   if (!hasGroupPricing(pkg)) return null;
+  if (isPackageOfferActive({ ...pkg!, price: pkg!.groupPrice!, discountPrice: pkg!.groupDiscountPrice })) {
+    return pkg!.groupDiscountPrice!;
+  }
   return pkg!.groupPrice!;
 };
 

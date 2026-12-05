@@ -286,25 +286,14 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                     <h4 className={`font-bold text-base text-slate-100 ${hasGroupPricing(pkg) && !isInactive ? 'text-center text-lg' : 'text-right'} ${isInactive ? 'line-through' : ''}`}>
                                                         {pkg.name}
                                                     </h4>
-                                                    {(() => {
-                                                        if (isInactive || hasGroupPricing(pkg)) return null;
-                                                        const isGroupCard = hasGroupPricing(pkg);
-                                                        const groupNowP = getGroupEffectivePrice(pkg);
-                                                        const indEnd = isOfferActive && pkg.availability?.endDate ? String(pkg.availability.endDate) : null;
-                                                        const grpEnd = isGroupCard && groupNowP !== null && groupNowP < (pkg.groupPrice || 0) && pkg.groupOfferEndDate ? String(pkg.groupOfferEndDate) : null;
-                                                        if (!indEnd && !grpEnd) return null;
-                                                        const lines: string[] = [];
-                                                        if (indEnd && grpEnd && indEnd === grpEnd) lines.push(`التسجيل المبكر صالح إلى ${formatArabicDate(indEnd)}`);
-                                                        else {
-                                                            if (indEnd) lines.push(`التسجيل المبكر${isGroupCard ? ' (فردي)' : ''} صالح إلى ${formatArabicDate(indEnd)}`);
-                                                            if (grpEnd) lines.push(`التسجيل المبكر (${pkg.groupLabel || 'مجموعات'}) صالح إلى ${formatArabicDate(grpEnd)}`);
-                                                        }
-                                                        return (
-                                                            <div className={`mt-1 space-y-0.5 text-xs font-bold text-fuchsia-300 ${isGroupCard ? 'text-center' : 'text-right'}`}>
-                                                                {lines.map(l => <p key={l}>{l}</p>)}
-                                                            </div>
-                                                        );
-                                                    })()}
+                                                    {!hasGroupPricing(pkg) && pkg.individualLabel && (
+                                                        <p className="mt-1 text-sm text-slate-300">{pkg.individualLabel}</p>
+                                                    )}
+                                                    {pkg.isOffer && pkg.availability?.endDate && !isInactive && (
+                                                        <p className="mt-1 text-xs font-bold text-fuchsia-300">
+                                                            العرض صالح إلى {formatArabicDate(pkg.availability.endDate)}
+                                                        </p>
+                                                    )}
                                                 </div>
                                                 {!(hasGroupPricing(pkg) && !isInactive) && (
                                                 <div className="text-left whitespace-nowrap">
@@ -323,64 +312,9 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                 )}
                                             </div>
 
-                                            {hasGroupPricing(pkg) && !isInactive && (() => {
-                                                const groupNow = getGroupEffectivePrice(pkg);
-                                                const groupHasOffer = groupNow !== null && groupNow < (pkg.groupPrice || 0);
-                                                const individualNow = isOfferActive ? pkg.discountPrice : pkg.price;
-                                                const currencyLabel = pkg.currency || activeWorkshop.currency || 'درهم';
-                                                const individualAvailable = Number(pkg.price) > 0;
-                                                const cardMode = modeFor(pkg);
-                                                const groupSelected = isSelected && cardMode === 'group';
-                                                const individualSelected = isSelected && cardMode === 'individual';
-                                                const pick = (mode: 'individual' | 'group') => (e: React.MouseEvent) => {
-                                                    e.stopPropagation();
-                                                    handlePackageSelect(pkg);
-                                                    setPurchaseMode(mode);
-                                                };
-                                                const Radio = ({ on }: { on: boolean }) => (
-                                                    <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${on ? 'border-fuchsia-400' : 'border-slate-500'}`}>
-                                                        {on && <span className="w-2.5 h-2.5 bg-fuchsia-400 rounded-full"></span>}
-                                                    </span>
-                                                );
-                                                const rowClass = (on: boolean) => `w-full flex items-center gap-3 rounded-xl border px-3 py-2 text-right transition-all ${on ? 'bg-fuchsia-500/25 border-fuchsia-400 text-white' : 'bg-transparent border-slate-600 text-slate-300 hover:border-fuchsia-500/60'}`;
-                                                const indEndRow = isOfferActive && pkg.availability?.endDate ? String(pkg.availability.endDate) : null;
-                                                const grpEndRow = groupHasOffer && pkg.groupOfferEndDate ? String(pkg.groupOfferEndDate) : null;
-                                                return (
-                                                    <div className="mt-3 flex flex-col">
-                                                        {individualAvailable && (
-                                                        <div>
-                                                        <button type="button" onClick={pick('individual')} className={rowClass(individualSelected)}>
-                                                            <Radio on={individualSelected} />
-                                                            <span className="flex-1 text-sm font-bold">فردي</span>
-                                                            <span className="flex items-baseline gap-x-2 whitespace-nowrap">
-                                                                <span className="text-xl font-bold text-fuchsia-300">{individualNow}</span>
-                                                                {isOfferActive && <span className="text-sm text-slate-400 line-through">{pkg.price}</span>}
-                                                                <span className="text-xs text-slate-400">{currencyLabel}</span>
-                                                            </span>
-                                                        </button>
-                                                        {indEndRow && <p className="text-xs font-bold text-fuchsia-300 mt-1.5 text-center">التسجيل المبكر صالح إلى {formatArabicDate(indEndRow)}</p>}
-                                                        </div>
-                                                        )}
-                                                        {individualAvailable && <div className="my-3 border-t border-fuchsia-400/30" aria-hidden="true"></div>}
-                                                        <div>
-                                                        <button type="button" onClick={pick('group')} className={rowClass(groupSelected)}>
-                                                            <Radio on={groupSelected} />
-                                                            <span className="flex-1 text-sm font-bold">{pkg.groupLabel || 'مجموعات'} <span className="text-xs font-normal text-slate-400">({getGroupMinSeats(pkg)} أفراد، السعر للفرد)</span></span>
-                                                            <span className="flex items-baseline gap-x-2 whitespace-nowrap">
-                                                                <span className="text-xl font-bold text-fuchsia-300">{groupNow}</span>
-                                                                {groupHasOffer && <span className="text-sm text-slate-400 line-through">{pkg.groupPrice}</span>}
-                                                                <span className="text-xs text-slate-400">{currencyLabel}</span>
-                                                            </span>
-                                                        </button>
-                                                        {grpEndRow && <p className="text-xs font-bold text-fuchsia-300 mt-1.5 text-center">التسجيل المبكر صالح إلى {formatArabicDate(grpEndRow)}</p>}
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })()}
-
                                             <div className="mt-3 pr-8">
                                                 {(() => {
-                                                    const features = isSelected && hasGroupPricing(pkg) && modeFor(pkg) === 'group' ? pkg.groupFeatures || '' : pkg.features;
+                                                    const features = pkg.features;
                                                     const lines: string[] = Array.isArray(features)
                                                         ? (features as string[])
                                                         : parseFeatureLines(String(features || ''));
@@ -408,12 +342,55 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                     );
                                                 })()}
 
-                                                {!hasGroupPricing(pkg) && isOfferActive && pkg.availability && pkg.availability.endDate && (
-                                                    <p className="text-xs text-fuchsia-300 mt-2 text-center">
-                                                        متاح حتى: {formatArabicDate(pkg.availability.endDate)}
-                                                    </p>
-                                                )}
                                             </div>
+
+                                            {hasGroupPricing(pkg) && !isInactive && (() => {
+                                                const groupNow = getGroupEffectivePrice(pkg);
+                                                const groupHasOffer = pkg.isOffer === true && pkg.groupDiscountPrice != null && Number.isFinite(pkg.groupDiscountPrice);
+                                                const individualNow = isOfferActive ? pkg.discountPrice : pkg.price;
+                                                const currencyLabel = pkg.currency || activeWorkshop.currency || 'درهم';
+                                                const individualAvailable = Number(pkg.price) > 0;
+                                                const cardMode = modeFor(pkg);
+                                                const groupSelected = isSelected && cardMode === 'group';
+                                                const individualSelected = isSelected && cardMode === 'individual';
+                                                const pick = (mode: 'individual' | 'group') => (e: React.MouseEvent) => {
+                                                    e.stopPropagation();
+                                                    handlePackageSelect(pkg);
+                                                    setPurchaseMode(mode);
+                                                };
+                                                const Radio = ({ on }: { on: boolean }) => (
+                                                    <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${on ? 'border-fuchsia-400' : 'border-slate-500'}`}>
+                                                        {on && <span className="w-2.5 h-2.5 bg-fuchsia-400 rounded-full"></span>}
+                                                    </span>
+                                                );
+                                                const rowClass = (on: boolean) => `w-full flex items-center gap-3 rounded-xl border px-3 py-2 text-right transition-all ${on ? 'bg-fuchsia-500/25 border-fuchsia-400 text-white' : 'bg-transparent border-slate-600 text-slate-300 hover:border-fuchsia-500/60'}`;
+                                                return (
+                                                    <div className="mt-3 flex flex-col gap-2">
+                                                        {individualAvailable && (
+                                                        <button type="button" onClick={pick('individual')} className={rowClass(individualSelected)}>
+                                                            <Radio on={individualSelected} />
+                                                            <span className="flex-1 text-sm font-bold">{pkg.individualLabel || 'فردي'}</span>
+                                                            <span className="flex items-baseline gap-x-2 whitespace-nowrap">
+                                                                <span className="text-xl font-bold text-fuchsia-300">{individualNow}</span>
+                                                                {isOfferActive && <span className="text-sm text-slate-400 line-through">{pkg.price}</span>}
+                                                                <span className="text-xs text-slate-400">{currencyLabel}</span>
+                                                            </span>
+                                                        </button>
+                                                        )}
+                                                        <button type="button" onClick={pick('group')} className={rowClass(groupSelected)}>
+                                                            <Radio on={groupSelected} />
+                                                            <span className="flex-1 text-sm font-bold">{pkg.groupLabel || 'مجموعات'} <span className="text-xs font-normal text-slate-400">({getGroupMinSeats(pkg)} أفراد، السعر للفرد)</span></span>
+                                                            <span className="flex items-baseline gap-x-2 whitespace-nowrap">
+                                                                <span className="text-xl font-bold text-fuchsia-300">{groupNow}</span>
+                                                                {groupHasOffer && <span className="text-sm text-slate-400 line-through">{pkg.groupPrice}</span>}
+                                                                <span className="text-xs text-slate-400">{currencyLabel}</span>
+                                                            </span>
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })()}
+
+
                                         </div>
                                     )
                                 })}
@@ -481,7 +458,7 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                         onClick={handleEnrollClick}
                                         className="bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-purple-900/30 hover:shadow-pink-500/50 text-sm border border-fuchsia-500/20"
                                     >
-                                        {isGroupPackage ? 'إهداء لصديقاتي' : expiredSub ? 'تجديد الاشتراك لنفسي' : 'إهداء لنفسي'}
+                                        {isGroupPackage ? 'إهداء لنفسي وصديقاتي' : expiredSub ? 'تجديد الاشتراك لنفسي' : 'إهداء لنفسي'}
                                     </button>
                                 )}
                                 {!isGroupPackage && (

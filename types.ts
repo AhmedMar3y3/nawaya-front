@@ -106,6 +106,7 @@ export interface Package {
     name: string;
     price: number;
     discountPrice?: number;
+    isOffer?: boolean;
     // Group pricing (optional - absent until the API sends it; UI is unchanged without it)
     groupFeatures?: string | null;
     groupEnabled?: boolean;

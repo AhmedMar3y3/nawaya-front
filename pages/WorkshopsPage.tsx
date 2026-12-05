@@ -234,7 +234,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
                     setSearchQuery(trimmedSearch);
                     setCurrentPage(1);
                   }}
-                  className={`${idx < 3 ? 'col-span-2' : 'col-span-3'} md:col-auto px-2 sm:px-4 py-2 text-sm font-bold text-center rounded-md transition-all duration-300 ${activeFilter === filter ? 'bg-gradient-to-r from-purple-800 to-pink-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-200 hover:text-slate-800'}`}
+                  className={`${idx < 3 ? 'col-span-2' : 'col-span-3'} md:col-auto px-2 sm:px-4 py-2 text-sm font-bold text-center rounded-md transition-all duration-300 ${activeFilter === filter ? 'bg-gradient-to-r from-purple-800 to-pink-600 text-white shadow-md border border-transparent' : 'bg-white border border-slate-200 text-slate-500 hover:bg-slate-200 hover:text-slate-800 md:bg-transparent md:border-transparent'}`}
                 >
                   {filterLabels[filter]}
                 </button>
