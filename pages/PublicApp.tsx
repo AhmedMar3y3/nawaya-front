@@ -865,6 +865,12 @@ const PublicApp: React.FC = () => {
 
         if (!consented && askTerms(workshop, () => handleGiftProceed(data, true))) return;
 
+        if (data.type === 'friend' && data.tier === 'group' && !data.includeSelf) {
+            // سعر المجموعات للصديقات فقط (دون اشتراك الدافعة) بانتظار تأكيد الخادم
+            showToast('الإهداء بسعر المجموعات دون اشتراككِ غير متاح بعد، يمكنك اختيار «نعم» أو الإهداء بالسعر الفردي.', 'warning');
+            return;
+        }
+
         if (data.type === 'friend') {
             isCreatingSubscription.current = true;
             let failureMessage = 'فشل إنشاء طلب الإهداء.';
