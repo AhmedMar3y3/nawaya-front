@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Workshop, Package } from '../types';
 import { CloseIcon, HeartIcon, GiftIcon, UserIcon, PlusCircleIcon, TrashIcon, ArrowRightIcon } from './icons';
 import { useUser } from '../context/UserContext';
@@ -51,19 +51,47 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
     const [error, setError] = useState('');
 
     const individualPrice = getPackageEffectivePrice(selectedPackage, workshop.price ?? 0);
-    const includeSelf = initialData?.tier === 'group' || initialData?.includeSelf === true;
     const useGroupTier = initialData?.tier === 'group';
+    // في المجموعات: صاحبة الحساب تُسأل هل ستشتركين هي أيضًا (إلا إن كانت مشتركة سابقًا في الورشة نفسها فتُحتسب تلقائيًا)
+    const [joinSelf, setJoinSelf] = useState<boolean | null>(null);
+    const [joinSelfError, setJoinSelfError] = useState(false);
+    const joinSelfRef = useRef<HTMLDivElement>(null);
+    const alreadyMember = useGroupTier && !!currentUser?.subscriptions.some(sub =>
+        sub.workshopId === workshop.id && sub.packageVariant !== 'groups' &&
+        sub.status === 'ACTIVE' && !sub.isExpired && !sub.isSuspended && !sub.isPayItForwardDonation
+    );
+    const mustAskJoinSelf = useGroupTier && !alreadyMember;
+    const includeSelf = useGroupTier ? (alreadyMember || joinSelf === true) : initialData?.includeSelf === true;
     const groupUnavailable = useGroupTier && !hasGroupPricing(selectedPackage);
     const groupMin = getGroupMinSeats(selectedPackage);
     const groupLabel = selectedPackage?.groupLabel || 'المجموعات'; // اسم خيار المجموعات كما يُكتب في الداش بورد
     const groupPrice = getGroupEffectivePrice(selectedPackage);
 
     // --- Friend Logic ---
-    const requiredFriends = Math.max(0, groupMin - 1);
-    const friendsComplete = friendRecipients.length === requiredFriends && friendRecipients.every(r => r.name.trim() && r.phone.trim() && r.countryId && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email.trim()));
+    // تحسب المشتركة (أو المشتركة سابقًا) مقعدًا واحدًا؛ فإن اختارت «لا» تكون كل المقاعد للصديقات
+    const requiredFriends = Math.max(0, groupMin - (includeSelf || joinSelf === null ? 1 : 0));
+    const friendsComplete = friendRecipients.length >= requiredFriends && friendRecipients.every(r => r.name.trim() && r.phone.trim() && r.countryId && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email.trim()));
+
+    const answerJoinSelf = (value: boolean) => {
+        setJoinSelf(value);
+        setJoinSelfError(false);
+        setError('');
+        const needed = Math.max(0, groupMin - (value ? 1 : 0));
+        setFriendRecipients(prev => prev.length >= needed
+            ? prev.slice(0, needed)
+            : [...prev, ...Array.from({ length: needed - prev.length }, (_, i) => ({ id: Date.now() + 100 + i, name: '', phone: '', countryCode: '', email: '' }))]);
+    };
+
+    // عدد أفراد المجموعة يحدده الداش بورد (لا يقل عن 2)؛ هنا فقط صياغة الجملة بالعربية الصحيحة
+    const countWord = (n: number, one: string, two: string, few: string, many: string) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
+    const membersPhrase = countWord(groupMin, 'فرد واحد', 'فردين', 'أفراد', 'فردًا');
+    const friendsPhrase = countWord(requiredFriends, 'صديقة واحدة', 'صديقتين', 'صديقات', 'صديقة');
+    const filledFriends = friendRecipients.filter(r => r.name.trim() && r.phone.trim() && r.countryId && r.email.trim()).length;
+    const groupInfoText = joinSelf === null && mustAskJoinSelf
+        ? `المجموعة من ${membersPhrase}. أجيبي عن السؤال أدناه لنعرف عدد الصديقات المطلوب.`
+        : `المجموعة من ${membersPhrase}: ${includeSelf ? `أنتِ و${friendsPhrase}` : friendsPhrase}. اكتملت بيانات ${Math.min(filledFriends, requiredFriends)} من ${requiredFriends}.`;
 
     const addRecipientField = () => {
-        if (useGroupTier && friendRecipients.length >= requiredFriends) return;
         setFriendRecipients(prev => [
             ...prev,
             { id: Date.now(), name: '', phone: '', countryCode: '', email: '' }
@@ -71,7 +99,8 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
     };
 
     const removeRecipientField = (id: number) => {
-        if (!useGroupTier && friendRecipients.length > 1) {
+        // في المجموعات يمكن حذف ما زاد عن الحد الأدنى فقط
+        if (friendRecipients.length > (useGroupTier ? requiredFriends : 1)) {
             setFriendRecipients(prev => prev.filter(r => r.id !== id));
         }
     };
@@ -81,10 +110,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
     };
 
     // --- Totals ---
-    const countsAsMember = useGroupTier && !!currentUser?.subscriptions.some(sub =>
-        sub.workshopId === workshop.id && sub.packageVariant !== 'groups' &&
-        sub.status === 'ACTIVE' && !sub.isExpired && !sub.isSuspended && !sub.isPayItForwardDonation
-    );
+    const countsAsMember = alreadyMember;
     const seatCount = activeTab === 'friend' ? friendRecipients.length + (includeSelf && !countsAsMember ? 1 : 0) : fundSeats;
     const groupApplies = useGroupTier && groupPrice !== null;
     const pricePerSeat = groupApplies ? groupPrice! : individualPrice;
@@ -97,6 +123,12 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
         if (groupUnavailable) { setError('باقة المجموعات غير متاحة للحجز حالياً. يرجى العودة لاختيار باقة متاحة.'); return; }
 
         if (activeTab === 'friend') {
+            if (mustAskJoinSelf && joinSelf === null) {
+                setJoinSelfError(true);
+                setError('يرجى الإجابة عن سؤال الاشتراك أولًا.');
+                joinSelfRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
             if (useGroupTier && !friendsComplete) { setError(`يرجى إكمال بيانات ${requiredFriends} من الصديقات.`); return; }
             // Validate all fields
             const invalidRecipient = friendRecipients.find(r => !r.name.trim() || !r.phone.trim() || !r.countryId || !r.email.trim());
@@ -153,7 +185,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                 <header className="p-5 flex justify-between items-center border-b border-fuchsia-500/20 flex-shrink-0 bg-black/20">
                     <h3 className="text-xl font-bold text-white flex items-center gap-2">
                         {activeTab === 'fund' ? <HeartIcon className="w-6 h-6 text-fuchsia-400" /> : <GiftIcon className="w-6 h-6 text-fuchsia-400" />}
-                        <span>{activeTab === 'fund' ? 'إحسان' : useGroupTier ? 'إهداء لنفسي وصديقاتي' : 'إهداء لصديقاتي'}</span>
+                        <span>{activeTab === 'fund' ? 'إحسان' : 'إهداء لصديقاتي'}</span>
                     </h3>
                     {onBack ? (
                         <button onClick={onBack} className="p-2 rounded-full hover:bg-white/10 text-slate-300 transition-colors transform hover:-translate-x-1">
@@ -188,14 +220,38 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                     {activeTab === 'friend' ? (
                         <div className="space-y-6 animate-fade-in">
 
-                            {/* Info Box */}
-                            <div className="bg-fuchsia-900/20 border border-fuchsia-500/30 p-4 rounded-xl text-center">
-                                <p className="text-slate-200 text-sm leading-relaxed">
-                                    {useGroupTier ? `المجموعة ${groupMin} أفراد: أنتِ و${requiredFriends} من الصديقات. اكتمل ${friendRecipients.filter(r => r.name.trim() && r.phone.trim() && r.countryId && r.email.trim()).length} من ${requiredFriends}.` : 'يمكنك إضافة أكثر من صديقة. سيتم إرسال الهدية لكل واحدة منهن بشكل منفصل.'}
-                                </p>
-                            </div>
+                            {/* المشتركة سابقًا في الورشة: بلا شرح المجموعة، وتبقى جملة الإضافة والإرسال */}
+                            {(
+                                <div className="bg-fuchsia-900/20 border border-fuchsia-500/30 p-4 rounded-xl text-center">
+                                    <p className="text-slate-200 text-sm leading-relaxed">
+                                        {useGroupTier && !alreadyMember && <>{groupInfoText}<br /></>}يمكنك إضافة أكثر من صديقة. سيتم إرسال الهدية لكل واحدة منهن بشكل منفصل.
+                                    </p>
+                                </div>
+                            )}
 
-                            {includeSelf && (
+                            {mustAskJoinSelf && (
+                                <div ref={joinSelfRef} className={`p-4 rounded-2xl border-2 transition-colors ${joinSelfError ? 'border-red-400 bg-red-500/10' : 'border-fuchsia-400/40 bg-fuchsia-500/10'}`}>
+                                    <p className="text-white font-bold text-sm text-right mb-3">هل ستشتركين أنتِ أيضًا في الورشة؟</p>
+                                    <div role="radiogroup" aria-label="هل ستشتركين أنتِ أيضًا في الورشة؟" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        <button type="button" role="radio" aria-checked={joinSelf === true} onClick={() => answerJoinSelf(true)}
+                                            className={`py-3 px-3 rounded-xl text-sm font-bold border transition-all ${joinSelf === true ? 'bg-gradient-to-r from-purple-800 to-pink-600 border-fuchsia-300 text-white shadow-lg shadow-purple-900/30' : 'bg-fuchsia-900/30 border-fuchsia-500/50 text-fuchsia-200 hover:bg-fuchsia-500/30'}`}>
+                                            نعم، أشترك مع صديقاتي
+                                        </button>
+                                        <button type="button" role="radio" aria-checked={joinSelf === false} onClick={() => answerJoinSelf(false)}
+                                            className={`py-3 px-3 rounded-xl text-sm font-bold border transition-all ${joinSelf === false ? 'bg-gradient-to-r from-purple-800 to-pink-600 border-fuchsia-300 text-white shadow-lg shadow-purple-900/30' : 'bg-fuchsia-900/30 border-fuchsia-500/50 text-fuchsia-200 hover:bg-fuchsia-500/30'}`}>
+                                            لا، الإهداء لصديقاتي فقط
+                                        </button>
+                                    </div>
+                                    {joinSelf !== null && (
+                                        <p className="text-fuchsia-100/90 text-xs mt-3 text-right leading-relaxed">
+                                            {joinSelf ? 'يُحسب مقعدك وتدفعين عن نفسك وعنهن في دفعة واحدة.' : 'لا يُحسب مقعدك.'}
+                                        </p>
+                                    )}
+                                    {joinSelfError && <p className="text-red-300 text-xs font-bold mt-2 text-right">يرجى الإجابة عن هذا السؤال.</p>}
+                                </div>
+                            )}
+
+                            {includeSelf && !alreadyMember && (
                                 <div className="bg-fuchsia-500/15 border border-fuchsia-400/40 p-4 rounded-2xl flex items-center gap-3">
                                     <UserIcon className="w-6 h-6 text-fuchsia-300 flex-shrink-0" />
                                     <div className="text-right">
@@ -211,7 +267,7 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                                     <div key={recipient.id} className="bg-slate-800/30 p-5 rounded-2xl border border-slate-700/50 relative group">
                                         <div className="flex justify-between items-center mb-4">
                                             <span className="text-sm font-bold text-slate-400">الصديقة رقم {index + 1}</span>
-                                            {!useGroupTier && friendRecipients.length > 1 && (
+                                            {friendRecipients.length > (useGroupTier ? requiredFriends : 1) && (
                                                 <button
                                                     onClick={() => removeRecipientField(recipient.id)}
                                                     className="text-red-400 hover:text-red-300 text-xs flex items-center gap-1 bg-red-500/10 px-2 py-1 rounded transition-colors"
@@ -293,15 +349,15 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                                 ))}
                             </div>
 
-                            {/* Solo gifts can add recipients; groups have a fixed size. */}
-                            {!useGroupTier && <button
+                            {/* زر الإضافة موجود دائمًا في إهداء الصديقات (المجموعة: الحد الأدنى من الداش بورد، 2 فأكثر) */}
+                            <button
                                 onClick={addRecipientField}
                                 className="w-full py-4 border-2 border-dashed border-slate-600 rounded-xl text-slate-400 hover:text-white hover:border-fuchsia-500 hover:bg-fuchsia-500/10 transition-all flex items-center justify-center gap-2 font-bold"
                             >
                                 <PlusCircleIcon className="w-5 h-5" />
 
                                 <span>إضافة صديقة أخرى</span>
-                            </button>}
+                            </button>
 
                             {error && <p className="text-red-400 text-sm text-center bg-red-900/20 p-2 rounded border border-red-500/20">{error}</p>}
                         </div>
@@ -332,6 +388,9 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                 {/* Footer */}
                 <footer className="p-5 border-t border-fuchsia-500/20 bg-black/40 rounded-b-2xl">
                     {groupUnavailable && <p role="alert" className="text-red-300 text-center mb-3">باقة المجموعات غير متاحة للحجز حالياً. يرجى العودة لاختيار باقة متاحة.</p>}
+                    {/* في إهداء المجموعات لا يظهر السعر هنا: يظهر في نافذة اختيار طريقة الدفع بعد إنشاء الحجز */}
+                    {!useGroupTier && (
+                        <>
                     {groupApplies && countsAsMember && (
                         <p className="text-fuchsia-200 text-sm text-center mb-3">إذا كان اشتراككِ الفردي مؤهلاً، فلن تدفعي عن نفسكِ مجدداً ضمن «{groupLabel}».</p>
                     )}
@@ -352,6 +411,8 @@ const UnifiedGiftModal: React.FC<UnifiedGiftModalProps> = ({ workshop, selectedP
                         <span className="text-slate-300 text-lg">الإجمالي:</span>
                         <span className="text-2xl font-bold text-white tracking-wider">{totalAmount.toFixed(2)} <span className="text-base font-normal text-fuchsia-400">{selectedPackage?.currency || workshop?.currency || 'درهم'}</span></span>
                     </div>
+                        </>
+                    )}
                     <button
                         onClick={handleProceed}
                         disabled={groupUnavailable || (useGroupTier && !friendsComplete)}
