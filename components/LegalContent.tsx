@@ -108,22 +108,37 @@ export const TermsContent = () => (
             <h3 className="text-lg font-bold text-fuchsia-300 mb-2">5. سياسة الإلغاء والاسترداد</h3>
             <div className="space-y-4 pr-2 border-r-2 border-fuchsia-500/30 mr-2 bg-white/5 p-4 rounded-xl">
                 <div>
-                    <strong className="text-white block mb-1 border-b border-white/10 pb-1 w-fit">أ. الورش المباشرة (أونلاين / حضوري):</strong>
+                    <strong className="text-white block mb-1 border-b border-white/10 pb-1 w-fit">أ. الورش الحضورية:</strong>
+                    <ul className="list-disc list-inside text-sm space-y-1 mt-1 text-slate-300">
+                        <li>المقاعد محدودة، وتكاليف القاعة والضيافة تُدفع مسبقاً.</li>
+                        <li>قبل الورشة بأكثر من <strong>7 أيام</strong>: يمكن استرجاع المبلغ (مطروحاً منه الرسوم الإدارية ورسوم الدفع).</li>
+                        <li>خلال <strong>7 أيام أو أقل</strong> قبل الورشة أو عند عدم الحضور: لا استرجاع للمبلغ، ويمكن نقل المقعد لشخص آخر بإبلاغنا قبل الموعد بـ 24 ساعة.</li>
+                        <li>إذا ألغينا الورشة أو غيّرنا موعدها: استرجاع كامل المبلغ أو نقله للموعد الجديد.</li>
+                        <li>لطلب الاسترجاع أو نقل المقعد: تواصلي معنا عبر واتساب، ويُنفَّذ الاسترجاع خلال 7 إلى 14 يوم عمل.</li>
+                    </ul>
+                </div>
+                <div>
+                    <strong className="text-white block mb-1 border-b border-white/10 pb-1 w-fit">ب. الورش المباشرة عبر الإنترنت:</strong>
                     <ul className="list-disc list-inside text-sm space-y-1 mt-1 text-slate-300">
                         <li>يحق للمشترك استرداد المبلغ كاملاً إذا تم طلب الإلغاء قبل موعد بدء الورشة بـ <strong>7 أيام</strong> على الأقل.</li>
                         <li>لا يمكن استرداد المبلغ خلال الـ 7 أيام التي تسبق الورشة نظراً لحجز المقعد والترتيبات اللوجستية والتكاليف المسبقة.</li>
                     </ul>
                 </div>
                 <div>
-                    <strong className="text-white block mb-1 border-b border-white/10 pb-1 w-fit">ب. الورش المسجلة (المنتجات الرقمية):</strong>
-                    <p className="text-sm mt-1 text-slate-300">نظراً لطبيعة المنتجات الرقمية التي تتيح الوصول الفوري للمحتوى، <strong>لا يمكن استرداد المبلغ</strong> بعد إتمام عملية الشراء وتفعيل الوصول، إلا في حال وجود خلل تقني مثبت من جانبنا يمنع الوصول للمحتوى بشكل كامل.</p>
+                    <strong className="text-white block mb-1 border-b border-white/10 pb-1 w-fit">ج. الورش المسجلة (المنتجات الرقمية):</strong>
+                    <ul className="list-disc list-inside text-sm space-y-1 mt-1 text-slate-300">
+                        <li><strong>سياسة الاسترجاع:</strong> نظراً للطبيعة الرقمية للمنتج ووصولكِ الفوري إلى المحتوى، جميع المبيعات نهائية وغير قابلة للاسترداد بعد تفعيل الوصول.</li>
+                        <li><strong>آلية التفعيل:</strong> يُفعَّل الوصول تلقائياً وتظهر الورشة في (الملف الشخصي) فور إتمام الدفع وتأكيده.</li>
+                        <li><strong>مدة الإتاحة:</strong> تُحدَّد في صفحة كل ورشة، وتبدأ من تاريخ الاشتراك.</li>
+                        <li><strong>حقوق الملكية والاستخدام:</strong> الوصول شخصي وغير قابل للمشاركة. يُحظر تماماً نسخ أو تسجيل أو تصوير أو إعادة نشر أي جزء من محتوى الورشة، أو مشاركة بيانات الدخول مع الغير.</li>
+                    </ul>
                 </div>
                 <div>
-                    <strong className="text-white block mb-1 border-b border-white/10 pb-1 w-fit">ج. الاستشارات الخاصة:</strong>
+                    <strong className="text-white block mb-1 border-b border-white/10 pb-1 w-fit">د. الاستشارات الخاصة:</strong>
                     <p className="text-sm mt-1 text-slate-300">يمكن إلغاء أو إعادة جدولة الاستشارة قبل الموعد بـ 48 ساعة. الإلغاء في أقل من 48 ساعة قد يترتب عليه خصم جزء من الرسوم أو كاملها حسب سياسة المدرب.</p>
                 </div>
                 <div>
-                    <strong className="text-white block mb-1 border-b border-white/10 pb-1 w-fit">د. منتجات البوتيك:</strong>
+                    <strong className="text-white block mb-1 border-b border-white/10 pb-1 w-fit">هـ. منتجات البوتيك:</strong>
                     <p className="text-sm mt-1 text-slate-300">يتم استرجاع أو استبدال المنتجات المادية فقط في حال وجود عيب مصنعي أو تلف أثناء الشحن، وذلك خلال 3 أيام من تاريخ الاستلام، بشرط أن يكون المنتج في حالته الأصلية وبغلافه.</p>
                 </div>
             </div>
