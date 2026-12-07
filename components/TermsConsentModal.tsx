@@ -10,6 +10,8 @@ interface TermsConsentModalProps {
     // Either dashboard HTML (workshop_policy) or plain lines (general terms fallback)
     html?: string;
     lines?: string[];
+    // Type of the workshop: when 'online' or 'inperson' only that part of the policy is shown.
+    workshopKind?: 'online' | 'inperson' | 'both';
 }
 
 // Formatting for dashboard rich text (headings, paragraphs, lists) so it reads clearly.
@@ -31,11 +33,24 @@ const POLICY_CLASSES = [
 // Each part is shown on its own card with a background. Matching is tolerant: optional bullet,
 // optional closing parenthesis, optional colon, heading may be wrapped in tags.
 const BULLETS = '•·●▪*\\-–—';
-const HEADING_HTML = new RegExp(`(?:<(?!\\/)[^>]+>\\s*)*[${BULLETS}]?\\s*شروط\\s+وسياسة\\s+الورشة\\s*\\(([^)<\\n]*)\\)?\\s*:?\\s*(?:<\\/[^>]+>\\s*)*`, 'g');
-const HEADING_LINE = new RegExp(`^[\\s${BULLETS}]*شروط\\s+وسياسة\\s+الورشة\\s*\\(([^)]*)\\)?\\s*:?\\s*$`);
-const makeTitle = (kind: string) => `شروط وسياسة الورشة (${kind.replace(/&nbsp;/g, ' ').replace(/\u00a0/g, ' ').trim()})`;
+const HEADING_HTML = new RegExp(`(?:<(?!\\/)[^>]+>\\s*)*[${BULLETS}]?\\s*شروط\\s+وسياسة\\s+الورش(?:ة)?\\s*\\(([^)<\\n]*)\\)?\\s*:?\\s*(?:<\\/[^>]+>\\s*)*`, 'g');
+const HEADING_LINE = new RegExp(`^[\\s${BULLETS}]*شروط\\s+وسياسة\\s+الورش(?:ة)?\\s*\\(([^)]*)\\)?\\s*:?\\s*$`);
+type PolicyKind = 'online' | 'inperson';
+const cleanLabel = (label: string) => label.replace(/&nbsp;/g, ' ').replace(/\u00a0/g, ' ').trim();
+const kindOf = (label: string): PolicyKind | undefined => {
+    const l = cleanLabel(label);
+    if (/حضور/.test(l)) return 'inperson';
+    if (/[أا]ونلاين|إنترنت|الانترنت|عن بعد/.test(l)) return 'online';
+    return undefined;
+};
+const makeTitle = (label: string) => {
+    const kind = kindOf(label);
+    if (kind === 'online') return 'الورش الأونلاين';
+    if (kind === 'inperson') return 'الورش الحضورية';
+    return `شروط وسياسة الورشة (${cleanLabel(label)})`;
+};
 
-interface PolicySection { title?: string; html?: string; lines?: string[]; }
+interface PolicySection { title?: string; kind?: PolicyKind; html?: string; lines?: string[]; }
 
 const hasText = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&nbsp;|\u00a0/g, ' ').trim().length > 0;
 const trimBody = (html: string) => html.replace(/^(?:\s|<br\s*\/?>|&nbsp;)+/i, '').replace(/(?:\s|<br\s*\/?>|&nbsp;)+$/i, '');
@@ -50,7 +65,7 @@ const splitHtml = (html: string): PolicySection[] => {
         const start = (m.index ?? 0) + m[0].length;
         const end = i + 1 < matches.length ? (matches[i + 1].index ?? html.length) : html.length;
         const body = trimBody(html.slice(start, end));
-        if (hasText(body)) out.push({ title: makeTitle(m[1] || ''), html: body });
+        if (hasText(body)) out.push({ title: makeTitle(m[1] || ''), kind: kindOf(m[1] || ''), html: body });
     });
     return out;
 };
@@ -61,14 +76,24 @@ const splitLines = (lines: string[]): PolicySection[] => {
     const flush = () => { if (cur.title || (cur.lines && cur.lines.length)) out.push(cur); };
     lines.forEach(line => {
         const m = line.match(HEADING_LINE);
-        if (m) { flush(); cur = { title: makeTitle(m[1] || ''), lines: [] }; }
+        if (m) { flush(); cur = { title: makeTitle(m[1] || ''), kind: kindOf(m[1] || ''), lines: [] }; }
         else cur.lines!.push(line.replace(new RegExp(`^[\\s${BULLETS}]+`), ''));
     });
     flush();
     return out;
 };
 
-export const TermsConsentModal: React.FC<TermsConsentModalProps> = ({ isOpen, onClose, onAccept, workshopTitle, heading, html, lines }) => {
+// Online first, then in-person; for a workshop of one type only its own part is shown.
+// If the dashboard text has no matching part, everything is shown (never hide the terms).
+const arrangeSections = (all: PolicySection[], workshopKind?: 'online' | 'inperson' | 'both'): PolicySection[] => {
+    const rank = (sec: PolicySection) => (sec.kind === 'online' ? 1 : sec.kind === 'inperson' ? 2 : 0);
+    const ordered = all.map((sec, i) => ({ sec, i })).sort((a, b) => rank(a.sec) - rank(b.sec) || a.i - b.i).map(x => x.sec);
+    if (workshopKind !== 'online' && workshopKind !== 'inperson') return ordered;
+    const filtered = ordered.filter(sec => !sec.kind || sec.kind === workshopKind);
+    return filtered.some(sec => sec.kind === workshopKind) ? filtered : ordered;
+};
+
+export const TermsConsentModal: React.FC<TermsConsentModalProps> = ({ isOpen, onClose, onAccept, workshopTitle, heading, html, lines, workshopKind }) => {
     const [agreed, setAgreed] = useState(false);
 
     useEffect(() => {
@@ -76,9 +101,8 @@ export const TermsConsentModal: React.FC<TermsConsentModalProps> = ({ isOpen, on
     }, [isOpen]);
 
     const sections = useMemo<PolicySection[]>(() => {
-        if (html) return splitHtml(html);
-        return splitLines(lines || []);
-    }, [html, lines]);
+        return arrangeSections(html ? splitHtml(html) : splitLines(lines || []), workshopKind);
+    }, [html, lines, workshopKind]);
 
     if (!isOpen) return null;
 

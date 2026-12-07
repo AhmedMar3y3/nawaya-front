@@ -379,9 +379,16 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                         {on && <span className="w-2.5 h-2.5 bg-fuchsia-400 rounded-full"></span>}
                                                     </span>
                                                 );
-                                                const rowClass = (on: boolean) => `w-full flex items-center gap-3 rounded-xl border px-3 py-2 text-right transition-all ${on ? 'bg-fuchsia-500/25 border-fuchsia-400 text-white' : 'bg-transparent border-slate-600 text-slate-300 hover:border-fuchsia-500/60'}`;
+                                                // «المجموعات ( الأصدقاء والأخوات)» → الاسم بجوار زر الاختيار، وتحته سطر للخصم وسطر لعدد الأفراد
+                                                const rawLabel = String(pkg.groupLabel || 'مجموعات').trim();
+                                                const lm = rawLabel.match(/^([^(（]*)[(（]\s*([^)）]*?)\s*[)）]?\s*$/);
+                                                const mainLabel = (lm ? lm[1] : rawLabel).trim() || 'مجموعات';
+                                                const innerLabel = lm ? lm[2].trim() : '';
+                                                const discountLine = innerLabel ? (/^خصم/.test(innerLabel) ? innerLabel : `خصم ${innerLabel}`) : '';
+                                                const seatsLine = `${getGroupMinSeats(pkg) === 2 ? 'فردان' : `${getGroupMinSeats(pkg)} ${getGroupMinSeats(pkg) <= 10 ? 'أفراد' : 'فردًا'}`} على الأقل، السعر للفرد`;
+                                                const rowClass = (on: boolean) => `w-full flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border px-3 py-3.5 text-right transition-all ${on ? 'bg-fuchsia-500/25 border-fuchsia-400 text-white' : 'bg-transparent border-slate-600 text-slate-300 hover:border-fuchsia-500/60'}`;
                                                 return (
-                                                    <div className="mt-3 flex flex-col gap-2">
+                                                    <div className="mt-4 flex flex-col gap-4">
                                                         {individualAvailable && (
                                                         <button type="button" onClick={pick('individual')} className={rowClass(individualSelected)}>
                                                             <Radio on={individualSelected} />
@@ -395,11 +402,15 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                         )}
                                                         <button type="button" onClick={pick('group')} className={rowClass(groupSelected)}>
                                                             <Radio on={groupSelected} />
-                                                            <span className="flex-1 text-sm font-bold">{pkg.groupLabel || 'مجموعات'} <span className="block sm:inline text-xs font-normal text-slate-300">({getGroupMinSeats(pkg) === 2 ? 'فردان' : `${getGroupMinSeats(pkg)} ${getGroupMinSeats(pkg) <= 10 ? 'أفراد' : 'فردًا'}`} على الأقل، السعر للفرد)</span></span>
+                                                            <span className="flex-1 min-w-0 text-sm font-bold">{mainLabel}</span>
                                                             <span className="flex items-baseline gap-x-2 whitespace-nowrap">
                                                                 <span className="text-xl font-bold text-white">{groupNow}</span>
                                                                 {groupHasOffer && <span className="text-sm text-slate-300 line-through">{pkg.groupPrice}</span>}
                                                                 <span className="text-xs text-slate-300">{currencyLabel}</span>
+                                                            </span>
+                                                            <span className="basis-full w-full block text-xs font-normal leading-relaxed text-slate-300" style={{ paddingInlineStart: '2rem' }}>
+                                                                {discountLine && <span className="block text-fuchsia-200">{discountLine}</span>}
+                                                                <span className="block">({seatsLine})</span>
                                                             </span>
                                                         </button>
                                                     </div>

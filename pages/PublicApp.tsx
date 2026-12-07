@@ -674,15 +674,19 @@ const PublicApp: React.FC = () => {
     };
 
     // Terms gate: shown right before the order is created (after login / after gift data), never skipped.
-    const [termsGate, setTermsGate] = useState<{ title: string; heading: string; html?: string; lines: string[]; run: () => void } | null>(null);
+    const [termsGate, setTermsGate] = useState<{ title: string; heading: string; html?: string; lines: string[]; kind?: 'online' | 'inperson' | 'both'; run: () => void } | null>(null);
     const askTerms = useCallback((workshop: Workshop, run: () => void): boolean => {
         const html = String((workshop as any).workshop_policy || workshop.workshop_returning_policy || '')
             .replace(/(<\/(?:b|strong)>)\s*(?:&nbsp;)?\s*:\s*/gi, '$1');
         const fallback = workshop.isRecorded ? drhopeData.recordedWorkshopTerms : drhopeData.liveWorkshopRefundPolicy;
         const lines = (fallback || '').split('\n').filter(l => l.trim());
         if (!html && lines.length === 0) return false;
-        const heading = workshop.isRecorded ? 'شروط وأحكام الورش المسجلة' : 'شروط وأحكام الورش الأونلاين والحضوري';
-        setTermsGate({ title: workshop.title, heading, html: html || undefined, lines, run });
+        const kind: 'online' | 'inperson' | 'both' | undefined = workshop.isRecorded ? undefined
+            : workshop.location === 'حضوري' ? 'inperson'
+            : workshop.location === 'أونلاين' ? 'online'
+            : workshop.location === 'أونلاين وحضوري' ? 'both' : undefined;
+        const heading = workshop.isRecorded ? 'شروط وأحكام الورش المسجلة' : 'شروط وسياسة الاسترجاع للورش المباشرة';
+        setTermsGate({ title: workshop.title, heading, html: html || undefined, lines, kind, run });
         return true;
     }, [drhopeData]);
 
@@ -1133,6 +1137,7 @@ const PublicApp: React.FC = () => {
                 heading={termsGate?.heading}
                 html={termsGate?.html}
                 lines={termsGate?.lines}
+                workshopKind={termsGate?.kind}
             />
             {isPaymentModalOpen && paymentModalIntent && (
                 <Suspense fallback={null}>
