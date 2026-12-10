@@ -1048,42 +1048,46 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                         <div className="p-4 space-y-6 border-t-2 border-slate-700/50">
                                                             <div>
                                                                 <h4 className="text-sm font-bold text-fuchsia-300 mb-3 text-right">تفاصيل الورشة</h4>
-                                                                <div className="space-y-3 text-sm text-slate-300 bg-black/20 p-3 rounded-md">
-                                                                    {!workshop.isRecorded && fullDateValue && (
-                                                                        <div className="flex items-center justify-start gap-x-3">
-                                                                            <CalendarIcon className="w-5 h-5 text-fuchsia-400 flex-shrink-0" />
-                                                                            <p className="font-semibold text-white">{fullDateValue}</p>
-                                                                        </div>
-                                                                    )}
+                                                                <div className="text-sm text-slate-300 bg-black/20 p-3 rounded-md space-y-3">
                                                                     {!workshop.isRecorded && (
-                                                                        <div className="flex items-center justify-start gap-x-3">
-                                                                            <GlobeAltIcon className="w-5 h-5 text-fuchsia-400 flex-shrink-0" />
-                                                                            <p className="font-semibold text-white">{locationValue}</p>
+                                                                        <div className="flex flex-wrap items-center justify-start gap-x-5 gap-y-2">
+                                                                            {fullDateValue && (
+                                                                                <div className="flex items-center gap-x-2">
+                                                                                    <CalendarIcon className="w-5 h-5 text-fuchsia-400 flex-shrink-0" />
+                                                                                    <p className="font-semibold text-white">{fullDateValue}</p>
+                                                                                </div>
+                                                                            )}
+                                                                            <div className="flex items-center gap-x-2">
+                                                                                <GlobeAltIcon className="w-5 h-5 text-fuchsia-400 flex-shrink-0" />
+                                                                                <p className="font-semibold text-white">{locationValue}</p>
+                                                                            </div>
                                                                         </div>
                                                                     )}
 
                                                                     {/* Subscription Type & Current Status Breakdown */}
-                                                                    <div className="mt-3 pt-3 border-t border-white/10">
-                                                                        <span className="text-xs text-fuchsia-300">{sub.packageVariant === 'groups' ? 'مجموعة' : 'فردي'}</span>
-                                                                        {sub.package_type && (
-                                                                            <div className="flex items-center gap-x-2 bg-white/5 p-2 rounded">
-                                                                                <span className="text-slate-300 text-sm">نوع اشتراكك:</span>
-                                                                                <span className="text-fuchsia-300 font-bold text-sm">
-                                                                                    {sub.package_type === 'online' ? 'أونلاين' :
-                                                                                        sub.package_type === 'onsite' ? 'حضور شخصي' :
-                                                                                            sub.package_type === 'recorded' ? 'مسجلة' : sub.package_type}
-                                                                                </span>
-                                                                            </div>
-                                                                        )}
-                                                                        <div className="flex items-center gap-x-2 bg-white/5 p-2 rounded mt-2">
-                                                                            <span className="text-slate-300 text-sm">حالة الاشتراك:</span>
-                                                                            {sub.isSuspended ? (
-                                                                                <span className="bg-amber-400/20 border border-amber-400/40 text-amber-300 font-black text-base px-3 py-0.5 rounded-full">اشتراكك معلق</span>
-                                                                            ) : sub.isExpired ? (
-                                                                                <span className="text-red-400 font-black text-sm">انتهى الاشتراك</span>
-                                                                            ) : (
-                                                                                <span className="text-emerald-400 font-black text-sm">سارٍ فعال</span>
+                                                                    <div className="pt-3 border-t border-white/10">
+                                                                        <div className="flex flex-wrap items-center gap-2">
+                                                                            <span className="text-xs text-fuchsia-300 bg-white/5 px-2 py-1.5 rounded">{sub.packageVariant === 'groups' ? 'مجموعة' : 'فردي'}</span>
+                                                                            {sub.package_type && (
+                                                                                <div className="flex items-center gap-x-2 bg-white/5 px-2 py-1.5 rounded">
+                                                                                    <span className="text-slate-300 text-sm">نوع اشتراكك:</span>
+                                                                                    <span className="text-fuchsia-300 font-bold text-sm">
+                                                                                        {sub.package_type === 'online' ? 'أونلاين' :
+                                                                                            sub.package_type === 'onsite' ? 'حضور شخصي' :
+                                                                                                sub.package_type === 'recorded' ? 'مسجلة' : sub.package_type}
+                                                                                    </span>
+                                                                                </div>
                                                                             )}
+                                                                            <div className="flex items-center gap-x-2 bg-white/5 px-2 py-1.5 rounded">
+                                                                                <span className="text-slate-300 text-sm">حالة الاشتراك:</span>
+                                                                                {sub.isSuspended ? (
+                                                                                    <span className="bg-amber-400/20 border border-amber-400/40 text-amber-300 font-black text-sm px-2 py-0.5 rounded-full">اشتراكك معلق</span>
+                                                                                ) : sub.isExpired ? (
+                                                                                    <span className="text-red-400 font-black text-sm">انتهى الاشتراك</span>
+                                                                                ) : (
+                                                                                    <span className="text-emerald-400 font-black text-sm">سارٍ فعال</span>
+                                                                                )}
+                                                                            </div>
                                                                         </div>
                                                                         {sub.isDebt && (
                                                                             <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 bg-fuchsia-500/10 p-3 rounded-xl mt-2 border border-fuchsia-500/30">
