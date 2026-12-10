@@ -107,7 +107,15 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
         onGiftRequest(activeWorkshop, selectedPackage, isGroupPackage && mode !== 'fund' ? 'selfAndFriends' : mode, mode === 'fund' ? 'individual' : isGroupPackage ? 'group' : 'individual');
     };
 
-    const modeFor = (pkg?: Package | null): 'individual' | 'group' => (hasGroupPricing(pkg) && !(Number(pkg?.price) > 0)) ? 'group' : purchaseMode;
+    // مشتركة سارية في الورشة بالباقة الفردية: لا معنى لعرض الفردي لها، فتظهر المجموعات فقط (إن وُجدت)
+    const hasActiveIndividualSub = !!currentUser?.subscriptions.some(
+        sub => sub.workshopId === workshop.id &&
+            sub.packageVariant !== 'groups' &&
+            sub.status === SubscriptionStatus.ACTIVE &&
+            !sub.isExpired && !sub.isSuspended &&
+            !sub.isPayItForwardDonation
+    );
+    const modeFor = (pkg?: Package | null): 'individual' | 'group' => (hasGroupPricing(pkg) && (!(Number(pkg?.price) > 0) || hasActiveIndividualSub)) ? 'group' : purchaseMode;
     const isGroupPackage = !activeWorkshop.isFree && modeFor(selectedPackage) === 'group' && hasGroupPricing(selectedPackage);
     const alreadySubscribed = !!currentUser?.subscriptions.some(
         sub => sub.workshopId === workshop.id &&
@@ -389,8 +397,11 @@ const WorkshopDetailsModal: React.FC<WorkshopDetailsModalProps> = ({ workshop, o
                                                 const rowClass = (on: boolean) => `w-full flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border px-3 py-3.5 text-right transition-all ${on ? 'bg-fuchsia-500/25 border-fuchsia-400 text-white' : 'bg-transparent border-slate-600 text-slate-300 hover:border-fuchsia-500/60'}`;
                                                 return (
                                                     <div className="mt-4 flex flex-col gap-4">
+                                                        {hasActiveIndividualSub && (
+                                                            <p className="text-sm font-semibold text-fuchsia-200 text-center">لأنكِ مشتركة، باقة المجموعات متاحة لإضافة صديقتك أو أختك</p>
+                                                        )}
                                                         {individualAvailable && (
-                                                        <button type="button" onClick={pick('individual')} className={rowClass(individualSelected)}>
+                                                        <button type="button" disabled={hasActiveIndividualSub} aria-disabled={hasActiveIndividualSub} onClick={hasActiveIndividualSub ? undefined : pick('individual')} className={hasActiveIndividualSub ? 'w-full flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border px-3 py-3.5 text-right bg-transparent border-slate-700 text-slate-400 opacity-50 cursor-not-allowed line-through' : rowClass(individualSelected)}>
                                                             <Radio on={individualSelected} />
                                                             <span className="flex-1 text-sm font-bold">{pkg.individualLabel || 'فردي'}</span>
                                                             <span className="flex items-baseline gap-x-2 whitespace-nowrap">
