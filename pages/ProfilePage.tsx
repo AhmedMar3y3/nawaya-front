@@ -13,6 +13,7 @@ import { PledgeModal } from '../components/PledgeModal';
 import DebtPaymentModal from '../components/DebtPaymentModal';
 import { trackEvent } from '../analytics';
 import LinkSoonModal from '../components/LinkSoonModal';
+import WorkshopTextCard from '../components/WorkshopTextCard';
 
 
 
@@ -454,6 +455,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                         name: a.title,
                         value: a.file
                     })) || [],
+                    texts: Array.isArray(sub.texts) ? sub.texts : [],
                     certificatesIssued: sub.can_install_certificate || false,
                     isVisible: true,
                     isDeleted: false,
@@ -583,6 +585,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
         ...(w.recordings || []).map(r => `r:${r.name}`),
         ...(w.notes || []).map(n => `n:${n.name}`),
         ...(w.mediaFiles || []).map(m => `m:${m.name}`),
+        ...(w.texts || []).map(t => `t:${t.id}`),
     ];
 
     const readSeen = (): Record<string, string[]> => {
@@ -1020,13 +1023,15 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                 const recN = workshop.recordings?.length || 0;
                                                                 const fileN = workshop.notes?.length || 0;
                                                                 const mediaN = workshop.mediaFiles?.length || 0;
-                                                                if (!recN && !fileN && !mediaN) return null;
+                                                                const textN = workshop.texts?.length || 0;
+                                                                if (!recN && !fileN && !mediaN && !textN) return null;
                                                                 const chip = 'inline-flex items-center bg-fuchsia-500/10 text-fuchsia-200 border border-fuchsia-500/20 text-[11px] font-bold px-2 py-0.5 rounded-full';
                                                                 return (
                                                                     <div className="flex flex-wrap items-center gap-1.5 mt-1">
                                                                         {recN > 0 && <span className={chip}>{recN} {recN === 1 ? 'تسجيل' : 'تسجيلات'}</span>}
                                                                         {fileN > 0 && <span className={chip}>{fileN} {fileN === 1 ? 'مرفق' : 'مرفقات'}</span>}
                                                                         {mediaN > 0 && <span className={chip}>{mediaN} {mediaN === 1 ? 'ملف صوتي/مرئي' : 'ملفات صوتية/مرئية'}</span>}
+                                           {textN > 0 && <span className={chip}>{textN} {textN === 1 ? 'نص' : 'نصوص'}</span>}
                                                                     </div>
                                                                 );
                                                             })()}
@@ -1212,6 +1217,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                             </button>
 
                                                                         </div>
+                                                                    ))}
+                                                                    {(workshop.texts ?? []).map((t) => (
+                                                                        <WorkshopTextCard key={`text-${sub.id}-${t.id}`} title={t.title} content={t.content} />
                                                                     ))}
                                                                     {workshop.mediaFiles && workshop.mediaFiles.length > 0 && workshop.mediaFiles.map((media, index) => (
                                                                         <div key={index} className="p-4 rounded-xl bg-gradient-to-br from-slate-800/60 to-slate-900/80 border border-white/5 shadow-xl">
