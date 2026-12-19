@@ -143,6 +143,12 @@ export interface Recording {
     availability?: string;
 }
 
+export interface WorkshopText {
+    id: number;
+    content: string;
+    title?: string | null; // عنوان النص (حتى 255 حرفًا). النصوص القديمة تصل بـ null فنعرض «نص الورشة»
+}
+
 export interface MediaResource {
     type: 'audio' | 'video';
     name: string;
@@ -224,6 +230,7 @@ export interface Workshop {
     recordings?: Recording[];
     notes?: NoteResource[];
     mediaFiles?: MediaResource[];
+    texts?: WorkshopText[]; // نصوص الورشة من الداش بورد (data.active_subscriptions[].texts)
     reviews?: Review[];
     certificatesIssued?: boolean;
     trainerPercentage?: number;
