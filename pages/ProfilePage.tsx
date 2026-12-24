@@ -229,6 +229,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
 
     // Profile API state
     const [profileData, setProfileData] = useState<any>(null);
+    const profileLoadedAtRef = useRef<number>(Date.now());
     const [isLoadingProfile, setIsLoadingProfile] = useState(true);
     const [profileLoadFailed, setProfileLoadFailed] = useState(false);
     const [profileRefresh, setProfileRefresh] = useState(0);
@@ -357,7 +358,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
         setProfileLoadFailed(false);
         void fetchProfile().then(data => {
             if (cancelled) return;
-            if (data) setProfileData(data);
+            if (data) { profileLoadedAtRef.current = Date.now(); setProfileData(data); }
             else setProfileLoadFailed(true);
             setIsLoadingProfile(false);
         });
@@ -443,7 +444,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                     zoomLink: sub.online_link || undefined,
                     city: sub.workshop.city || sub.workshop.address || undefined,
                     country: sub.workshop.country || undefined,
-                    notes: sub.files?.map((f: any) => ({ id: f.id, subId: sub.id, type: 'file' as const, name: f.title, value: f.file })) || [],
+                    notes: sub.files?.map((f: any) => ({ id: f.id, subId: sub.id, type: 'file' as const, name: f.title, value: f.file, downloadUrl: f.download_url || undefined, previewUrl: f.preview_url || undefined, linksIssuedAt: profileLoadedAtRef.current })) || [],
                     recordings: sub.recordings?.filter((r: any) => r.is_available).map((r: any) => ({
                         name: r.title,
                         url: r.link,
