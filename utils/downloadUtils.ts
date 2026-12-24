@@ -36,7 +36,19 @@ export const downloadFile = async (source: Blob | string, defaultName: string = 
           headers['Accept'] = 'application/pdf, application/octet-stream, image/*, */*';
         }
 
-        const response = await fetch(targetUrl, { headers });
+        const dlController = new AbortController();
+        const dlTimer = setTimeout(() => dlController.abort(), 90000);
+        let response: Response;
+        try {
+          response = await fetch(targetUrl, { headers, signal: dlController.signal });
+        } catch (e: any) {
+          if (e && e.name === 'AbortError') {
+            throw new Error('انتهت مهلة التحميل. تحققي من الاتصال بالإنترنت ثم حاولي مرة أخرى.');
+          }
+          throw new Error('تعذر الاتصال بالخادم. تحققي من الإنترنت ثم حاولي مرة أخرى.');
+        } finally {
+          clearTimeout(dlTimer);
+        }
 
         const contentType = response.headers.get('content-type') || '';
 

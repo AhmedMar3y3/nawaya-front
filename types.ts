@@ -130,6 +130,9 @@ export interface Package {
 export interface NoteResource {
     id?: number; // Added for dedicated download endpoint
     subId?: string | number; // Added to pass subscription context for downloads
+    downloadUrl?: string; // Short-lived signed link from the server (download_url); enables native browser download
+    previewUrl?: string; // Short-lived signed link with Content-Disposition: inline (preview_url); opens in the browser's native viewer
+    linksIssuedAt?: number; // ms timestamp when the signed links arrived (they expire after 1 hour)
     type: 'link' | 'file';
     name: string;
     value: string;

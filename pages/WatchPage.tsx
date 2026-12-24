@@ -87,9 +87,7 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
   const vimeoFrameRef = React.useRef<HTMLIFrameElement>(null);
 
   const [vimeoTime, setVimeoTime] = React.useState<{ current: number; total: number } | null>(null);
-  // تشغيل تلقائي: إن رفض المتصفح الصوت نبدأ بلا صوت ونعرض زر «تشغيل الصوت»
   const vimeoPlayerRef = React.useRef<Player | null>(null);
-  const [needsUnmute, setNeedsUnmute] = React.useState(false);
   // ===== تنبيهات صفحة المشاهدة (بند 2) =====
   const [showResumeNote, setShowResumeNote] = React.useState(true);
   const [showRotateNote, setShowRotateNote] = React.useState(true);
@@ -124,12 +122,8 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
     let lastSaved = 0;
     player.on('loaded', () => {
       if (startAt > 0) player.setCurrentTime(startAt).catch(() => {});
-      player.play().catch(() => {
-        player.setMuted(true)
-          .then(() => player.play())
-          .then(() => setNeedsUnmute(true))
-          .catch(() => {});
-      });
+      // إن منع المتصفح التشغيل بصوت يبقى الفيديو واقفًا ليضغط المستخدم تشغيل فيعمل بالصوت (لا نبدأ صامتين أبدًا)
+      player.play().catch(() => {});
       player.getDuration().then(total => setVimeoTime({ current: startAt, total })).catch(() => {});
     });
     player.on('timeupdate', (d: { seconds: number; duration: number }) => {
@@ -147,15 +141,11 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
     player.on('ended', () => {
       try { localStorage.removeItem(resumeKey); } catch (e) {}
     });
-    player.on('volumechange', (d: { volume: number }) => {
-      if (d && d.volume > 0) setNeedsUnmute(false);
-    });
     return () => {
       // لا نستخدم destroy لأنه يحذف الإطار من الصفحة؛ نكتفي بإيقاف المراقبة
       player.off('loaded');
       player.off('timeupdate');
       player.off('ended');
-      player.off('volumechange');
       vimeoPlayerRef.current = null;
     };
   }, [mediaType, resumeKey, startAt]);
@@ -176,20 +166,6 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                 allowFullScreen
               ></iframe>
-              {mediaType === 'vimeo' && needsUnmute && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const pl = vimeoPlayerRef.current;
-                    if (!pl) return;
-                    pl.setMuted(false).then(() => pl.setVolume(1)).catch(() => {});
-                    setNeedsUnmute(false);
-                  }}
-                  className="absolute bottom-16 right-4 z-10 rounded-full bg-gradient-to-r from-purple-800 to-pink-600 px-5 py-2 text-sm font-bold text-white shadow-lg"
-                >
-                  🔊 اضغطي لتشغيل الصوت
-                </button>
-              )}
             </div>
           </div>
         );

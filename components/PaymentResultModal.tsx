@@ -1,4 +1,5 @@
 import './PaymentResultModal.css';
+import { markJustPaid } from '../utils/newContent';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { API_BASE_URL } from '../constants';
@@ -68,6 +69,7 @@ const PaymentResultModal: React.FC<{ redirect: { id: string; debt: string | null
                 const body = await response.json();
                 if (body.key !== 'success' || !['success', 'failed', 'pending'].includes(body.data?.status) || typeof body.data?.message !== 'string') { setState('unavailable'); return; }
                 setMessage(body.data.message); setState(body.data.status);
+                if (body.data.status === 'success') markJustPaid(); // محتوى اشتراكها الجديد يُعدّ «جديدًا» حتى لو كان أول اشتراك
                 if (body.data.status === 'pending') {
                     const remaining = 30000 - (Date.now() - started);
                     if (remaining > 0) timer = window.setTimeout(lookup, Math.min(3000, remaining));

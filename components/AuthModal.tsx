@@ -246,6 +246,9 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
         </select>
         <input
           type="tel"
+          name="phone"
+          autoComplete="tel-national"
+          inputMode="numeric"
           value={phone}
           onChange={e => {
             let val = e.target.value.replace(/[^0-9]/g, '');
@@ -295,6 +298,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
             <label className="block mb-1.5 text-sm font-medium flex items-center gap-x-2"><EnvelopeIcon className="w-5 h-5" /> البريد الإلكتروني</label>
             <input
               type="email"
+              name="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);

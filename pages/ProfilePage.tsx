@@ -14,6 +14,7 @@ import DebtPaymentModal from '../components/DebtPaymentModal';
 import { trackEvent } from '../analytics';
 import LinkSoonModal from '../components/LinkSoonModal';
 import WorkshopTextCard from '../components/WorkshopTextCard';
+import { computeNewContent, markWorkshopSeen } from '../utils/newContent';
 
 
 
@@ -30,7 +31,7 @@ interface ProfilePageProps {
     onViewCertificate: (details: { subscription: Subscription; workshop: Workshop }) => void;
     onDownloadNote: (note: NoteResource, fileHandle?: any) => void;
     onOpenPayment: (url?: string) => void;
-
+    focusWorkshopId?: number | null; // يُفتح الملف الشخصي على بطاقة هذه الورشة (من شريط المحتوى الجديد)
 }
 
 type RecordingStatus = 'AVAILABLE' | 'NOT_YET_AVAILABLE' | 'EXPIRED';
@@ -208,7 +209,7 @@ const AddReviewForm: React.FC<{ workshopId: number; subscriptionId: string; onRe
 };
 
 
-const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlayRecording, onViewAttachment, onViewRecommendedWorkshop, showToast, onPayForConsultation, onViewInvoice, onViewCertificate, onDownloadNote, onOpenPayment }) => {
+const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlayRecording, onViewAttachment, onViewRecommendedWorkshop, showToast, onPayForConsultation, onViewInvoice, onViewCertificate, onDownloadNote, onOpenPayment, focusWorkshopId }) => {
 
     // REMOVED updateSubscription from destructuring as it's no longer available in UserContextType
     const { workshops, currentUser: loggedInUser, addReview, consultationRequests, fetchProfile, fetchNotifications, payForConsultation, countries, updateProfile } = useUser();
@@ -228,6 +229,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
 
     // Profile API state
     const [profileData, setProfileData] = useState<any>(null);
+    const profileLoadedAtRef = useRef<number>(Date.now());
     const [isLoadingProfile, setIsLoadingProfile] = useState(true);
     const [profileLoadFailed, setProfileLoadFailed] = useState(false);
     const [profileRefresh, setProfileRefresh] = useState(0);
@@ -356,7 +358,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
         setProfileLoadFailed(false);
         void fetchProfile().then(data => {
             if (cancelled) return;
-            if (data) setProfileData(data);
+            if (data) { profileLoadedAtRef.current = Date.now(); setProfileData(data); }
             else setProfileLoadFailed(true);
             setIsLoadingProfile(false);
         });
@@ -442,7 +444,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                     zoomLink: sub.online_link || undefined,
                     city: sub.workshop.city || sub.workshop.address || undefined,
                     country: sub.workshop.country || undefined,
-                    notes: sub.files?.map((f: any) => ({ id: f.id, subId: sub.id, type: 'file' as const, name: f.title, value: f.file })) || [],
+                    notes: sub.files?.map((f: any) => ({ id: f.id, subId: sub.id, type: 'file' as const, name: f.title, value: f.file, downloadUrl: f.download_url || undefined, previewUrl: f.preview_url || undefined, linksIssuedAt: profileLoadedAtRef.current })) || [],
                     recordings: sub.recordings?.filter((r: any) => r.is_available).map((r: any) => ({
                         name: r.title,
                         url: r.link,
@@ -578,8 +580,11 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
     // ===== «جديد»: تنبيه العميلة بما أُضيف إلى ورشاتها منذ آخر زيارة =====
     // نحفظ في المتصفح ما شاهدته من محتوى كل ورشة؛ أول زيارة بعد التحديث تُعدّ نقطة البداية فقط.
     const [newSubIds, setNewSubIds] = useState<Set<string | number>>(new Set());
+    const [newItemKeys, setNewItemKeys] = useState<Set<string>>(new Set());
     const newContentCheckedRef = useRef(false);
-    const seenStorageKey = `nawaya_seen_content_${user?.id ?? 'guest'}`;
+    const isNewItem = (key: string) => newItemKeys.has(key);
+    const newItemProps = (key: string) => (newItemKeys.has(key) ? { 'data-new-item': '1' } : {});
+    const newItemRing = (key: string) => (newItemKeys.has(key) ? 'rounded-xl ring-2 ring-fuchsia-400/70 shadow-[0_0_18px_rgba(217,70,239,0.35)]' : '');
 
     const contentKeysOf = (w: Workshop): string[] => [
         ...(w.recordings || []).map(r => `r:${r.name}`),
@@ -588,52 +593,50 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
         ...(w.texts || []).map(t => `t:${t.id}`),
     ];
 
-    const readSeen = (): Record<string, string[]> => {
-        try { return JSON.parse(localStorage.getItem(seenStorageKey) || '{}') || {}; } catch { return {}; }
-    };
-    const writeSeen = (data: Record<string, string[]>) => {
-        try { localStorage.setItem(seenStorageKey, JSON.stringify(data)); } catch { /* التخزين غير متاح */ }
-    };
-
     useEffect(() => {
-        if (!isOpen) { newContentCheckedRef.current = false; hasNewContentRef.current = false; setNewSubIds(new Set()); return; }
+        if (!isOpen) { newContentCheckedRef.current = false; hasNewContentRef.current = false; setNewSubIds(new Set()); setNewItemKeys(new Set()); return; }
         if (newContentCheckedRef.current || !profileData || subscriptions.length === 0) return;
         newContentCheckedRef.current = true;
 
-        const seen = readSeen();
+        const groups = computeNewContent(profileData, user?.id);
         const fresh = new Set<string | number>();
-        let baselineChanged = false;
-        subscriptions.forEach(sub => {
-            const w = apiWorkshops.find(wk => wk.id === sub.workshopId);
-            if (!w) return;
-            const key = String(w.id);
-            const current = contentKeysOf(w);
-            if (!seen[key]) {
-                seen[key] = current; // أول مرة: نقطة بداية دون تنبيه
-                baselineChanged = true;
-            } else if (current.some(k => !seen[key].includes(k))) {
-                fresh.add(sub.id);
-            }
+        const freshKeys = new Set<string>();
+        groups.forEach(g => {
+            const sub = subscriptions.find(sb => sb.workshopId === g.workshopId);
+            if (sub) fresh.add(sub.id);
+            g.items.forEach(i => freshKeys.add(i.key));
         });
-        if (baselineChanged) writeSeen(seen);
+        // فتح الملف الشخصي من شريط المحتوى الجديد يذهب إلى الورشة المقصودة
+        const focused = focusWorkshopId != null ? subscriptions.find(sb => sb.workshopId === Number(focusWorkshopId)) : null;
         if (fresh.size > 0) {
             hasNewContentRef.current = true;
             setNewSubIds(fresh);
-            const firstNew = subscriptions.find(sub => fresh.has(sub.id));
+            setNewItemKeys(freshKeys);
+            const firstNew = focused && fresh.has(focused.id) ? focused : subscriptions.find(sub => fresh.has(sub.id));
             if (firstNew) setExpandedId(firstNew.id);
+        } else if (focused) {
+            hasNewContentRef.current = true;
+            setExpandedId(focused.id);
         }
-    }, [isOpen, profileData, subscriptions, apiWorkshops]);
+    }, [isOpen, profileData, subscriptions, apiWorkshops, focusWorkshopId]);
 
-    // عند فتح بطاقة فيها جديد نعدّها مشاهَدة، فتعود مغلقة في الزيارة التالية
+    // عند فتح بطاقة فيها جديد نعدّها مشاهَدة، فلا يظهر تنبيهها مرة أخرى
     useEffect(() => {
         if (expandedId === null || !newSubIds.has(expandedId)) return;
         const sub = subscriptions.find(sb => sb.id === expandedId);
         const w = sub ? apiWorkshops.find(wk => wk.id === sub.workshopId) : null;
         if (!w) return;
-        const seen = readSeen();
-        seen[String(w.id)] = contentKeysOf(w);
-        writeSeen(seen);
+        markWorkshopSeen(user?.id, w.id, contentKeysOf(w));
     }, [expandedId, newSubIds, subscriptions, apiWorkshops]);
+
+    // نمرّر إلى أول عنصر جديد داخل البطاقة المفتوحة
+    useEffect(() => {
+        if (!isOpen || newItemKeys.size === 0 || expandedId === null) return;
+        const t = window.setTimeout(() => {
+            document.querySelector('[data-new-item="1"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }, 450);
+        return () => window.clearTimeout(t);
+    }, [isOpen, expandedId, newItemKeys]);
 
     useEffect(() => {
         // Reset view when modal is opened for a new user
@@ -1162,7 +1165,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                         }
 
                                                                         return (
-                                                                            <div key={index} className="w-full">
+                                                                            <div key={index} className={`w-full ${newItemRing(`r:${rec.name}`)}`} {...newItemProps(`r:${rec.name}`)}>
                                                                                 <button
                                                                                     onClick={(e) => {
                                                                                         e.stopPropagation();
@@ -1195,7 +1198,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                     {workshop.notes?.map((note, index) => (
                                                                         <div
                                                                             key={index}
-                                                                            className="w-full flex items-center gap-x-2 rounded-xl bg-gradient-to-r from-slate-800/80 to-slate-900/80 border border-white/5 hover:border-green-500/30 transition-all duration-300 group shadow-lg overflow-hidden"
+                                                                            {...newItemProps(`n:${note.name}`)}
+                                                                            className={`${newItemRing(`n:${note.name}`)} w-full flex items-center gap-x-2 rounded-xl bg-gradient-to-r from-slate-800/80 to-slate-900/80 border border-white/5 hover:border-green-500/30 transition-all duration-300 group shadow-lg overflow-hidden`}
                                                                         >
                                                                             {/* Main Download Action (Changed from Preview to Direct Download per user request) */}
                                                                             <button
@@ -1219,10 +1223,12 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                         </div>
                                                                     ))}
                                                                     {(workshop.texts ?? []).map((t) => (
-                                                                        <WorkshopTextCard key={`text-${sub.id}-${t.id}`} title={t.title} content={t.content} />
+                                                                        <div key={`text-${sub.id}-${t.id}`} className={newItemRing(`t:${t.id}`)} {...newItemProps(`t:${t.id}`)}>
+                                                                            <WorkshopTextCard title={t.title} content={t.content} />
+                                                                        </div>
                                                                     ))}
                                                                     {workshop.mediaFiles && workshop.mediaFiles.length > 0 && workshop.mediaFiles.map((media, index) => (
-                                                                        <div key={index} className="p-4 rounded-xl bg-gradient-to-br from-slate-800/60 to-slate-900/80 border border-white/5 shadow-xl">
+                                                                        <div key={index} {...newItemProps(`m:${media.name}`)} className={`p-4 rounded-xl bg-gradient-to-br from-slate-800/60 to-slate-900/80 border border-white/5 shadow-xl ${newItemKeys.has(`m:${media.name}`) ? 'ring-2 ring-fuchsia-400/70 shadow-[0_0_18px_rgba(217,70,239,0.35)]' : ''}`}>
                                                                             <div className="w-full flex items-center gap-x-4 text-right mb-4">
                                                                                 <div className="w-10 h-10 flex items-center justify-center rounded-full bg-teal-500/20 text-teal-400 flex-shrink-0 shadow-inner">
                                                                                     {media.type === 'audio' ? <MusicalNoteIcon className="w-5 h-5" /> : <VideoIcon className="w-5 h-5" />}

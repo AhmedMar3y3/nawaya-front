@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { CloseIcon, DownloadIcon, EyeIcon } from './icons';
 import { NoteResource } from '../types';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
@@ -19,7 +19,11 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
   const [blob, setBlob] = useState<Blob | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [isFetchingBlob, setIsFetchingBlob] = useState(true);
+  const [prefetchFailed, setPrefetchFailed] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
+  const runIdRef = useRef(0);
   const [savedHint, setSavedHint] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName) || (note.value || '').startsWith('data:image');
   const isPdf = /\.pdf$/i.test(fileName) || note.value?.toLowerCase().includes('.pdf');
@@ -31,11 +35,24 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
     displayUrl = `${API_BASE_URL}${API_ENDPOINTS.PROFILE.DOWNLOAD_FILE(rawSubId, note.id)}`;
   }
 
-  // Fetch blob immediately when modal opens (with auth)
+  // Prefetch the file in the background (for preview only). It must NEVER block the download button:
+  // it has a hard timeout, always ends the spinner, and a failure only disables the preview.
   useEffect(() => {
-    let isMounted = true;
+    // With a signed preview link there is nothing to prefetch: the browser opens it natively.
+    if (note.previewUrl) {
+      setIsFetchingBlob(false);
+      setPrefetchFailed(false);
+      return;
+    }
+    const runId = ++runIdRef.current;
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 20000);
+    const isLatest = () => runIdRef.current === runId;
+
     const fetchBlob = async () => {
       setIsFetchingBlob(true);
+      setPrefetchFailed(false);
       try {
         if (!displayUrl) return;
 
@@ -47,7 +64,8 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
           const token = localStorage.getItem('auth_token');
           const isApiUrl = displayUrl.toLowerCase().includes('/api/') || displayUrl.toLowerCase().includes('api.');
           const response = await fetch(displayUrl, {
-            headers: token && isApiUrl ? { 'Authorization': `Bearer ${token}` } : undefined
+            headers: token && isApiUrl ? { 'Authorization': `Bearer ${token}` } : undefined,
+            signal: controller.signal
           });
 
           const contentType = response.headers.get('content-type') || '';
@@ -59,7 +77,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
               const json = await response.json();
               if (json.msg) errMsg = json.msg;
             } catch {}
-            if (isMounted) setFetchError(errMsg);
+            if (isLatest()) setFetchError(errMsg);
             return;
           }
 
@@ -71,29 +89,33 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
             const text = await fetchedBlob.text();
             let errMsg = 'غير مصرح بالوصول. تأكد من تسجيل الدخول.';
             try { const json = JSON.parse(text); if (json.msg) errMsg = json.msg; } catch {}
-            if (isMounted) setFetchError(errMsg);
+            if (isLatest()) setFetchError(errMsg);
             return;
           }
         }
 
-        if (isMounted) {
+        if (isLatest()) {
           setBlob(fetchedBlob!);
           const url = URL.createObjectURL(fetchedBlob!);
           setBlobUrl(url);
         }
       } catch (err) {
         console.warn('Blob fetch error:', err);
+        // Failure (or timeout) only affects the preview; download stays available.
+        if (isLatest() && (timedOut || !controller.signal.aborted)) setPrefetchFailed(true);
       } finally {
-        if (isMounted) setIsFetchingBlob(false);
+        clearTimeout(timer);
+        if (isLatest()) setIsFetchingBlob(false);
       }
     };
 
     fetchBlob();
 
     return () => {
-      isMounted = false;
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [displayUrl]);
+  }, [displayUrl, retryTick, note.previewUrl]);
 
   // Clean up blob URL on unmount
   useEffect(() => {
@@ -104,11 +126,72 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
     };
   }, [blobUrl]);
 
+  const isInAppBrowser = typeof navigator !== 'undefined' && /WhatsApp|FBAN|FBAV|Instagram|Line|Snapchat|TikTok/i.test(navigator.userAgent || '');
+
+  // Signed links expire after 1 hour; treat them as stale a little earlier.
+  const linksFresh = useCallback((): boolean => {
+    if (!note.linksIssuedAt) return true;
+    return Date.now() - note.linksIssuedAt < 50 * 60 * 1000;
+  }, [note.linksIssuedAt]);
+
+  // Renew a signed link (needs login). `fatal` = a clear answer from the server (show the message, do not fall back);
+  // otherwise (network / timeout / server error) the caller may fall back to the legacy download.
+  const renewLink = useCallback(async (disposition: 'attachment' | 'inline'): Promise<{ url?: string; fatal?: boolean; message?: string }> => {
+    if (!(note.id && note.subId)) return { fatal: false };
+    const rawSubId = String(note.subId).replace('sub-', '');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const token = localStorage.getItem('auth_token');
+      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.PROFILE.DOWNLOAD_LINK(rawSubId, note.id)}`, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ disposition }),
+        signal: controller.signal
+      });
+      if (res.ok) {
+        const json = await res.json();
+        return json && typeof json.url === 'string' && json.url ? { url: json.url } : { fatal: false };
+      }
+      if (res.status === 401) return { fatal: true, message: 'انتهت جلسة الدخول. يرجى تسجيل الدخول من جديد.' };
+      if (res.status === 403) return { fatal: true, message: 'تعذر الوصول إلى الملف (قد يكون الاشتراك غير فعّال). حدّثي الصفحة وحاولي مرة أخرى.' };
+      if (res.status === 404) return { fatal: true, message: 'هذا الملف غير متاح حاليًا.' };
+      if (res.status === 422) return { fatal: true, message: 'تعذر تجهيز الملف. حاولي مرة أخرى.' };
+      if (res.status === 429) return { fatal: true, message: 'محاولات كثيرة خلال وقت قصير. انتظري قليلًا ثم حاولي مرة أخرى.' };
+      return { fatal: false };
+    } catch {
+      return { fatal: false };
+    } finally {
+      clearTimeout(timer);
+    }
+  }, [note.id, note.subId]);
+
   const handleDownload = useCallback(async () => {
     if (isDownloading) return;
     setIsDownloading(true);
 
     try {
+      // 1) Preferred: native browser download from a signed link (most reliable on phones / in-app browsers)
+      // Link delivered with the profile data needs no extra request; otherwise ask the server for one.
+      setActionError(null);
+      let signedUrl: string | null = (note.downloadUrl && linksFresh()) ? note.downloadUrl : null;
+      if (!signedUrl) {
+        const renewed = await renewLink('attachment');
+        if (renewed.url) signedUrl = renewed.url;
+        else if (renewed.fatal) { setActionError(renewed.message || 'تعذر تجهيز الملف.'); return; }
+      }
+      if (signedUrl) {
+        window.location.href = signedUrl;
+        setSavedHint('بدأ تنزيل الملف. تجدينه في «التنزيلات» (Downloads) على جهازك.');
+        setTimeout(onClose, 9000);
+        return;
+      }
+
+      // 2) Fallback (server without signed links): legacy in-page download
       const source = blob || displayUrl;
       const success = await downloadFile(source, fileName);
       if (success) {
@@ -128,10 +211,30 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
     } finally {
       setIsDownloading(false);
     }
-  }, [blob, displayUrl, isDownloading, fileName, onClose, onDownloadError]);
+  }, [blob, displayUrl, isDownloading, fileName, onClose, onDownloadError, renewLink, linksFresh, note.downloadUrl]);
 
   // Show inline preview inside modal (works on iOS/Android/all devices)
   const handlePreview = useCallback(() => {
+    // Preferred: signed inline link opened in the browser's own viewer (no prefetch, no blob)
+    if (note.previewUrl && linksFresh()) {
+      window.open(note.previewUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    // Stale links: open a placeholder tab synchronously (avoids popup blocking), then renew.
+    if (note.previewUrl && note.id && note.subId) {
+      setActionError(null);
+      const w = window.open('', '_blank');
+      renewLink('inline').then((r) => {
+        if (r.url) {
+          if (w) { try { w.opener = null; } catch {} w.location.href = r.url; } else { window.location.href = r.url; }
+        } else {
+          if (w) w.close();
+          setActionError(r.message || 'تعذرت المعاينة الآن. حاولي مرة أخرى أو حمّلي الملف مباشرة.');
+        }
+      });
+      return;
+    }
+
     if (isImage) {
       // Images always inline
       setShowInlinePreview(true);
@@ -148,7 +251,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
 
     // Fallback: show inline iframe if blobUrl not ready yet
     setShowInlinePreview(true);
-  }, [isImage, blobUrl]);
+  }, [isImage, blobUrl, note.previewUrl, note.id, note.subId, linksFresh, renewLink]);
 
 
   const handleClosePreview = useCallback(() => {
@@ -258,19 +361,32 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
 
               <div className="space-y-2 md:space-y-4">
                 <p className="text-white font-bold text-xl md:text-3xl">
-                  {isFetchingBlob ? 'جاري تجهيز الملف...' : 'جاهز للمعاينة والتحميل'}
+                  {isFetchingBlob ? 'جاري تجهيز المعاينة...' : prefetchFailed ? 'التحميل جاهز' : 'جاهز للمعاينة والتحميل'}
                 </p>
                 {fetchError ? (
                   <p className="text-red-400 text-sm font-bold bg-red-900/20 border border-red-500/30 rounded-xl px-4 py-2">⚠️ {fetchError}</p>
+                ) : prefetchFailed ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <p className="text-amber-200 text-xs md:text-base font-bold" dir="rtl">تعذّرت المعاينة السريعة، لكن يمكنك تحميل الملف مباشرة الآن.</p>
+                    <button onClick={() => setRetryTick(t => t + 1)} className="px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs md:text-sm font-bold border border-white/10">إعادة تجهيز المعاينة</button>
+                  </div>
                 ) : (
                   <p className="text-slate-400 text-xs md:text-lg">يمكنك معاينة محتوى الملف الآن أو تحميله مباشرة على جهازك</p>
+                )}
+                {actionError && (
+                  <p className="text-red-400 text-sm font-bold bg-red-900/20 border border-red-500/30 rounded-xl px-4 py-2" dir="rtl">⚠️ {actionError}</p>
+                )}
+                {isInAppBrowser && (
+                  <p className="text-amber-200 text-xs md:text-sm font-bold bg-amber-900/20 border border-amber-500/30 rounded-xl px-4 py-2" dir="rtl">
+                    إن لم يبدأ التحميل، افتحي الموقع من متصفح سفاري أو كروم مباشرة (وليس من داخل التطبيق).
+                  </p>
                 )}
               </div>
 
               <div className="flex flex-col sm:flex-row items-stretch justify-center gap-3 md:gap-5 animate-fade-in w-full max-w-2xl px-2 md:px-4">
                 <button
                   onClick={handleDownload}
-                  disabled={isDownloading || isFetchingBlob || !!fetchError}
+                  disabled={isDownloading || !!fetchError}
                   className="flex-1 flex items-center justify-center gap-2 md:gap-4 px-4 md:px-8 h-14 md:h-20 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold text-base md:text-xl rounded-xl md:rounded-[24px] shadow-xl shadow-purple-900/40 transition-all hover:scale-[1.02] active:scale-95 group border border-fuchsia-500/20 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <span className="leading-tight">{isDownloading ? 'جاري التحميل...' : 'تحميل الملف الآن'}</span>
@@ -282,7 +398,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({ note, onC
 
                 <button
                   onClick={handlePreview}
-                  disabled={isFetchingBlob || !blobUrl || !!fetchError}
+                  disabled={isFetchingBlob || (!blobUrl && !note.previewUrl) || !!fetchError || (prefetchFailed && !note.previewUrl)}
                   className="flex-1 flex items-center justify-center gap-2 md:gap-4 px-4 md:px-8 h-14 md:h-20 bg-fuchsia-900/30 hover:bg-fuchsia-500/30 border border-fuchsia-500/50 text-fuchsia-300 font-bold text-base md:text-xl rounded-xl md:rounded-[24px] transition-all hover:scale-[1.02] active:scale-95 shadow-lg group disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isFetchingBlob ? (
