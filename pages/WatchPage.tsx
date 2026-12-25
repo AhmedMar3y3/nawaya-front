@@ -122,9 +122,8 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
     vimeoPlayerRef.current = player;
     let lastSaved = 0;
     player.on('loaded', () => {
-      if (startAt > 0) player.setCurrentTime(startAt).catch(() => {});
-      // إن منع المتصفح التشغيل بصوت يبقى الفيديو واقفًا ليضغط المستخدم تشغيل فيعمل بالصوت (لا نبدأ صامتين أبدًا)
-      player.play().catch(() => setNeedsTap(true));
+      // لا نستدعي play() ولا setCurrentTime من الصفحة: المشغّل يبدأ من #t= في الرابط، والمشتركة تضغط زر تشغيل Vimeo نفسه (أضمن على الآيفون ومتصفحات التطبيقات)
+      setNeedsTap(true);
       player.getDuration().then(total => setVimeoTime({ current: startAt, total })).catch(() => {});
     });
     player.on('timeupdate', (d: { seconds: number; duration: number }) => {
