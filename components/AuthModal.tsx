@@ -6,6 +6,7 @@ import { User, Country } from '../types';
 import { useUser } from '../context/UserContext';
 import { useEnglishOnlyInputV2 } from '../hooks/useEnglishOnlyInput';
 import { API_BASE_URL, API_ENDPOINTS } from '../constants';
+import { parsePhoneNumberFromString } from 'libphonenumber-js/mobile';
 
 
 interface AuthModalProps {
@@ -23,6 +24,35 @@ interface AuthModalProps {
 type AuthView = 'login' | 'register';
 
 // Helper functions for masking
+// الطول الصحيح لرقم الهاتف بعد كود الدولة (بدون الصفر في البداية)
+const COUNTRY_PHONE_RULES: Record<string, { name: string; len: number; starts?: string }> = {
+  '971': { name: 'الإمارات', len: 9, starts: '5' },
+  '966': { name: 'السعودية', len: 9, starts: '5' },
+  '965': { name: 'الكويت', len: 8 },
+  '974': { name: 'قطر', len: 8 },
+  '973': { name: 'البحرين', len: 8 },
+  '968': { name: 'عُمان', len: 8 },
+  '20': { name: 'مصر', len: 10 },
+  '962': { name: 'الأردن', len: 9 },
+};
+
+// هل الرقم (بعد الكود) رقم جوال صحيح لهذه الدولة؟
+const isValidNational = (codeDigits: string, national: string): boolean => {
+  const rule = COUNTRY_PHONE_RULES[codeDigits];
+  if (rule) return national.length === rule.len && (!rule.starts || national.startsWith(rule.starts));
+  const parsed = parsePhoneNumberFromString('+' + codeDigits + national);
+  // نشترط أن يطابق الرقم المكتوب الرقم الوطني كما تفهمه المكتبة (حتى لا يُحفظ رقم بصفر أو 1 زائد في بدايته)
+  return !!parsed && parsed.isValid() && parsed.nationalNumber === national;
+};
+
+// إذا كتبت العميلة كود الدولة مرة ثانية في خانة الرقم نحذفه، بشرط أن يكون الرقم المكتوب غير صحيح كما هو ويصير صحيحًا بعد الحذف
+const removeDuplicatedCode = (codeDigits: string, digits: string): string => {
+  if (!codeDigits || !digits.startsWith(codeDigits)) return digits;
+  if (isValidNational(codeDigits, digits)) return digits;
+  const rest = digits.slice(codeDigits.length).replace(/^0+/, '');
+  return rest && isValidNational(codeDigits, rest) ? rest : digits;
+};
+
 const maskEmail = (email: string): string => {
   const [localPart, domain] = email.split('@');
   if (!domain) return '***';
@@ -146,10 +176,34 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
       return;
     }
 
-    // Simple length check - usually 8+ digits for most countries
-    if (phone.length < 8) {
-      setError('رقم الهاتف يبدو قصيراً جداً. يرجى التأكد من صحته.');
-      return;
+    // التحقق من طول الرقم حسب الدولة (بعد الكود وبدون الصفر في البداية)
+    const rule = COUNTRY_PHONE_RULES[selectedCountryCode.replace(/\D/g, '')];
+    if (rule) {
+      if (phone.length !== rule.len) {
+        setError(`رقم هاتف ${rule.name} يتكون من ${rule.len} أرقام بدون الصفر في البداية، وأنتِ أدخلتِ ${phone.length}. يرجى مراجعة الرقم.`);
+        return;
+      }
+      if (rule.starts && !phone.startsWith(rule.starts)) {
+        setError(`رقم هاتف ${rule.name} يبدأ بالرقم ${rule.starts}. يرجى مراجعة الرقم.`);
+        return;
+      }
+    } else {
+      // باقي دول العالم: نتحقق أنه رقم جوال صالح لهذه الدولة (المكتبة تعرف أطوال وبادئات الجوال)
+      const international = '+' + (selectedCountryCode === 'OTHER' ? phone : selectedCountryCode.replace(/\D/g, '') + phone);
+      const parsed = parsePhoneNumberFromString(international);
+      if (selectedCountryCode === 'OTHER') {
+        if (!parsed) {
+          setError('يرجى كتابة كود الدولة في بداية الرقم ثم مراجعته.');
+          return;
+        }
+        if (!parsed.isValid()) {
+          setError('رقم الجوال غير صحيح لهذه الدولة. يرجى مراجعته.');
+          return;
+        }
+      } else if (!isValidNational(selectedCountryCode.replace(/\D/g, ''), phone)) {
+        setError('رقم الجوال غير صحيح لهذه الدولة. يرجى مراجعته (بدون الصفر في البداية).');
+        return;
+      }
     }
 
     // 1. إذا كان البريد ورقم الهاتف مسجلين بالفعل في قاعدة البيانات، نوصله مباشرة (تسجيل دخول) بدلاً من إنشاء حساب مكرر
@@ -257,6 +311,9 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess, isClo
               setError('يرجى إدخال الرقم بدون الصفر في البداية');
             } else if (error === 'يرجى إدخال الرقم بدون الصفر في البداية') {
               setError('');
+            }
+            if (selectedCountryCode && selectedCountryCode !== 'OTHER') {
+              val = removeDuplicatedCode(selectedCountryCode.replace(/\D/g, ''), val);
             }
             setPhone(val);
             setLoginHint(null);

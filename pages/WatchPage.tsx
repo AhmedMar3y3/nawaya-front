@@ -90,6 +90,7 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
   const vimeoPlayerRef = React.useRef<Player | null>(null);
   // ===== تنبيهات صفحة المشاهدة (بند 2) =====
   const [showResumeNote, setShowResumeNote] = React.useState(true);
+  const [needsTap, setNeedsTap] = React.useState(false); // التشغيل التلقائي مُنع: نُظهر تلميح «اضغطي للتشغيل»
   const [showRotateNote, setShowRotateNote] = React.useState(true);
   const [isPortraitPhone, setIsPortraitPhone] = React.useState(false);
   React.useEffect(() => {
@@ -121,9 +122,8 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
     vimeoPlayerRef.current = player;
     let lastSaved = 0;
     player.on('loaded', () => {
-      if (startAt > 0) player.setCurrentTime(startAt).catch(() => {});
-      // إن منع المتصفح التشغيل بصوت يبقى الفيديو واقفًا ليضغط المستخدم تشغيل فيعمل بالصوت (لا نبدأ صامتين أبدًا)
-      player.play().catch(() => {});
+      // لا نستدعي play() ولا setCurrentTime من الصفحة: المشغّل يبدأ من #t= في الرابط، والمشتركة تضغط زر تشغيل Vimeo نفسه (أضمن على الآيفون ومتصفحات التطبيقات)
+      setNeedsTap(true);
       player.getDuration().then(total => setVimeoTime({ current: startAt, total })).catch(() => {});
     });
     player.on('timeupdate', (d: { seconds: number; duration: number }) => {
@@ -138,6 +138,7 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
         }
       } catch (e) { /* التخزين غير متاح: نتجاهل */ }
     });
+    player.on('play', () => setNeedsTap(false));
     player.on('ended', () => {
       try { localStorage.removeItem(resumeKey); } catch (e) {}
     });
@@ -146,6 +147,7 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
       player.off('loaded');
       player.off('timeupdate');
       player.off('ended');
+      player.off('play');
       vimeoPlayerRef.current = null;
     };
   }, [mediaType, resumeKey, startAt]);
@@ -166,6 +168,14 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                 allowFullScreen
               ></iframe>
+              {mediaType === 'vimeo' && needsTap && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/45 pointer-events-none animate-fade-in">
+                  <div className="w-20 h-20 rounded-full bg-gradient-to-r from-purple-800 to-pink-600 border-2 border-white/80 flex items-center justify-center shadow-lg shadow-purple-500/40">
+                    <svg className="w-9 h-9 text-white ml-1" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                  </div>
+                  <p className="text-white text-base font-bold px-4 text-center">اضغطي على الفيديو لبدء التشغيل</p>
+                </div>
+              )}
             </div>
           </div>
         );
