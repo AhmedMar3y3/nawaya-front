@@ -1759,6 +1759,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                             attachments: rows(sub.attachments),
                             files: rows(sub.files),
                             recordings: rows(sub.recordings),
+                            // نصوص الورشة: قد يرسلها الخادم كائنًا (أرقام غير متتالية) بدل مصفوفة، فنوحّدها كباقي الحقول
+                            texts: rows(sub.texts),
                         })),
                         support_messages: rows(data.data.support_messages),
                     };

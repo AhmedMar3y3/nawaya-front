@@ -15,6 +15,8 @@ import WhatsAppButton from '../components/WhatsAppButton';
 import Chatbot from '../components/Chatbot';
 import MusicPlayer from '../components/MusicPlayer';
 import AuthModal from '../components/AuthModal';
+import NewContentBanner from '../components/NewContentBanner';
+import { computeBannerGroups, dismissBanner, NewContentGroup } from '../utils/newContent';
 import PaymentResultModal, { clearPaymentRedirect, readPaymentRedirect } from '../components/PaymentResultModal';
 import LinkSoonModal from '../components/LinkSoonModal';
 import { PrivacyPolicyContent, TermsContent, ShippingPolicyContent, AboutContent } from '../components/LegalContent';
@@ -314,17 +316,28 @@ const PublicApp: React.FC = () => {
     const hasLiveForUserRef = useRef(false);
     hasLiveForUserRef.current = hasLiveForUser;
 
+    // هل في ورشها محتوى جديد؟ إن كان فلا نفتح نافذة «إلى أين تودّين الذهاب؟» بل يظهر شريط المحتوى الجديد
+    const [newContentChecked, setNewContentChecked] = useState(false);
+    const hasNewContentForHubRef = useRef(false);
+    useEffect(() => {
+        if (!currentUser?.id) { setNewContentChecked(false); hasNewContentForHubRef.current = false; return; }
+        const timer = window.setTimeout(() => setNewContentChecked(true), 3500); // لا ننتظر الخادم أكثر من هذا
+        return () => window.clearTimeout(timer);
+    }, [currentUser?.id]);
+
     // "Where would you like to go?" opens automatically only for logged-in users (after the intro).
     // It waits a moment for the live data to load, and is skipped when the live prompt is shown instead.
     useEffect(() => {
-        if (introStage !== 'done' || !currentUser || initialHubOpenRef.current || paymentRedirect) return;
+        if (introStage !== 'done' || !currentUser || initialHubOpenRef.current || paymentRedirect || !newContentChecked) return;
         const timer = window.setTimeout(() => {
             if (initialHubOpenRef.current) return;
             initialHubOpenRef.current = true;
-            if (!hasLiveForUserRef.current) setIsNavigationHubOpen(true);
+            const isNewContentPreviewNow = !!((import.meta as any).env?.DEV && new URLSearchParams(window.location.search).get('preview_new_content') === '1');
+            const isLivePreview = !!((import.meta as any).env?.DEV && new URLSearchParams(window.location.search).get('preview_live_prompt') === '1');
+            if (!hasLiveForUserRef.current && !hasNewContentForHubRef.current && !isLivePreview && !isNewContentPreviewNow) setIsNavigationHubOpen(true);
         }, 1200);
         return () => window.clearTimeout(timer);
-    }, [introStage, currentUser, paymentRedirect]);
+    }, [introStage, currentUser, paymentRedirect, newContentChecked]);
 
     // Live-stream prompt: for subscribers only, and only when the live link is set in the dashboard.
     // It shows on every page load / login while the link exists; closing it only hides it until the next load.
@@ -333,7 +346,7 @@ const PublicApp: React.FC = () => {
         if (!currentUser || paymentRedirect) { livePromptDismissedRef.current = false; setShowLivePrompt(false); return; }
         if (!earliestWorkshop || livePromptDismissedRef.current) return;
         const isPreview = (import.meta as any).env?.DEV && new URLSearchParams(window.location.search).get('preview_live_prompt') === '1';
-        if (isPreview) { setShowLivePrompt(true); return; }
+        if (isPreview) { setShowLivePrompt(true); setIsNavigationHubOpen(false); return; }
         if (!hasLiveForUser) { setShowLivePrompt(false); return; }
         setShowLivePrompt(true);
         setIsNavigationHubOpen(false);
@@ -343,6 +356,42 @@ const PublicApp: React.FC = () => {
         livePromptDismissedRef.current = true;
         setShowLivePrompt(false);
     };
+
+    // شريط «محتوى جديد في ورشتك»: يخص محتوى الورش المشتركة فيها فقط، ولا يظهر إطلاقًا ما دام رابط البث المباشر موجودًا (حتى ينتهي البث)
+    const [newContentGroups, setNewContentGroups] = useState<NewContentGroup[]>([]);
+    const [newContentDismissed, setNewContentDismissed] = useState(false);
+    const [profileFocusWorkshopId, setProfileFocusWorkshopId] = useState<number | null>(null);
+    useEffect(() => {
+        if ((import.meta as any).env?.DEV && new URLSearchParams(window.location.search).get('preview_new_content') === '1') return; // المعاينة تستعمل بيانات وهمية
+        if (!currentUser?.id || paymentRedirect || isProfileOpen) return;
+        let cancelled = false;
+        void fetchProfile().then(data => {
+            if (cancelled) return;
+            const groups = data ? computeBannerGroups(data, currentUser.id) : [];
+            hasNewContentForHubRef.current = groups.length > 0;
+            setNewContentGroups(groups);
+            setNewContentChecked(true);
+        });
+        return () => { cancelled = true; };
+    }, [currentUser?.id, paymentRedirect, isProfileOpen, fetchProfile]);
+    // معاينة للمطوّر فقط (بيانات وهمية): /?preview_new_content=1
+    const isNewContentPreview = !!((import.meta as any).env?.DEV && new URLSearchParams(window.location.search).get('preview_new_content') === '1');
+    useEffect(() => {
+        if (!isNewContentPreview) return;
+        setNewContentGroups([
+            { workshopId: 1, title: 'ورشة كود العبور 2027', items: [{ key: 'm:التأمل', name: 'التأمل' }, { key: 'n:ملف التمارين', name: 'ملف التمارين' }, { key: 't:7', name: 'نص الورشة' }] },
+        ]);
+    }, [isNewContentPreview]);
+    useEffect(() => { if (!currentUser?.id) { setNewContentGroups([]); setNewContentDismissed(false); } }, [currentUser?.id]);
+    // ننتظر لحظة بعد الدخول حتى تصل بيانات البث المباشر، فلا يظهر الشريط ثم يختفي أمام نافذة البث
+    const [newContentDelayPassed, setNewContentDelayPassed] = useState(false);
+    useEffect(() => {
+        if (!currentUser?.id) { setNewContentDelayPassed(false); return; }
+        const timer = window.setTimeout(() => setNewContentDelayPassed(true), 2000);
+        return () => window.clearTimeout(timer);
+    }, [currentUser?.id]);
+    const isLivePromptPreview = !!((import.meta as any).env?.DEV && new URLSearchParams(window.location.search).get('preview_live_prompt') === '1');
+    const showNewContentBanner = (!!currentUser || isNewContentPreview) && newContentDelayPassed && !isLivePromptPreview && !newContentDismissed && newContentGroups.length > 0 && !showLivePrompt && !hasLiveForUser && !isProfileOpen && !paymentRedirect && !isNavigationHubOpen && !isAuthModalOpen;
 
     // Open the profile after returning from the payment result page (/?open=profile)
     useEffect(() => {
@@ -1216,7 +1265,14 @@ const PublicApp: React.FC = () => {
                     />
                 </Suspense>
             )}
-            {isProfileOpen && <Suspense fallback={null}><ProfilePage isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} user={currentUser} onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })} onViewAttachment={handleAttachmentView} onDownloadNote={(note) => { setNoteToDownload(note); }} onViewRecommendedWorkshop={(id) => { setIsProfileOpen(false); setOpenedWorkshopId(id); }} showToast={showToast} onPayForConsultation={() => { }} onViewInvoice={(details) => setInvoiceToView(details)} onViewCertificate={(details) => setCertificateToView(details)} onOpenPayment={handleOpenPayment} /></Suspense>}
+            {showNewContentBanner && (
+                <NewContentBanner
+                    groups={newContentGroups}
+                    onClose={() => { if (currentUser?.id) dismissBanner(currentUser.id, newContentGroups); setNewContentDismissed(true); }}
+                    onView={(group) => { setProfileFocusWorkshopId(group.workshopId); setIsNavigationHubOpen(false); setIsProfileOpen(true); }}
+                />
+            )}
+            {isProfileOpen && <Suspense fallback={null}><ProfilePage isOpen={isProfileOpen} focusWorkshopId={profileFocusWorkshopId} onClose={() => { setIsProfileOpen(false); setProfileFocusWorkshopId(null); }} user={currentUser} onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })} onViewAttachment={handleAttachmentView} onDownloadNote={(note) => { setNoteToDownload(note); }} onViewRecommendedWorkshop={(id) => { setIsProfileOpen(false); setOpenedWorkshopId(id); }} showToast={showToast} onPayForConsultation={() => { }} onViewInvoice={(details) => setInvoiceToView(details)} onViewCertificate={(details) => setCertificateToView(details)} onOpenPayment={handleOpenPayment} /></Suspense>}
 
 
 

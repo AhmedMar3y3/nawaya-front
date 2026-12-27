@@ -87,11 +87,10 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
   const vimeoFrameRef = React.useRef<HTMLIFrameElement>(null);
 
   const [vimeoTime, setVimeoTime] = React.useState<{ current: number; total: number } | null>(null);
-  // تشغيل تلقائي: إن رفض المتصفح الصوت نبدأ بلا صوت ونعرض زر «تشغيل الصوت»
   const vimeoPlayerRef = React.useRef<Player | null>(null);
-  const [needsUnmute, setNeedsUnmute] = React.useState(false);
   // ===== تنبيهات صفحة المشاهدة (بند 2) =====
   const [showResumeNote, setShowResumeNote] = React.useState(true);
+  const [needsTap, setNeedsTap] = React.useState(false); // التشغيل التلقائي مُنع: نُظهر تلميح «اضغطي للتشغيل»
   const [showRotateNote, setShowRotateNote] = React.useState(true);
   const [isPortraitPhone, setIsPortraitPhone] = React.useState(false);
   React.useEffect(() => {
@@ -123,13 +122,8 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
     vimeoPlayerRef.current = player;
     let lastSaved = 0;
     player.on('loaded', () => {
-      if (startAt > 0) player.setCurrentTime(startAt).catch(() => {});
-      player.play().catch(() => {
-        player.setMuted(true)
-          .then(() => player.play())
-          .then(() => setNeedsUnmute(true))
-          .catch(() => {});
-      });
+      // لا نستدعي play() ولا setCurrentTime من الصفحة: المشغّل يبدأ من #t= في الرابط، والمشتركة تضغط زر تشغيل Vimeo نفسه (أضمن على الآيفون ومتصفحات التطبيقات)
+      setNeedsTap(true);
       player.getDuration().then(total => setVimeoTime({ current: startAt, total })).catch(() => {});
     });
     player.on('timeupdate', (d: { seconds: number; duration: number }) => {
@@ -144,18 +138,16 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
         }
       } catch (e) { /* التخزين غير متاح: نتجاهل */ }
     });
+    player.on('play', () => setNeedsTap(false));
     player.on('ended', () => {
       try { localStorage.removeItem(resumeKey); } catch (e) {}
-    });
-    player.on('volumechange', (d: { volume: number }) => {
-      if (d && d.volume > 0) setNeedsUnmute(false);
     });
     return () => {
       // لا نستخدم destroy لأنه يحذف الإطار من الصفحة؛ نكتفي بإيقاف المراقبة
       player.off('loaded');
       player.off('timeupdate');
       player.off('ended');
-      player.off('volumechange');
+      player.off('play');
       vimeoPlayerRef.current = null;
     };
   }, [mediaType, resumeKey, startAt]);
@@ -176,19 +168,13 @@ const WatchPage: React.FC<WatchPageProps> = ({ workshop, recording, onBack }) =>
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                 allowFullScreen
               ></iframe>
-              {mediaType === 'vimeo' && needsUnmute && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const pl = vimeoPlayerRef.current;
-                    if (!pl) return;
-                    pl.setMuted(false).then(() => pl.setVolume(1)).catch(() => {});
-                    setNeedsUnmute(false);
-                  }}
-                  className="absolute bottom-16 right-4 z-10 rounded-full bg-gradient-to-r from-purple-800 to-pink-600 px-5 py-2 text-sm font-bold text-white shadow-lg"
-                >
-                  🔊 اضغطي لتشغيل الصوت
-                </button>
+              {mediaType === 'vimeo' && needsTap && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/45 pointer-events-none animate-fade-in">
+                  <div className="w-20 h-20 rounded-full bg-gradient-to-r from-purple-800 to-pink-600 border-2 border-white/80 flex items-center justify-center shadow-lg shadow-purple-500/40">
+                    <svg className="w-9 h-9 text-white ml-1" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                  </div>
+                  <p className="text-white text-base font-bold px-4 text-center">اضغطي على الفيديو لبدء التشغيل</p>
+                </div>
               )}
             </div>
           </div>
