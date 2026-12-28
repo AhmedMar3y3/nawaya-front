@@ -1112,6 +1112,7 @@ const PublicApp: React.FC = () => {
                                 else setOfferWorkshop(null);
                                 setOpenedWorkshopId(id);
                             }}
+                            onWatchWorkshop={(id) => { setProfileFocusWorkshopId(id); setIsProfileOpen(true); }}
                             onPlayRecording={(w, r) => setWatchData({ workshop: w, recording: r as Recording })}
                             showToast={showToast}
                             onShowSubscriptionAlert={() => setShowSubscriptionAlert(true)}
