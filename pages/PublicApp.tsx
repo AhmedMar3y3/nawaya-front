@@ -37,6 +37,9 @@ const PhotoAlbumModal = lazy(() => import('../components/PhotoAlbumModal'));
 const InstagramModal = lazy(() => import('../components/InstagramModal'));
 const CvModal = lazy(() => import('../components/CvModal'));
 const NavigationHubModal = lazy(() => import('../components/NavigationHubModal'));
+
+// نافذة «إلى أين تودّين الذهاب؟»: false = لا تُفتح تلقائيًا بعد الدخول، وتبقى متاحة من أيقونة الهيدر. أعيديها true للرجوع للسلوك السابق.
+const AUTO_OPEN_NAVIGATION_HUB = false;
 const InvoiceModal = lazy(() => import('../components/InvoiceModal').then(module => ({ default: module.InvoiceModal })));
 const CertificateModal = lazy(() => import('../components/CertificateModal').then(module => ({ default: module.CertificateModal })));
 const ConsultationRequestModal = lazy(() => import('../components/ConsultationRequestModal'));
@@ -334,7 +337,7 @@ const PublicApp: React.FC = () => {
             initialHubOpenRef.current = true;
             const isNewContentPreviewNow = !!((import.meta as any).env?.DEV && new URLSearchParams(window.location.search).get('preview_new_content') === '1');
             const isLivePreview = !!((import.meta as any).env?.DEV && new URLSearchParams(window.location.search).get('preview_live_prompt') === '1');
-            if (!hasLiveForUserRef.current && !hasNewContentForHubRef.current && !isLivePreview && !isNewContentPreviewNow) setIsNavigationHubOpen(true);
+            if (AUTO_OPEN_NAVIGATION_HUB && !hasLiveForUserRef.current && !hasNewContentForHubRef.current && !isLivePreview && !isNewContentPreviewNow) setIsNavigationHubOpen(true);
         }, 1200);
         return () => window.clearTimeout(timer);
     }, [introStage, currentUser, paymentRedirect, newContentChecked]);
