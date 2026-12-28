@@ -638,6 +638,18 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
         return () => window.clearTimeout(t);
     }, [isOpen, expandedId, newItemKeys]);
 
+    // الفتح من زر «مشاهدة الورشة»: نُنزل بطاقة الورشة المقصودة إلى أعلى الصفحة بدل أن تبقى في منتصفها
+    // (إن كان فيها جديد فالتمرير إلى الملف الجديد أعلاه هو الأولى)
+    useEffect(() => {
+        if (!isOpen || focusWorkshopId == null || expandedId === null) return;
+        const focused = subscriptions.find(sb => sb.workshopId === Number(focusWorkshopId));
+        if (!focused || focused.id !== expandedId || newSubIds.has(focused.id)) return;
+        const t = window.setTimeout(() => {
+            document.querySelector(`[data-sub-card="${String(focused.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }, 450);
+        return () => window.clearTimeout(t);
+    }, [isOpen, focusWorkshopId, expandedId, subscriptions, newSubIds]);
+
     useEffect(() => {
         // Reset view when modal is opened for a new user
         if (isOpen) {
@@ -998,7 +1010,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                             );
 
                                             return (
-                                                <div key={sub.id} className={`bg-black/20 rounded-xl overflow-hidden border-2 transition-all duration-300 ${isExpanded ? 'border-fuchsia-500/50 shadow-lg shadow-fuchsia-500/10' : 'border-slate-700/50 hover:border-fuchsia-500/30'}`}>
+                                                <div key={sub.id} data-sub-card={String(sub.id)} className={`scroll-mt-4 bg-black/20 rounded-xl overflow-hidden border-2 transition-all duration-300 ${isExpanded ? 'border-fuchsia-500/50 shadow-lg shadow-fuchsia-500/10' : 'border-slate-700/50 hover:border-fuchsia-500/30'}`}>
                                                     {/* Header Row */}
                                                     <div className="w-full p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 hover:bg-fuchsia-500/10 transition-colors cursor-pointer" onClick={() => setExpandedId(isExpanded ? null : sub.id)}>
                                                         <div className="flex flex-col gap-1">
@@ -1107,7 +1119,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                                     className="bg-theme-gradient-btn text-white text-xs font-bold px-4 py-2 rounded-lg shadow-md hover:scale-105 active:scale-95 transition-all text-center flex items-center justify-center gap-2"
                                                                                 >
                                                                                     <CreditCardIcon className="w-4 h-4" />
-                                                                                    سداد المبلغ
+                                                                                    بادر بالسداد الآن
                                                                                 </button>
                                                                             </div>
                                                                         )}
@@ -1279,30 +1291,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                 </div>
                                             );
                                         })}
-                                    </div>
-                                </section>
-                            )}
-
-                            {/* المستحقات */}
-                            {debtWorkshops.length > 0 && (
-                                <section>
-                                    <h3 className="text-base font-bold text-fuchsia-300 mb-4">المبالغ المستحقة ({debtWorkshops.length})</h3>
-                                    <div className="space-y-3">
-                                        {debtWorkshops.map(({ sub, workshop }) => (
-                                            <div key={`debt-${sub.id}`} className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-fuchsia-500/10 p-4 rounded-xl border border-fuchsia-500/30">
-                                                <div>
-                                                    <p className="font-bold text-white">{workshop!.title}</p>
-                                                    <p className="text-sm text-fuchsia-200 mt-1">المبلغ المستحق: <span className="font-black text-white">{sub.debt} درهم</span></p>
-                                                </div>
-                                                <button
-                                                    onClick={() => setDebtPaymentModalData({ subscription: sub, workshop: workshop! })}
-                                                    className="bg-theme-gradient-btn text-white text-sm font-bold px-5 py-2 rounded-lg shadow-md hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
-                                                >
-                                                    <CreditCardIcon className="w-4 h-4" />
-                                                    سداد المبلغ
-                                                </button>
-                                            </div>
-                                        ))}
                                     </div>
                                 </section>
                             )}

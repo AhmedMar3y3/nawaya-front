@@ -14,6 +14,36 @@ export function hasActiveWorkshopSubscription(user: User | null, workshopId: num
     ) ?? false;
 }
 
+// هل يظهر زر «مشاهدة الورشة» على بطاقة ورشة مسجّلة: اشتراك فعّال غير موقوف، والورشة داخل فترة المشاهدة.
+// إن وُجدت تسجيلات بتواريخ بداية/نهاية نشترط أن يكون أحدها متاحًا اليوم (مع مراعاة تاريخ المشتركة الخاص)، وإلا يكفي الاشتراك غير المنتهي.
+export function canWatchRecordedWorkshop(user: User | null, workshop: Workshop): boolean {
+    if (!user || !workshop?.isRecorded) return false;
+    const sub = user.subscriptions.find(sb =>
+        Number(sb.workshopId) === Number(workshop.id) &&
+        sb.isApproved &&
+        (sb.status === SubscriptionStatus.ACTIVE || sb.status === SubscriptionStatus.COMPLETED) &&
+        !sb.isExpired && !sb.isSuspended &&
+        !sb.isPayItForwardDonation
+    );
+    if (!sub) return false;
+    const recs = Array.isArray(workshop.recordings) ? workshop.recordings : [];
+    const dated = recs.filter(r => r && (r.accessStartDate || r.accessEndDate || sub.recordingAccessOverrides?.[r.url]));
+    if (dated.length === 0) return true;
+    const now = new Date();
+    return recs.some(r => {
+        const ov = sub.recordingAccessOverrides?.[r.url];
+        const sStr = ov?.accessStartDate || r.accessStartDate;
+        const eStr = ov?.accessEndDate || r.accessEndDate;
+        const start = sStr ? new Date(sStr) : null;
+        const end = eStr ? new Date(eStr) : null;
+        if (start) start.setHours(0, 0, 0, 0);
+        if (end) end.setHours(23, 59, 59, 999);
+        if (start && now < start) return false;
+        if (end && now > end) return false;
+        return true;
+    });
+}
+
 declare const jspdf: any;
 declare const html2canvas: any;
 

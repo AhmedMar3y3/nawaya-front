@@ -5,7 +5,7 @@ import WorkshopCard from '../components/WorkshopCard';
 import LiveStreamCard from '../components/LiveStreamCard';
 import Hero from '../components/Hero';
 import { useUser } from '../context/UserContext';
-import { isWorkshopExpired, parseWorkshopDateTime } from '../utils';
+import { isWorkshopExpired, parseWorkshopDateTime, canWatchRecordedWorkshop } from '../utils';
 import HowToAttendModal from '../components/HowToAttendModal';
 import AnnualPackageSection from '../components/AnnualPackageSection';
 import OfferAnnouncementCard from '../components/OfferAnnouncementCard';
@@ -16,6 +16,7 @@ interface WorkshopsPageProps {
   onLiveStreamLoginRequest: () => void;
   onScrollToSection: (sectionId: string) => void;
   onOpenWorkshopDetails: (workshopId: number | null) => void;
+  onWatchWorkshop?: (workshopId: number) => void;
   onPlayRecording: (workshop: Workshop, recording: Partial<Recording> & { name?: string, url: string }, index?: number) => void;
   showToast: (message: string, type?: 'success' | 'warning' | 'error') => void;
   onShowSubscriptionAlert: () => void;
@@ -29,6 +30,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   onLiveStreamLoginRequest,
   onScrollToSection,
   onOpenWorkshopDetails,
+  onWatchWorkshop,
   onPlayRecording,
   showToast,
   onShowSubscriptionAlert,
@@ -98,6 +100,15 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
   }, [visibleWorkshops, earliestWorkshop]);
 
   const paginatedRecorded = visibleWorkshops.filter(w => w.isRecorded);
+
+  // أحدث ورشة مسجّلة (بتاريخ الإقامة) تستطيع المشتركة مشاهدتها الآن: يبقى زر «مشاهدة الورشة» عليها ينبض نبضًا خفيفًا،
+  // ويتوقف النبض (ويختفي الزر) حين تنتهي فترة مشاهدتها.
+  const pulseWatchWorkshopId = useMemo(() => {
+    const watchable = (workshops || []).filter(wk => canWatchRecordedWorkshop(user, wk));
+    if (watchable.length === 0) return null;
+    watchable.sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime() || Number(b.id) - Number(a.id));
+    return watchable[0].id;
+  }, [workshops, user]);
 
   const totalItems = paginationMeta?.total || visibleWorkshops.length;
   const totalPages = paginationMeta?.last_page || 1;
@@ -290,7 +301,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
                   {paginatedUpcoming.map(workshop => (
-                    <WorkshopCard key={workshop.id} workshop={workshop} user={user} onEnroll={() => { }} onOpenDetails={onOpenWorkshopDetails} />
+                    <WorkshopCard key={workshop.id} workshop={workshop} user={user} onEnroll={() => { }} onOpenDetails={onOpenWorkshopDetails} onWatchWorkshop={onWatchWorkshop} pulseWatch={workshop.id === pulseWatchWorkshopId} />
                   ))}
                 </div>
               </section>
@@ -306,7 +317,7 @@ const WorkshopsPage: React.FC<WorkshopsPageProps> = ({
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
                   {paginatedRecorded.map(workshop => (
-                    <WorkshopCard key={workshop.id} workshop={workshop} user={user} onEnroll={() => { }} onOpenDetails={onOpenWorkshopDetails} />
+                    <WorkshopCard key={workshop.id} workshop={workshop} user={user} onEnroll={() => { }} onOpenDetails={onOpenWorkshopDetails} onWatchWorkshop={onWatchWorkshop} pulseWatch={workshop.id === pulseWatchWorkshopId} />
                   ))}
                 </div>
               </section>
