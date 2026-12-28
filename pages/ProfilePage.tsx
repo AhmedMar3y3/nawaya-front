@@ -1119,7 +1119,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                                                     className="bg-theme-gradient-btn text-white text-xs font-bold px-4 py-2 rounded-lg shadow-md hover:scale-105 active:scale-95 transition-all text-center flex items-center justify-center gap-2"
                                                                                 >
                                                                                     <CreditCardIcon className="w-4 h-4" />
-                                                                                    سداد المبلغ
+                                                                                    بادر بالسداد الآن
                                                                                 </button>
                                                                             </div>
                                                                         )}
@@ -1291,30 +1291,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, user, onPlay
                                                 </div>
                                             );
                                         })}
-                                    </div>
-                                </section>
-                            )}
-
-                            {/* المستحقات */}
-                            {debtWorkshops.length > 0 && (
-                                <section>
-                                    <h3 className="text-base font-bold text-fuchsia-300 mb-4">المبالغ المستحقة ({debtWorkshops.length})</h3>
-                                    <div className="space-y-3">
-                                        {debtWorkshops.map(({ sub, workshop }) => (
-                                            <div key={`debt-${sub.id}`} className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-fuchsia-500/10 p-4 rounded-xl border border-fuchsia-500/30">
-                                                <div>
-                                                    <p className="font-bold text-white">{workshop!.title}</p>
-                                                    <p className="text-sm text-fuchsia-200 mt-1">المبلغ المستحق: <span className="font-black text-white">{sub.debt} درهم</span></p>
-                                                </div>
-                                                <button
-                                                    onClick={() => setDebtPaymentModalData({ subscription: sub, workshop: workshop! })}
-                                                    className="bg-theme-gradient-btn text-white text-sm font-bold px-5 py-2 rounded-lg shadow-md hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
-                                                >
-                                                    <CreditCardIcon className="w-4 h-4" />
-                                                    سداد المبلغ
-                                                </button>
-                                            </div>
-                                        ))}
                                     </div>
                                 </section>
                             )}
