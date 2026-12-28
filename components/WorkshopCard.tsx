@@ -1,7 +1,7 @@
 import React from 'react';
 import { useUser } from '../context/UserContext';
 import { Workshop, User, SubscriptionStatus } from '../types';
-import { EXCLUSIVE_WORKSHOP_MESSAGE, formatArabicDate, formatWorkshopAddress, formatWorkshopTimeDisplay, formatWorkshopTimezone, formatMultiZoneTimeLine, getWorkshopCardOffer, getTeaserEmbed, hasActiveWorkshopSubscription } from '../utils';
+import { EXCLUSIVE_WORKSHOP_MESSAGE, formatArabicDate, formatWorkshopAddress, formatWorkshopTimeDisplay, formatWorkshopTimezone, formatMultiZoneTimeLine, getWorkshopCardOffer, getTeaserEmbed, hasActiveWorkshopSubscription, canWatchRecordedWorkshop } from '../utils';
 import { CalendarIcon, GlobeAltIcon, TagIcon, AcademicCapIcon, CheckCircleIcon, VideoIcon, ClockIcon, GiftIcon, LockClosedIcon, SparklesIcon } from './icons';
 
 interface WorkshopCardProps {
@@ -9,9 +9,11 @@ interface WorkshopCardProps {
   user: User | null;
   onEnroll: (workshopId: number, selectedPackageId?: number) => void;
   onOpenDetails: (workshopId: number) => void;
+  onWatchWorkshop?: (workshopId: number) => void; // يفتح الملف الشخصي عند هذه الورشة (للورش المسجّلة فقط)
+  pulseWatch?: boolean; // نبض خفيف على زر المشاهدة (لأحدث ورشة متاحة لها)
 }
 
-const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, onOpenDetails }) => {
+const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, onOpenDetails, onWatchWorkshop, pulseWatch }) => {
   const isExclusive = workshop.is_exclusive === true;
   const detailsRestricted = isExclusive && !hasActiveWorkshopSubscription(user, workshop.id);
 
@@ -287,6 +289,27 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
               <CheckCircleIcon className="w-4 h-4 sm:w-5 sm:h-5" />
               <span>أنت مشترك</span>
             </div>
+            {workshop.isRecorded && onWatchWorkshop && canWatchRecordedWorkshop(user, workshop) && (
+              <>
+              {pulseWatch && (
+                <style>{`
+                  @keyframes wsw-pulse {
+                    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(217,70,239,0.45); }
+                    50% { transform: scale(1.015); box-shadow: 0 0 0 7px rgba(217,70,239,0); }
+                  }
+                  .wsw-pulse { animation: wsw-pulse 2.4s ease-in-out infinite; }
+                  @media (prefers-reduced-motion: reduce) { .wsw-pulse { animation: none; } }
+                `}</style>
+              )}
+              <button
+                onClick={(e) => { e.stopPropagation(); onWatchWorkshop(workshop.id); }}
+                className={`w-full flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-2.5 px-5 rounded-xl transition-all duration-300 shadow-lg shadow-purple-900/20 hover:shadow-pink-500/30 text-sm${pulseWatch ? ' wsw-pulse' : ''}`}
+              >
+                <VideoIcon className="w-5 h-5" />
+                مشاهدة الورشة
+              </button>
+              </>
+            )}
             <button
               onClick={handleOpenDetails}
               className="w-full bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-2.5 px-5 rounded-xl transition-all duration-300 shadow-lg shadow-purple-900/20 hover:shadow-pink-500/30 text-sm"
