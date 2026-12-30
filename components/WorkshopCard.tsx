@@ -15,6 +15,8 @@ interface WorkshopCardProps {
 
 const WorkshopCard: React.FC<WorkshopCardProps> = ({ workshop, user, onEnroll, onOpenDetails, onWatchWorkshop, pulseWatch }) => {
   const isExclusive = workshop.is_exclusive === true;
+  // منتج «تمارين وتأملات»: يُعرف من عنوانه في الداش بورد، فتتغير عبارة البطاقة وزر المشاهدة بدل كلمة «ورشة»
+  const isExercises = workshop.isRecorded && /(تمارين|تأملات)/.test(workshop.title || '');
   const detailsRestricted = isExclusive && !hasActiveWorkshopSubscription(user, workshop.id);
 
   const handleOpenDetails = () => {
@@ -159,12 +161,12 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
                   <span className="text-sm font-bold">اضغطي لمشاهدة المقطع</span>
                 </button>
               )}
-              <span className="absolute top-2 left-2 z-10 px-2 py-0.5 text-[10px] font-semibold rounded bg-black/60 text-white pointer-events-none">مقطع من الورشة</span>
+              <span className="absolute top-2 left-2 z-10 px-2 py-0.5 text-[10px] font-semibold rounded bg-black/60 text-white pointer-events-none">{isExercises ? 'مقطع تعريفي' : 'مقطع من الورشة'}</span>
             </>
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-white to-fuchsia-50 flex flex-col items-center justify-center gap-2">
               <VideoIcon className="w-10 h-10 text-fuchsia-500" />
-              <span className="text-sm font-bold text-fuchsia-800">ورشة مسجلة</span>
+              <span className="text-sm font-bold text-fuchsia-800">{isExercises ? 'تمارين وتأملات' : 'ورشة مسجلة'}</span>
             </div>
           )}
         </div>
@@ -306,7 +308,7 @@ skew-x-[-40deg] shine-effect blur-sm"></div>
                 className={`w-full flex items-center justify-center gap-x-2 bg-gradient-to-r from-purple-800 to-pink-600 hover:from-purple-700 hover:to-pink-500 text-white font-bold py-2.5 px-5 rounded-xl transition-all duration-300 shadow-lg shadow-purple-900/20 hover:shadow-pink-500/30 text-sm${pulseWatch ? ' wsw-pulse' : ''}`}
               >
                 <VideoIcon className="w-5 h-5" />
-                مشاهدة الورشة
+                {isExercises ? 'مشاهدة' : 'مشاهدة الورشة'}
               </button>
               </>
             )}
